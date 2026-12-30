@@ -59,9 +59,11 @@ TicketFlow를 로컬 Docker 내부망에서 10~1,000 VU로 측정했습니다. �
 
 ## 29단계 · 통합 기술 면접
 
-[기술 면접 연습실](https://ryucho7.github.io/interview.html)에서 여섯 서비스와 3D 상점가, 운영 실습에 관한 54문제와 꼬리질문을 공부할 수 있습니다. 각 답변에는 실제 코드 발췌와 해당 커밋의 행 번호가 있습니다. 모의 면접을 선택하면 답을 가리고 1분 동안 연습할 수 있습니다. 진도와 다시 보기 표시는 브라우저에 저장됩니다.
+[기술 면접 연습실](https://ryucho7.github.io/interview.html)에서 여섯 서비스와 3D 상점가, 운영 실습에 관한 60문제와 꼬리질문을 공부할 수 있습니다. 각 답변에는 실제 코드 발췌와 해당 커밋의 행 번호가 있습니다. 모의 면접을 선택하면 답을 가리고 1분 동안 연습할 수 있습니다. 진도와 다시 보기 표시는 브라우저에 저장됩니다.
 
 처음에는 [주문 중복 방지](https://ryucho7.github.io/interview.html#q6), [좌석 선점과 결제 보상](https://ryucho7.github.io/interview.html#q28), [성능 개선 수치 해석](https://ryucho7.github.io/interview.html#q48) 순으로 연습해 보세요.
+
+[Q55~Q60 · GitHub Actions 장애와 30단계 대응](https://ryucho7.github.io/interview.html#q55)에서는 러너 배정 지연, 대기 중인 배포 취소, 비상 홈페이지의 범위, 자동 배포와의 충돌, 응답 유실, 조건부 롤백을 연습할 수 있습니다. 주제에서 **GitHub Actions · 30단계**를 선택하면 여섯 문제만 모아서 공부하거나 인쇄할 수 있습니다.
 
 ## 30단계 · GitHub Actions 대기와 직접 배포
 

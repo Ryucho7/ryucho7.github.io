@@ -46,9 +46,40 @@ const errors=[];
       await page.evaluate(()=>window.scrollTo(0,0));
       await page.screenshot({path:path.join(root,'..','..','check-'+width+'.jpg'),quality:80});
     }
+    // 기존 54문제에서 저장한 완료·복습·마지막 위치가 같은 질문에 남아야 한다.
+    await page.evaluate(()=>localStorage.setItem('ryucho7:interview:29:v1',
+      JSON.stringify({active:53,done:[0,53],saved:[5]})));
     await page.goto(base+'/interview.html');
-    assert.match(await page.title(),/54문제/);
+    assert.match(await page.title(),/60문제/);
+    assert.match(page.url(),/#q54$/);
+    assert.match(await page.innerText('#title'),/조회가 계속/);
+    assert.equal(await page.innerText('#count'),'연습 완료 2 / 60');
+    assert.equal(await page.innerText('#saved'),'다시 보기 1');
+    assert.equal(await page.getAttribute('#done','aria-pressed'),'true');
+    await page.locator('#next').press('Enter');
+    assert.match(page.url(),/#q55$/);
+    await page.selectOption('#group',{label:'GitHub Actions · 30단계 (6)'});
+    assert.equal(await page.locator('#list button').count(),6);
+    await page.click('#practice');
+    assert(await page.isHidden('#answer'));
+    await page.click('#reveal');
+    assert(await page.isVisible('#answer'));
+    await page.click('#study');
+    for(let n=55;n<=60;n++){
+      assert.equal(new URL(page.url()).hash,'#q'+n);
+      assert.equal(await page.getAttribute('#lesson','href'),'./direct.html');
+      assert.equal(await page.getAttribute('#article','href'),'./blog/actions/');
+      assert.equal(await page.isVisible('#runLog'),n<=56);
+      assert.match(await page.getAttribute('#source','href'),/\/blob\/[a-f0-9]{40}\/.+#L\d+-L\d+$/);
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      if(n<60)await page.click('#next');
+    }
+    await page.evaluate(()=>window.dispatchEvent(new Event('beforeprint')));
+    assert.equal(await page.locator('#paper section').count(),6);
+    await page.goto(base+'/interview.html#q6');
+    assert.equal(await page.getAttribute('#mark','aria-pressed'),'true');
+    assert(await page.isHidden('#article'));
     assert.deepEqual(errors,[]);
-    console.log('비상 사이트 3D 모의 모드, 기술 블로그, 2D, 30단계 네 가지 판단, 면접 자료 통과');
+    console.log('비상 사이트 3D 모의 모드, 기술 블로그, 2D, 30단계 네 가지 판단, 면접 60문제와 기존 진도 호환 통과');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e.message.slice(0,600));process.exitCode=1});

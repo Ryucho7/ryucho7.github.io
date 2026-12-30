@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko" id="top"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>백엔드 면접 연습실 · 통합 기술 면접 54문제 | Ryucho7</title>
+<title>백엔드 면접 연습실 · 통합 기술 면접 60문제 | Ryucho7</title>
 <style>
 /* 학습 화면 전체에서 제목과 질문 목록, 실제 코드의 시작선을 맞춘다. */
 @font-face{font-family:Read;src:url('./PretendardVariable.woff2') format('woff2');font-display:swap}
@@ -67,7 +67,7 @@ footer{padding:26px 0 42px;color:var(--muted);font-size:15px}.bottom{border-top:
 <body>
 <header><div class="wrap"><a class="brand" href="./">Ryucho7 · 기술 면접</a><nav aria-label="함께 보기"><a href="./reliability.html">성능 보고서</a><a href="./studio.html#interview">기존 24문제</a><a href="./classic.html">포트폴리오</a></nav></div></header>
 <main>
-<section class="intro split"><div><h1>백엔드 면접 연습실</h1><p>주문부터 장애 복구까지, 실제 구현을 근거로 답하는 54문제와 꼬리질문</p></div>
+<section class="intro split"><div><h1>백엔드 면접 연습실</h1><p>주문부터 장애 복구까지, 실제 구현을 근거로 답하는 60문제와 꼬리질문</p></div>
 <div class="progress"><div class="row"><b id="count"></b><span id="saved"></span></div><div class="track" aria-hidden="true"><div id="fill"></div></div></div></section>
 <section class="mainbar row" aria-label="연습 도구">
 <div class="tabGroup"><button id="study" aria-pressed="true">답변 공부</button><button id="practice" aria-pressed="false">모의 면접</button></div>
@@ -90,7 +90,7 @@ footer{padding:26px 0 42px;color:var(--muted);font-size:15px}.bottom{border-top:
 <div class="explain"><h3>한 단계씩 풀어보기</h3><ol><li id="one"></li><li id="two"></li></ol></div>
 <details id="code" open><summary>실제 소스 따라가기</summary><div class="codeTitle"><b id="file"></b><a id="source" target="_blank" rel="noopener"></a></div>
 <pre id="snippet" tabindex="0" aria-label="소스 발췌"></pre>
-<div class="secondary"><a id="extra" target="_blank" rel="noopener"></a><a id="lesson" hidden>관련 실험 보기</a></div></details>
+<div class="secondary"><a id="extra" target="_blank" rel="noopener"></a><a id="lesson" hidden>관련 실험 보기</a><a id="article" hidden>장애 회고 읽기</a><a id="runLog" hidden target="_blank" rel="noopener">당시 실행 기록 ↗</a></div></details>
 <div class="follow"><b>꼬리질문</b><h3 id="challenge"></h3><p id="reply"></p></div>
 </div>
 <div class="pager"><div><button id="mark" aria-pressed="false">다시 보기</button><button id="done" aria-pressed="false">연습 완료</button></div><div><button id="prev">← 이전</button><button id="next" class="primary">다음 →</button></div></div>
@@ -100,7 +100,7 @@ footer{padding:26px 0 42px;color:var(--muted);font-size:15px}.bottom{border-top:
 </div></div>
 <noscript>질문을 검색하고 답변을 보려면 자바스크립트를 켜 주세요.</noscript>
 </main><footer><div class="bottom"><span>개인 프로젝트 · 공개 소스 기준 · 2026.12.31 한국시간</span><a href="#top">맨 위로 ↑</a></div>
-<p>소스 링크는 작성 시점의 GitHub 커밋으로 연결됩니다. 예매·결제와 장애 상황은 개인 실습입니다. 학습 표시는 이 브라우저에만 저장하며, 인쇄하면 현재 필터에 해당하는 질문과 답변을 모아 볼 수 있습니다.</p></footer>
+<p>소스 링크는 작성 시점의 GitHub 커밋으로 연결됩니다. 예매와 결제는 모의 거래입니다. GitHub Actions 대기 시간은 실제 실행 기록에서 계산했고, 30단계 복구는 로컬에서 검증했습니다. 학습 표시는 이 브라우저에만 저장하며, 인쇄하면 현재 필터에 해당하는 질문과 답변을 모아 볼 수 있습니다.</p></footer>
 <div id="paper" aria-hidden="true"></div>
 <script type="application/json" id="bank">
 {
@@ -113,7 +113,8 @@ footer{padding:26px 0 42px;color:var(--muted);font-size:15px}.bottom{border-top:
   "DeliveryFlow",
   "PayFlow",
   "3D 상점가",
-  "운영·성능"
+  "운영·성능",
+  "GitHub Actions · 30단계"
  ],
  "questions": [
   [
@@ -763,6 +764,78 @@ footer{padding:26px 0 42px;color:var(--muted);font-size:15px}.bottom{border-top:
    "두 앱 전환은 로컬과 CI에서 검증했습니다. 시드니 단일 앱은 배포 중 잠깐 중단될 수 있습니다. 결제 요청을 자동으로 재전송하는 프록시도 아닙니다.",
    "2/rollout:62-68",
    "2/rollout:84-97"
+  ],
+  [
+   9,
+   "러너 배정 지연",
+   "배포에 5시간이 걸렸는데, 왜 빌드부터 최적화하지 않았나요?",
+   "실행 요청 시각과 첫 단계의 시작 시각을 분리해 봤습니다. 홈페이지 배포는 러너를 기다리는 데 5시간 1분 59초가 걸렸고, 첫 단계부터 배포 작업 종료까지는 28초였습니다. 빌드를 빨리 해도 대기 시간은 그대로였습니다.",
+   "대기 중에는 runner_id가 비어 있고 steps가 0개였습니다. 주문과 정산 저장소도 소스를 내려받기 전에 멈춰 있어 GitHub의 러너 배정 지연 공지를 함께 확인했습니다.",
+   "12월 31일 한국시간 03:14:32에 생성된 첫 홈페이지 실행에서 Set up job은 08:16:31에 시작됐고 deploy는 08:16:59에 끝났습니다. 28초에는 두 작업 사이의 대기도 들어 있습니다.",
+   "설정에 timeout-minutes가 5인데 어떻게 5시간을 기다렸나요?",
+   "5분은 package 작업이 실행될 수 있는 시간입니다. 러너를 배정받기 전의 대기를 제한하지 않습니다. 배포 지연을 감지하려면 실행 생성 후 첫 단계가 시작되지 않은 시간도 따로 보겠습니다.",
+   "6/pages:14-22",
+   "6/pages:79-86"
+  ],
+  [
+   9,
+   "동시 실행 제어",
+   "취소된 블로그 배포를 왜 다시 실행하지 않았나요?",
+   "취소된 실행의 변경이 다음 배포에 들어 있는지 확인했습니다. 후속 커밋에 블로그 7편이 모두 남아 있었고, 배포 스크립트가 매번 공개 파일 전체를 복사했습니다. 그래서 최신 실행을 기다린 뒤 일곱 주소를 각각 열어 봤습니다.",
+   "첫 실행은 pages 그룹의 자리를 차지하고 러너를 기다렸습니다. 같은 그룹에서 대기하던 두 번째 실행은 세 번째 요청이 들어오자 취소됐습니다.",
+   "git merge-base --is-ancestor로 커밋의 포함 관계를 확인했습니다. 이후에 글을 삭제했을 수도 있어 두 커밋의 blog 폴더를 git diff로 비교하고 복사 목록도 읽었습니다.",
+   "cancel-in-progress가 false여도 취소되나요?",
+   "네. 진행 중인 실행은 보호하지만 기본 설정에서는 같은 그룹에 대기 중인 실행 하나만 남깁니다. 앞선 작업이 데이터 이관이라면 최신 소스에 코드가 있어도 이관 완료 기록을 따로 확인해야 합니다.",
+   "6/pages:11-13",
+   "6/pages:57-65"
+  ],
+  [
+   9,
+   "비상 홈페이지",
+   "GitHub Actions가 멈췄을 때 직접 배포로 복구했나요?",
+   "이번에는 기존 홈페이지가 계속 열려 대기 순서를 유지했습니다. 실제 공개는 GitHub Actions가 재개되면서 끝났습니다. 30단계에서는 로컬에서 공개 파일을 묶고 별도 주소로 전환하는 도구를 만들었습니다. AWS 비상 홈페이지 구축은 보류했고 복구 절차는 로컬에서 검증했습니다.",
+   "파일을 PC에서 만들어도 기존 Pages 주소는 그대로입니다. 비상 주소를 쓰려면 먼저 별도 호스팅을 준비하고 사용자가 새 주소를 찾을 방법도 마련해야 합니다.",
+   "두 경로는 tools/pages.sh의 공개 목록을 공유합니다. 비상용 묶음에서만 온라인 장부 연결 코드와 휴대폰 주문 페이지를 제외해 3D 모의 체험과 학습 자료를 제공합니다.",
+   "기존 주문 API에 새 주소를 허용하면 되지 않나요?",
+   "새 출처를 신뢰할 수 있는지와 QR이 가리키는 주소, 브라우저에 저장된 세션까지 확인해야 합니다. 이번 실습에서는 허용 출처를 넓히지 않고 온라인 주문과 QR을 원래 주소에만 남겼습니다.",
+   "6/site_release:40-45",
+   "6/site_release:26-34"
+  ],
+  [
+   9,
+   "자동 배포와 충돌",
+   "주문 서버에 직접 배포하는 도중 자동 배포가 재개되면요?",
+   "업로드 전에 원격 브랜치와 실행 중인 서버 버전을 읽고, 업로드 직후 다시 대조합니다. 둘 중 하나가 바뀌면 교체 명령을 보내지 않습니다. 마지막 확인 직후에도 경쟁할 수 있어 서버에서는 두 경로가 같은 배포 잠금과 순서 검사를 사용합니다.",
+   "직접 배포는 현재 실행 번호를 유지하고 시도 번호만 올립니다. 다음 자동 배포가 사용할 실행 번호를 미리 차지하지 않기 위해서입니다.",
+   "로컬 테스트에서 업로드 전후의 서버 응답을 33번에서 34번으로 바꿨습니다. 도구가 버전 변경을 감지하고 실제 교체 명령을 한 번도 호출하지 않는지 검사했습니다.",
+   "그럼 같은 커밋의 재배포도 완전히 막았나요?",
+   "동일 커밋을 발견하면 직접 배포는 멈춥니다. 하지만 나중에 더 큰 실행 번호로 도착한 자동 배포가 같은 커밋을 다시 교체할 수 있습니다. 잠금은 동시 교체를 막고, 중복 여부는 실행 이력과 커밋을 대조해 판단합니다.",
+   "6/service:124-135",
+   "6/test_direct:171-178"
+  ],
+  [
+   9,
+   "응답 유실",
+   "서버 교체 명령을 보낸 직후 연결이 끊기면 다시 보내나요?",
+   "먼저 전송 전에 남긴 결과 키로 기존 요청을 조회합니다. AWS Systems Manager가 명령을 접수했더라도 새 앱이 정상 실행됐다고 볼 수 없습니다. 서버 결과가 VERIFIED이고 JAR의 SHA-256도 일치할 때만 내부 검증을 통과한 것으로 판단합니다.",
+   "같은 키로 결과를 읽되 파일이 없거나 해시가 다르면 UNKNOWN으로 남깁니다. 공개 주소의 응답과 실제로 실행 중인 버전도 별도로 확인합니다.",
+   "로컬 테스트에서는 교체 명령 호출 시 타임아웃을 발생시켰습니다. 호출 횟수가 한 번인지 확인했습니다. 실제 서버에서 명령이 실행됐다고 가정하지 않았습니다.",
+   "ROLLED_BACK이면 서비스가 정상인데도 배포 실패인가요?",
+   "네. 이전 버전이 복구됐다는 뜻입니다. 새 버전 공개는 실패로 기록하고, 서비스가 정상인지와 다시 배포해도 되는지는 따로 판단합니다.",
+   "6/service:72-77",
+   "6/test_direct:199-209"
+  ],
+  [
+   9,
+   "조건부 롤백",
+   "새 버전 검증에 실패했는데 롤백을 멈춰야 할 때도 있나요?",
+   "제가 2번에서 3번으로 전환한 뒤 동료가 4번을 배포했다면, 제 복구 명령이 4번을 지울 수 있습니다. 3번으로 바꿀 때 받은 수정 번호인 RevisionId를 복구 요청에 넣어 그 뒤에 주소가 바뀌었다면 덮어쓰지 못하게 했습니다.",
+   "로컬 HTTP 서버에서 200 응답을 유지한 채 본문만 바꿨습니다. 다른 변경이 없을 때는 2번으로 복구한 뒤 이전 파일과 응답 바이트가 같은지 다시 확인했습니다.",
+   "같은 실험에서 검증 도중 동료가 4번으로 전환한 상황을 넣었습니다. 이전 수정 번호로 보낸 복구 요청이 거절되고 4번이 남아야 테스트가 통과합니다.",
+   "전환 호출을 검증용 try 블록 밖에 둔 이유는요?",
+   "응답을 잃으면 전환에 성공했는지, 어느 수정 번호를 받아야 했는지 모릅니다. 그때는 자동 복구를 시작하지 않고 현재 주소가 가리키는 버전과 파일 해시를 다시 조회합니다.",
+   "6/site_release:86-97",
+   "6/test_direct:119-128"
   ]
  ],
  "refs": {
@@ -1568,6 +1641,102 @@ footer{padding:26px 0 42px;color:var(--muted);font-size:15px}.bottom{border-top:
    "lo": 84,
    "hi": 97,
    "rev": "2f8e755208df7c36dd3252ce6cc02841b8f57440"
+  },
+  "6/pages:14-22": {
+   "repo": "ryucho7.github.io",
+   "path": ".github/workflows/pages.yml",
+   "lo": 14,
+   "hi": 22,
+   "rev": "bcbaad19cfbdb7997c2858adcab916b47fb7de37",
+   "code": "jobs:\n  package:\n    if: github.ref == 'refs/heads/main'\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          persist-credentials: false"
+  },
+  "6/pages:79-86": {
+   "repo": "ryucho7.github.io",
+   "path": ".github/workflows/pages.yml",
+   "lo": 79,
+   "hi": 86,
+   "rev": "bcbaad19cfbdb7997c2858adcab916b47fb7de37",
+   "code": "  # 배포 작업은 소스 체크아웃 없이 위에서 만든 파일만 사용한다.\n  deploy:\n    needs: package\n    runs-on: ubuntu-latest\n    timeout-minutes: 10\n    permissions:\n      pages: write\n      id-token: write"
+  },
+  "6/pages:11-13": {
+   "repo": "ryucho7.github.io",
+   "path": ".github/workflows/pages.yml",
+   "lo": 11,
+   "hi": 13,
+   "rev": "bcbaad19cfbdb7997c2858adcab916b47fb7de37",
+   "code": "concurrency:\n  group: pages\n  cancel-in-progress: false"
+  },
+  "6/pages:57-65": {
+   "repo": "ryucho7.github.io",
+   "path": ".github/workflows/pages.yml",
+   "lo": 57,
+   "hi": 65,
+   "rev": "bcbaad19cfbdb7997c2858adcab916b47fb7de37",
+   "code": "          # 공개 글과 공통 스타일만 고정 목록에서 가져오고 생성 도구와 원본은 제외한다.\n          mkdir \"$RUNNER_TEMP/site/blog\"\n          publish_lesson blog/index.html blog/index.html\n          publish_lesson blog/read.css blog/read.css\n          for slug in approval settings pages receipts deployment redis migration; do\n            test ! -L blog && test ! -L \"blog/$slug\" || exit 1\n            mkdir \"$RUNNER_TEMP/site/blog/$slug\"\n            publish_lesson \"blog/$slug/index.html\" \"blog/$slug/index.html\"\n          done"
+  },
+  "6/site_release:40-45": {
+   "repo": "ryucho7.github.io",
+   "path": "lab/direct/site_release.py",
+   "lo": 40,
+   "hi": 45,
+   "rev": "ad4ce89c1096b82b36de1f3b0007535356848c9a",
+   "code": "    # 기존 주문 API의 출처 검사를 유지한다. 기본 3D 화면은 이미 지원하는 브라우저 모의 모드로 연다.\n    for name in ['index.html','cafe-3d/index.html']:\n        script = b'\u003cscript defer src=\"' + (b'cafe-3d/' if name=='index.html' else b'') + b'cloud.js\">\u003c/script>'\n        require(files[name].count(script)==1,'상점가 연결 코드 확인 필요')\n        files[name] = files[name].replace(script,b'')\n    del files['cafe-3d/cloud.js'], files['cafe-3d/guest.html']"
+  },
+  "6/site_release:26-34": {
+   "repo": "ryucho7.github.io",
+   "path": "lab/direct/site_release.py",
+   "lo": 26,
+   "hi": 34,
+   "rev": "ad4ce89c1096b82b36de1f3b0007535356848c9a",
+   "code": "    WORK.mkdir(parents=True,exist_ok=True)\n    base = Path(tempfile.mkdtemp(dir=WORK,prefix='site-'))\n    bash = 'C:/Program Files/Git/bin/bash.exe' if os.name=='nt' else 'bash'\n    subprocess.run([bash,'tools/pages.sh'], cwd=ROOT, check=True,\n                   env=dict(build_env(),RUNNER_TEMP=base.as_posix()))\n    files = {}\n    for path in (base/'site').rglob('*'):\n        require(not path.is_symlink(), '심볼릭 링크 발견')\n        if path.is_dir():"
+  },
+  "6/service:124-135": {
+   "repo": "ryucho7.github.io",
+   "path": "lab/direct/service.py",
+   "lo": 124,
+   "hi": 135,
+   "rev": "ad4ce89c1096b82b36de1f3b0007535356848c9a",
+   "code": "        latest()\n        state = self.state()\n        self.key = key = plan(self.flow, commit, state)\n        digest = sha(data)\n        seq, attempt, _ = key.split('/')[1].split('-')\n        record('jar.prepare',key=key,digest=digest)\n        print('결과 조회용 인자', self.flow, 'status', key, digest, flush=True)\n        # 응답 유실·동시 실행 때 같은 좌표의 재전송을 막는다. 버킷 수명 이후에는 SSM 이력도 확인한다.\n        self.s3.put_object(Bucket=self.bucket,Key='apps/'+key+'.jar',Body=data,IfNoneMatch='*')\n        require(self.state()==state, '서버 버전 변경 · 배포 중단')\n        latest()\n        params = dict(Commit=[commit],Digest=[digest],Sequence=[seq],Attempt=[attempt])"
+  },
+  "6/test_direct:171-178": {
+   "repo": "ryucho7.github.io",
+   "path": "lab/direct/test_direct.py",
+   "lo": 171,
+   "hi": 178,
+   "rev": "ad4ce89c1096b82b36de1f3b0007535356848c9a",
+   "code": "    def test_server_change_after_upload_cancels_delivery(self):\n        target=object.__new__(service.Service)\n        target.flow,target.bucket,target.s3,target.ssm='orders','lab',Mock(),Mock()\n        target.state=Mock(side_effect=['33 1 '+self.old,'34 1 '+self.new])\n        with patch.object(service,'remote',return_value=self.new),patch.object(service,'git',return_value='src/main'):\n            with self.assertRaisesRegex(ValueError,'서버 버전'):\n                target.publish(self.new,b'jar')\n        target.ssm.send_command.assert_not_called()"
+  },
+  "6/service:72-77": {
+   "repo": "ryucho7.github.io",
+   "path": "lab/direct/service.py",
+   "lo": 72,
+   "hi": 77,
+   "rev": "ad4ce89c1096b82b36de1f3b0007535356848c9a",
+   "code": "def outcome(raw, digest):\n    \"\"\"오래된 결과나 다른 빌드의 응답을 성공으로 처리하지 않는다.\"\"\"\n    for status in ('VERIFIED','ROLLED_BACK','REJECTED','MANUAL_CHECK'):\n        if raw == f'{status} {digest}\\n'.encode():\n            return status\n    return 'UNKNOWN'"
+  },
+  "6/test_direct:199-209": {
+   "repo": "ryucho7.github.io",
+   "path": "lab/direct/test_direct.py",
+   "lo": 199,
+   "hi": 209,
+   "rev": "ad4ce89c1096b82b36de1f3b0007535356848c9a",
+   "code": "    def test_no_duplicate_ssm_when_response_is_lost(self):\n        target=object.__new__(service.Service)\n        target.flow,target.bucket,target.host,target.doc='orders','lab','ec2','fixed'\n        target.s3,target.ssm,target.state=Mock(),Mock(),Mock(return_value='33 1 '+self.old)\n        target.ssm.send_command.side_effect=TimeoutError\n        with patch.object(service,'remote',return_value=self.new),patch.object(service,'git',return_value='src/main'):\n            with self.assertRaises(TimeoutError):\n                target.publish(self.new,b'jar')\n        self.assertEqual(target.ssm.send_command.call_count,1)\n        self.assertEqual(target.s3.put_object.call_args.kwargs['IfNoneMatch'],'*')\n        self.assertEqual(target.ssm.send_command.call_args.kwargs['Parameters']['Attempt'],['2'])"
+  },
+  "6/site_release:86-97": {
+   "repo": "ryucho7.github.io",
+   "path": "lab/direct/site_release.py",
+   "lo": 86,
+   "hi": 97,
+   "rev": "ad4ce89c1096b82b36de1f3b0007535356848c9a",
+   "code": "    record('site.switch',previous=before['FunctionVersion'],target=target)\n    after = host.change(before, target)\n    try:\n        host.verify(target, expected)\n    except Exception:\n        # 전환이 확인된 경우에만 복구한다. 동시 배포가 끼어들면 RevisionId 충돌로 중단한다.\n        old = before['FunctionVersion']\n        record('site.restore',previous=target,target=old)\n        host.change(after, old)\n        host.verify(old, None)\n        record('site.restored',version=old)\n        raise ValueError('ROLLED_BACK · 직전 버전 복구 확인 '+old) from None"
+  },
+  "6/test_direct:119-128": {
+   "repo": "ryucho7.github.io",
+   "path": "lab/direct/test_direct.py",
+   "lo": 119,
+   "hi": 128,
+   "rev": "ad4ce89c1096b82b36de1f3b0007535356848c9a",
+   "code": "    def test_lost_response_no_second_command(self):\n        with self.assertRaises(TimeoutError):\n            self.switch('lost')\n        self.assertEqual(self.host.calls,['3'])\n\n    def test_concurrent_deploy_blocks_stale_rollback(self):\n        with self.assertRaisesRegex(ValueError,'수정 번호'):\n            self.switch('race')\n        self.assertEqual(self.host.version,'4')\n        self.assertEqual(self.host.calls,['3'])"
   }
  }
 }
@@ -1588,8 +1757,11 @@ const codeLink=ref=>'https://github.com/Ryucho7/'+ref.repo+'/blob/'+ref.rev+'/'+
 const shortName=r=>r.path.split('/').pop();
 const label=(i)=>'Q'+num(i)+'  /  '+groups[questions[i][0]];
 const lessonFor={21:'performance',24:'cache',25:'cache',26:'events',27:'events',28:'saga',29:'saga',48:'performance',49:'performance',50:'query',51:'power',52:'monitor',53:'recovery',54:'rollout'};
+// 기존 번호가 저장된 학습 기록과 #q 링크를 유지한다. 실행 기록은 당시의 첫 배포와 취소된 배포다.
+const incidentGroup=groups.indexOf('GitHub Actions · 30단계');
+const runs={55:'52810741441',56:'52811065051'};
 const normalize=s=>s.normalize('NFC').toLowerCase().replace(/\s+/g,'');
-const searchText=questions.map(([g,...q],i)=>normalize([label(i),...q,refs[q[7]].code].join(' ')));
+const searchText=questions.map(([g,...q],i)=>normalize([label(i),g===incidentGroup?'깃허브 액션 배포 장애':'',...q,refs[q[7]].code].join(' ')));
 groups.forEach((g,i)=>byId('group').add(new Option(g+' ('+questions.filter(q=>q[0]===i).length+')',i)));
 // 브라우저 기록은 질문 번호와 복습·완료 표시만 남긴다.
 function persist(){
@@ -1675,8 +1847,15 @@ function select(i,focus=false){
   const text={category:label(i),topic:tag,title:q,short:a,one:s1,two:s2,challenge:f,reply:r,file:shortName(file)};
   for(const [id,v] of Object.entries(text))byId(id).textContent=v;
   byId('source').href=codeLink(file);byId('source').textContent='GitHub '+file.lo+'–'+file.hi+'행 ↗';
-  byId('extra').href=codeLink(extra);byId('extra').textContent=(/Test\.java|tests\/|ops\//.test(extra.path)?'검증 코드':'연결 코드')+' · '+shortName(extra)+' '+extra.lo+'–'+extra.hi+'행 ↗';
-  const lesson=lessonFor[i+1];byId('lesson').hidden=!lesson;
+  byId('extra').href=codeLink(extra);byId('extra').textContent=(/Test\.java|tests\/|ops\/|\/test_.*\.py$/.test(extra.path)?'검증 코드':'연결 코드')+' · '+shortName(extra)+' '+extra.lo+'–'+extra.hi+'행 ↗';
+  const incident=group===incidentGroup;
+  const lesson=incident?'direct':lessonFor[i+1];
+  byId('lesson').hidden=!lesson;
+  byId('lesson').textContent=incident?'30단계 실습 보기':'관련 실험 보기';
+  const article=byId('article'),log=byId('runLog'),run=runs[i+1];
+  article.hidden=!incident;log.hidden=!run;
+  if(incident)article.href=localLink('./blog/actions/');else article.removeAttribute('href');
+  if(run)log.href='https://github.com/Ryucho7/ryucho7.github.io/actions/runs/'+run;else log.removeAttribute('href');
   if(lesson)byId('lesson').href=localLink('./'+lesson+'.html');else byId('lesson').removeAttribute('href');
   const pre=byId('snippet');pre.replaceChildren();
   file.code.split('\n').forEach((line,j)=>{
@@ -1746,7 +1925,7 @@ function preparePrint(){
 window.addEventListener('beforeprint',preparePrint);
 byId('print').onclick=()=>{preparePrint();window.print();};
 // 공개 주소와 PC에 저장된 한국어 파일 이름을 모두 지원한다.
-const files={"./":"index.html","./classic.html":"classic.html","./studio.html":"통합_실습과_기술면접.html","./reliability.html":"28단계_통합_성능개선_보고서와_포트폴리오.html","./power.html":"19단계_AWS_비용과_자동운영.html","./monitor.html":"20단계_통합_모니터링.html","./recovery.html":"21단계_장애_복구와_메모리_개선.html","./performance.html":"22단계_k6_부하테스트와_성능개선.html","./cache.html":"23단계_Redis_캐싱과_장애대응.html","./query.html":"24단계_PostgreSQL_실행계획과_인덱스.html","./events.html":"25단계_Kafka_대량소비와_재처리.html","./saga.html":"26단계_Saga_결제대조와_보상.html","./rollout.html":"27단계_무중단_조회전환과_자동롤백.html"};
+const files={"./direct.html":"30단계_배포_대기와_긴급_복구.html","./blog/actions/":"blog/actions/index.html","./":"index.html","./classic.html":"classic.html","./studio.html":"통합_실습과_기술면접.html","./reliability.html":"28단계_통합_성능개선_보고서와_포트폴리오.html","./power.html":"19단계_AWS_비용과_자동운영.html","./monitor.html":"20단계_통합_모니터링.html","./recovery.html":"21단계_장애_복구와_메모리_개선.html","./performance.html":"22단계_k6_부하테스트와_성능개선.html","./cache.html":"23단계_Redis_캐싱과_장애대응.html","./query.html":"24단계_PostgreSQL_실행계획과_인덱스.html","./events.html":"25단계_Kafka_대량소비와_재처리.html","./saga.html":"26단계_Saga_결제대조와_보상.html","./rollout.html":"27단계_무중단_조회전환과_자동롤백.html"};
 function localLink(url){
   if(location.protocol!=='file:')return url;
   const [name,fragment]=url.split('#');
