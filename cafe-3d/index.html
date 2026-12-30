@@ -15,6 +15,7 @@
 <script defer src="three.js"></script>
 <script defer src="scene.js"></script>
 <script defer src="street.js"></script>
+<script defer src="trace.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
@@ -93,12 +94,41 @@
   <a href="https://ryucho7.github.io/orderflow/#sales" target="_blank" rel="noopener">다른 정산 사례 보기 ↗</a>
  </section>
  <section id="debug" hidden>
+  <div id="devTabs" role="group" aria-label="개발자 모드 보기">
+   <button id="traceTab" aria-pressed="true">주문 흐름</button>
+   <button id="retryTab" aria-pressed="false">카운터 재전송</button>
+  </div>
+  <section id="tracePane" aria-label="실시간 주문 처리">
+   <div class="traceTools">
+    <select id="traceOrder" aria-label="추적할 주문"><option value="">최신 주문 따라가기</option></select>
+    <span id="traceLive" role="status"></span>
+   </div>
+   <div id="traceEmpty">
+    <h3>첫 주문을 기다리고 있어요</h3>
+    <p id="traceGuide"></p>
+    <div id="traceQr"></div>
+    <button id="traceKiosk" class="wide primary">키오스크로 주문하기</button>
+   </div>
+   <div id="traceSheet" hidden>
+    <div class="traceTicket">
+     <div class="line"><strong id="traceName"></strong><b id="traceTotal"></b></div>
+     <p id="traceItems"></p>
+     <div id="traceProgress" role="status"></div>
+    </div>
+    <div class="line traceCaption"><h3>프로젝트별 처리</h3><span id="traceClock">한국시간</span></div>
+    <ol id="traceSteps"></ol>
+    <p id="traceHint"></p>
+    <button id="traceReload" class="wide" hidden>처리 기록 다시 확인</button>
+   </div>
+  </section>
+  <section id="retryPane" hidden>
   <strong id="mode"></strong>
   <p id="detail"></p>
   <ol id="events"></ol>
   <h3>다시 보내도 한 건인 이유</h3>
   <p>같은 방문자의 주문 번호와 수량이 같으면 기존 접수 결과를 돌려줘요. 손님에게 알림이 갔는지와 매장에 저장됐는지는 따로 확인해요.</p>
   <a href="https://ryucho7.github.io/#build" target="_blank" rel="noopener">기존 홈페이지에서 개발 이야기 보기 ↗</a>
+  </section>
  </section>
 </dialog>
 <!-- 여러 입구가 동일한 매장 상태를 읽는다. 주문 중에는 매장과 카트를 고정한다. -->

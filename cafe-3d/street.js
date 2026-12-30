@@ -5,7 +5,7 @@ function mountStreet(cafe,view,getPeriod){
   const cloud=window.StreetCloud,web=cloud&&!cloud.relay;
   const server=web||document.documentElement.hasAttribute('data-server');
   const spring=web||document.documentElement.hasAttribute('data-spring');
-  let internetLinks=[],bridgeDown=false;
+  let internetLinks=[],bridgeDown=false,observedAt=0;
   const {won}=MenuView,{stores,menus,seated,channels,stages}=Town;
   const sections={kiosk:'키오스크',qr:'QR 주문',pos:'POS',wait:'웨이팅',table:'테이블오더',did:'DID',sales:'마감'};
   if(spring)sections.manage='매장 관리';
@@ -30,6 +30,7 @@ function mountStreet(cafe,view,getPeriod){
     const incoming=spring&&db.shops&&payload.db.orders.find(o=>o.shop===shop&&o.channel==='qr'&&o.number>db.serial[shop]);
     if(links[shop]!==payload.links[shop])stamp='';
     db=payload.db;links=payload.links;offset=payload.now-Date.now();clockVersion=rev;connected=true;
+    observedAt=payload.now;
     if(incoming&&!busy&&!document.hidden&&watchScene&&step(incoming)<3){
       if(suite.open&&tab==='qr'&&!mode)suite.close();
       if(!document.querySelector('dialog[open]')&&incoming.auto&&incoming.at<=now())cafe?.follow();
@@ -162,7 +163,7 @@ function mountStreet(cafe,view,getPeriod){
   }
   function renderPos(){
     const rows=records().slice().reverse(),auto=db.auto[shop];
-    const entry=o=>'<div class="receiptRow"><div>'+showCode(o)+'<p>'+lines(o)+'</p><b>'+won(o.sum)+'</b></div><aside><strong>'+stages[step(o)]+'</strong>'+
+    const entry=o=>'<div class="receiptRow"><div>'+showCode(o)+'<p>'+lines(o)+'</p><b>'+won(o.sum)+'</b>'+button('처리 흐름','inspect',o.id,'inspectLink')+'</div><aside><strong>'+stages[step(o)]+'</strong>'+
       (!o.auto&&o.step<3?button(['제조 시작','호출하기','전달 완료'][o.step],'advance',o.id,'primary'):o.auto&&step(o)<3?'<small>자동 진행</small>':'')+'</aside></div>';
     main.innerHTML='<div class="strip"><strong>진행 중 '+active().length+'건</strong>'+button(auto?'자동 진행 켜짐':'직접 처리 중','mode',auto?'0':'1','toggle')+
       button('직원 주문','cart','','primary')+'</div><p class="sub">진행 방식은 다음 주문부터 적용돼요. 주문 번호는 DID와 같아요.</p>'+
@@ -247,6 +248,7 @@ function mountStreet(cafe,view,getPeriod){
   main.addEventListener('click',async e=>{
     const a=e.target.closest('[data-act]');if(busy||!a)return;
     const {act,key}=a.dataset;
+    if(act==='inspect'){suite.close();suite.dispatchEvent(new CustomEvent('inspect',{detail:shop+'-'+key}));return}
     if(act==='reload')return renderSales();
     if(act==='cart')return open(tab,'cart');
     if(act==='back')return open(tab);
@@ -303,5 +305,16 @@ function mountStreet(cafe,view,getPeriod){
     }
     setInterval(()=>{if(!live||Date.now()-last>=4000){last=Date.now();poll()}},1100);
   }
-  return {open,counter,shop:()=>shop};
+  // 개발자 창은 같은 장부를 구독한다. 조회에는 직원 권한만 사용하고 손님 링크에는 이력을 넣지 않는다.
+  function snapshot(){
+    return {db,web,server,spring,connected,expired:!!cloud?.expired,shop,
+      now:connected?now():observedAt,link:cloud?.relay?internetLinks[shop]:links[shop]};
+  }
+  async function history(o){
+    const res=web?await cloud.trace(o.shop,o.id):await fetch('/street/v1/trace?'+new URLSearchParams({shop:o.shop,id:o.id}),
+      {cache:'no-store',signal:AbortSignal.timeout(6500)});
+    if(!res.ok)throw Error('처리 기록 조회 실패');
+    return res.json();
+  }
+  return {open,counter,shop:()=>shop,snapshot,history,pick};
 }

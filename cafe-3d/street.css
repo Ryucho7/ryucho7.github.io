@@ -139,3 +139,56 @@ html[data-spring] #officeTabs button{padding-inline:11px}
  html[data-spring] #officeTabs button{padding-inline:2px;font-size:clamp(12px,3.45vw,14px)}
  #statement .receiptRow{align-items:start;flex-direction:column}
 }
+
+/* 개발자 모드는 매장이 함께 보이는 옆 창을 사용한다. 시각과 금액의 숫자 폭을 맞춘다. */
+#panel:has(#debug:not([hidden])){width:min(466px,94vw);font-variant-numeric:tabular-nums;scrollbar-width:thin}
+#devTabs,.traceTools,#traceProgress{display:flex;align-items:center;gap:8px}
+#devTabs{border-bottom:1px solid var(--line)}
+#devTabs button{flex:1;border-radius:0;border-bottom:3px solid transparent;font-size:15px;color:#53665e}
+#devTabs button[aria-pressed=true]{color:var(--green);border-color:currentColor}
+.traceTools{justify-content:space-between;margin:10px 0}
+#traceOrder{min-width:0;max-width:68%;min-height:48px;background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer;border:0}
+#traceLive{color:#914321;font-size:13px;display:flex;align-items:center;gap:6px;font-weight:650;white-space:nowrap}
+#traceLive.on{color:#126248}
+#traceLive:before{content:"";width:8px;height:8px;border-radius:100%;background:currentColor}
+#traceEmpty{text-align:center;padding:10px 0 0}
+#traceEmpty h3{margin:0 0 8px}
+#traceGuide{max-width:30ch;margin:0 auto 16px;color:#4b6056}
+#traceQr svg{display:block;margin:0 auto 20px;width:min(220px,53vw);height:auto;stroke:none}
+.traceTicket{background:var(--wash);padding:16px;border-radius:16px}
+.traceTicket .line{margin:0;font-size:18px;flex-wrap:wrap}
+#traceItems{font-size:14px;line-height:1.5;margin:5px 0 14px}
+#traceProgress{gap:4px}
+#traceProgress span{flex:1;color:#56675e;border-top:4px solid #bac3b8;padding-top:6px;font-size:13px;font-weight:650;text-align:center}
+#traceProgress .passed{color:var(--green);border-color:currentColor;font-weight:800}
+.traceCaption{margin:22px 0 8px}
+.traceCaption h3{font-size:16px;margin:0}
+#traceClock,#traceHint,#traceSteps time{font-size:13px;color:#51675c}
+#traceSteps{list-style:none;background:none;border-radius:0;margin:0;padding:0}
+#traceSteps li{position:relative;padding-left:25px}
+#traceSteps li:not(:last-child):before{content:"";position:absolute;top:21px;bottom:-21px;left:7px;width:2px;background:var(--line)}
+#traceSteps li:after{content:"";position:absolute;top:15px;left:1px;width:10px;height:10px;border:2px solid var(--green);border-radius:100%;background:var(--green)}
+#traceSteps li.waiting:after{background:var(--milk);border-color:#87978d}
+#traceSteps li.active:after{background:#f9ba4b;border-color:#895407}
+#traceSteps li.error:after{background:#ba452f;border-color:#9a3826}
+#traceSteps summary{display:grid;grid-template-columns:1fr auto 12px;gap:2px 12px;cursor:pointer;padding:10px 2px;min-height:48px;align-items:center}
+#traceSteps summary::-webkit-details-marker{display:none}
+#traceSteps summary:after{content:"";grid-column:3;grid-row:1;width:6px;height:6px;transform:rotate(45deg);border-right:2px solid;border-bottom:2px solid;margin-bottom:3px}
+#traceSteps [open] summary:after{transform:rotate(225deg);margin-bottom:0}
+#traceSteps summary span{grid-column:1/-1;font-size:14px;color:#415c50}
+#traceSteps strong{color:var(--green);font-size:16px}
+#traceSteps .waiting strong{color:#52665b}
+.traceBody{font-size:14px;line-height:1.6;color:#425e51;padding:0 0 12px}
+.traceBody div:first-child{font-weight:700}
+#traceHint{padding-top:12px;border-top:1px solid var(--line);margin:10px 0 0}
+#traceReload,#retryPane{margin-top:14px}
+#traceReload{background:var(--wash)}
+.receiptRow .inspectLink{display:inline-flex;font-size:14px;color:var(--green);padding:0 10px;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:740px){
+ #panel:has(#debug:not([hidden])){width:100%;max-height:88dvh;padding-inline:16px}
+ #traceSteps summary{gap:2px 7px}
+ #traceSteps strong{font-size:15px}
+ #traceSteps time{font-size:12px}
+ #traceOrder{font-size:14px}
+ .traceTicket .line{font-size:16px}
+}

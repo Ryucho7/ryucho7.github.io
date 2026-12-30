@@ -71,5 +71,6 @@ window.StreetCloud=(()=>{
       }
     }catch{notify(null)}finally{working=false}
   }
-  return {relay,read,bridge,get expired(){return expired},event:event=>call('event',{event}),statement:()=>call('statement')};
+  return {relay,read,bridge,get expired(){return expired},event:event=>call('event',{event}),
+    trace:(shop,id)=>call('trace',{shop,id}),statement:()=>call('statement')};
 })();

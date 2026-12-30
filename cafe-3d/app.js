@@ -163,7 +163,13 @@
   $('moreMenu').onclick=()=>{panel.close();street.open('kiosk')};
   $('allSales').onclick=()=>{panel.close();street.open('sales')};
   $('sales').onclick=()=>street.shop()?street.open('sales'):open('ledger','마감 장부');
-  $('dev').onclick=()=>open('debug','개발자 모드');
+  const inspector=mountTrace(street);
+  function debug(key=''){
+    open('debug','개발자 모드');
+    inspector(key);
+  }
+  $('dev').onclick=()=>debug();
+  $('suite').addEventListener('inspect',e=>debug(e.detail));
   $('close').onclick=()=>panel.close();
   panel.onclick=e=>{
     if(e.target!==panel)return;
@@ -172,4 +178,5 @@
   };
   panel.onclose=()=>{if(!$('ledger').hidden)light(period);if(!$('ticket').hidden)view(atCounter)};
   start();
+  if(new URLSearchParams(location.search).get('dev')==='1'&&!$('suite').open)debug();
 })();
