@@ -1,0 +1,316 @@
+<!doctype html>
+<!-- tools/blog.cjs가 생성한 공개 문서. 본문은 OrderFlow 원본에서 관리한다. -->
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>결제는 승인됐는데, 매장에는 왜 주문이 없을까? · Ryucho7</title><meta name="description" content="권한이 만료된 브라우저는 계속 거절하면서, 이미 승인된 주문 한 건만 복구했다.">
+<link rel="canonical" href="https://ryucho7.github.io/blog/approval/">
+<link rel="stylesheet" href="../../font.css"><link rel="stylesheet" href="../read.css">
+</head><body id="top">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><div class="wrap"><a class="brand" href="../../"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path fill="#f7ac50" stroke="#193c36" stroke-width="2.6" stroke-linejoin="round" d="M3 18 4 4l10 6q6-2 12 0L36 4l1 14q4 18-17 18T3 18Z"/><path d="M12 20v2m16-2v2m-12 5q3 2 4-1 1 3 4 1" fill="none" stroke="#193c36" stroke-linecap="round" stroke-width="2.6"/></svg>Ryucho7</a><nav aria-label="사이트"><a href="../../">포트폴리오</a><a href="../" >기술 블로그</a></nav></div></header>
+<main id="main" class="wrap"><article><div class="headline"><a href="../">전체 글</a><span>결제와 주문</span><h1>결제는 승인됐는데, 매장에는 왜 주문이 없을까?</h1></div>
+<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기"><a href="#part-1">승인 시각에서 거꾸로 12초를 따라갔다</a><a href="#part-2">왜 토큰 시간을 늘리는 것만으로는 부족할까?</a><a href="#part-3">OrderFlow에서 결제사 승인과 주문 승인을 따로 기록했다</a><a href="#part-4">결제 준비 후 6초와 12초를 비교했다</a><a href="#part-5">토큰은 만료된 채로 두고 주문을 복구했다</a><a href="#part-6">정상 경로보다 중요했던 두 가지 실패 시험</a><a href="#run">직접 재현하기</a><a href="#part-8">마지막으로, 같은 ‘주문 없음’에도 첫 조치는 달라진다</a><a href="https://github.com/Ryucho7/orderflow/blob/0cd6ed4351af3e4393c31118ae73894f10cc1c42/docs/%EA%B2%B0%EC%A0%9C%EB%8A%94_%EC%8A%B9%EC%9D%B8%EB%90%90%EB%8A%94%EB%8D%B0_%EC%A3%BC%EB%AC%B8%EC%9D%80_%EC%99%9C_%EC%97%86%EC%9D%84%EA%B9%8C.md">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong><a href="#part-1">승인 시각에서 거꾸로 12초를 따라갔다</a><a href="#part-2">왜 토큰 시간을 늘리는 것만으로는 부족할까?</a><a href="#part-3">OrderFlow에서 결제사 승인과 주문 승인을 따로 기록했다</a><a href="#part-4">결제 준비 후 6초와 12초를 비교했다</a><a href="#part-5">토큰은 만료된 채로 두고 주문을 복구했다</a><a href="#part-6">정상 경로보다 중요했던 두 가지 실패 시험</a><a href="#run">직접 재현하기</a><a href="#part-8">마지막으로, 같은 ‘주문 없음’에도 첫 조치는 달라진다</a><a class="source" href="https://github.com/Ryucho7/orderflow/blob/0cd6ed4351af3e4393c31118ae73894f10cc1c42/docs/%EA%B2%B0%EC%A0%9C%EB%8A%94_%EC%8A%B9%EC%9D%B8%EB%90%90%EB%8A%94%EB%8D%B0_%EC%A3%BC%EB%AC%B8%EC%9D%80_%EC%99%9C_%EC%97%86%EC%9D%84%EA%B9%8C.md">GitHub 원문 보기</a></nav></aside>
+<div class="prose"><p><strong>승인 5초 전에 만료된 주문 권한을 추적하고, OrderFlow에서 같은 거래를 두 번 보내지 않고 복구하기</strong></p>
+<p>매장에 주문이 들어오지 않았다는 문의를 받았다. 결제사에는 승인 기록이 있었다. 여기서 매장에 주문을 한 번 더 보내면 어떻게 될까?</p>
+<p>답을 내려면 먼저 알아야 할 게 있다. <strong>첫 주문을 매장에 보낸 적이 있는가?</strong></p>
+<p>주문을 보내기도 전에 실패했다면 접수할 주문이 남아 있다. 반대로 매장에서 이미 주문을 받고 응답만 사라졌다면, 두 번째 전송이 주방에 같은 주문서를 한 장 더 출력할 수 있다. 고객이 보는 증상은 두 경우 모두 ‘주문이 안 보인다’다.</p>
+<p>이번에 추적한 거래는 첫 번째 경우였다. 결정적인 단서는 결제에 걸린 총시간보다 <strong>결제를 시작할 때 주문 권한이 얼마나 남아 있었는지</strong>였다.</p>
+<blockquote>
+<p>실제 운영 건에서는 결제 준비와 권한 만료, 승인, 전송 중단의 순서를 확인했다. 아래 실험은 그 순서를 개인 프로젝트 OrderFlow에 옮긴 것이다. 시각과 상품, 금액은 재현용이다. 운영 데이터와 실제 결제사·매장 단말은 사용하지 않았다.</p>
+</blockquote>
+<p><a href="#run">실험 바로 실행하기</a> · <a href="https://github.com/Ryucho7/orderflow/blob/0cd6ed4351af3e4393c31118ae73894f10cc1c42/src/test/java/io/github/ryucho7/orderflow/adapter/web/PaymentExpiryTest.java">재현 테스트</a> · <a href="https://github.com/Ryucho7/orderflow/blob/0cd6ed4351af3e4393c31118ae73894f10cc1c42/src/test/java/io/github/ryucho7/orderflow/adapter/web/PreparedPayment.java">서버 대조 코드</a></p>
+<h2 id="part-1">1. 승인 시각에서 거꾸로 12초를 따라갔다</h2>
+<p>결제사 승인 내역을 기준으로 원주문 준비 기록과 서버의 주문 처리 결과를 맞췄다. 같은 금액의 다른 주문이 섞이지 않도록 한 거래로 연결되는 기록만 사용했다. 아래 시각은 결제 준비 시점을 0초로 잡은 상대 시간이다.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="비교 표"><table>
+<thead>
+<tr>
+<th>시점</th>
+<th>관찰한 사실</th>
+<th>이 시점에서 알 수 있는 것</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0초</td>
+<td>유효한 권한으로 결제 준비</td>
+<td>결제 절차를 시작할 수 있었다</td>
+</tr>
+<tr>
+<td>약 7초</td>
+<td>주문 권한 만료</td>
+<td>이후 일반 주문 요청은 거절된다</td>
+</tr>
+<tr>
+<td>약 12초</td>
+<td>결제사 승인</td>
+<td>결제사는 거래를 승인했다</td>
+</tr>
+<tr>
+<td>승인 직후</td>
+<td>서버에서 주문 권한 재검사 실패</td>
+<td>이 건은 POS 호출 전에 중단됐다</td>
+</tr>
+</tbody></table></div>
+<p>결제창에서 고객이 승인하는 동안에도 주문 권한의 시계는 계속 갔다. 결제 준비 때 통과했던 검사를 승인 직후 다시 수행하자 이번에는 실패했다. 그 사이 결제사는 자기 시스템에서 이미 승인을 마쳤다.</p>
+<p>여기서 중요한 구분이 하나 더 있다. 전송 전 중단을 확인했어도 <strong>이후 결제가 취소됐는지, 매장이 별도로 처리했는지</strong>는 이 기록만으로 알 수 없다. 과거 거래는 별도 대사 대상으로 남겼다. 아래에서 다시 처리하는 거래는 실험을 위해 새로 만든 주문이다.</p>
+<h2 id="part-2">2. 왜 토큰 시간을 늘리는 것만으로는 부족할까?</h2>
+<p>권한이 7초만 더 길었다면 이 거래는 통과했을 수 있다. 하지만 만료 직전에 결제를 시작하는 다음 고객에게도 같은 문제가 생긴다. 결제창에서 앱을 닫아 버리면 유효시간이 아무리 길어도 브라우저가 완료 요청을 보내지 않는다.</p>
+<p>그래서 결제 과정의 질문을 두 개로 나눴다.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="비교 표"><table>
+<thead>
+<tr>
+<th>단계</th>
+<th>서버가 답해야 하는 질문</th>
+<th>판단 근거</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>결제 준비</td>
+<td>지금 이 사용자가 결제를 시작할 수 있나?</td>
+<td>유효한 권한, 매장, 원주문</td>
+</tr>
+<tr>
+<td>승인 확정</td>
+<td>앞서 허용한 바로 그 거래가 승인됐나?</td>
+<td>서버가 보관한 원주문과 결제사에서 확인한 승인</td>
+</tr>
+</tbody></table></div>
+<p>운영 대응에서는 결제 진입 전 권한 갱신과 승인 후 서버 처리를 구분했다. 브라우저가 닫히거나 갱신한 권한마저 만료되는 경우까지 고려했다. 결제사별로 서버에서 승인 사실과 원주문을 확인할 수 있는 범위가 달라, 모든 결제 경로가 자동 복구된다고 가정하지 않았다.</p>
+<p>실험에서는 가장 까다로운 조건을 남겼다. <strong>브라우저는 끝까지 401을 받아야 하고, 이미 승인된 원주문만 처리돼야 한다.</strong></p>
+<h2 id="part-3">3. OrderFlow에서 결제사 승인과 주문 승인을 따로 기록했다</h2>
+<p>기존 OrderFlow의 <code>POST /api/v2/orders/{id}/mock-approval</code>은 승인 담당자가 호출하면 주문에 승인 시각을 기록한다. 이 API만으로는 “외부 결제사는 승인했는데 우리 주문은 미승인”인 상태를 관찰하기 어렵다. 두 사건이 한 번의 호출에 묶여 있기 때문이다.</p>
+<p>그래서 결제사 장부를 주문 DB 밖에 뒀다. 테스트의 <code>pg</code> 맵은 주문 DB 트랜잭션이 롤백되어도 승인 기록을 유지한다. 결제 준비 내역은 테스트용 PostgreSQL 테이블 <code>lab_checkout</code>에 저장한다. 실험이 끝나면 컨테이너와 함께 사라진다. 새 대조 경로는 <code>src/test</code>에만 있고 실행용 JAR과 공개 체험에는 포함되지 않는다.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="비교 표"><table>
+<thead>
+<tr>
+<th>구분</th>
+<th>실험에서 사용한 구현</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>브라우저 역할</td>
+<td>MockMvc가 실제 Spring Security 필터와 로그인 API를 통과한다. 운영의 주문 권한을 OrderFlow의 승인 담당자 JWT로 모사한다.</td>
+</tr>
+<tr>
+<td>결제사 역할</td>
+<td>메모리에 확정 거래를 저장한다. 서버는 준비 참조 번호로 조회한다. 실제 결제사 통신과 서명 처리는 생략한다.</td>
+</tr>
+<tr>
+<td>주문 서버</td>
+<td>기존 주문 서비스와 PostgreSQL의 행 잠금, 승인 이벤트, 전송 대기열을 사용한다.</td>
+</tr>
+<tr>
+<td>매장 역할</td>
+<td>기존 모의 POS가 주문 ID별로 접수한다. 주문 DB와 같은 PostgreSQL에서 별도 트랜잭션으로 커밋한다.</td>
+</tr>
+</tbody></table></div>
+<figure><figcaption>주문 권한이 만료된 뒤의 승인 처리</figcaption><dl><div><dt>브라우저 → 서버</dt><dd>유효한 권한으로 결제를 준비하고 원주문과 참조 번호를 저장한다.</dd></div><div><dt>7초 뒤</dt><dd>접근 권한이 만료된다.</dd></div><div><dt>12초 뒤</dt><dd>결제사는 승인을 확정한다. 브라우저의 승인 요청은 401로 끝나고 주문 승인과 POS 접수는 0건이다.</dd></div><div><dt>서버 → 결제사</dt><dd>참조 번호로 승인 내역을 조회하고 거래 번호, 매장, 주문, 금액을 대조한다.</dd></div><div><dt>서버 → 주문 DB</dt><dd>최초 승인과 전송 작업을 함께 저장한다. 같은 승인 재통지는 추가 등록 없이 종료한다.</dd></div><div><dt>워커 → POS</dt><dd>주문을 전달하고 접수 응답을 확인한다.</dd></div></dl></figure>
+<h2 id="part-4">4. 결제 준비 후 6초와 12초를 비교했다</h2>
+<p><a href="https://github.com/Ryucho7/orderflow/blob/0cd6ed4351af3e4393c31118ae73894f10cc1c42/src/main/java/io/github/ryucho7/orderflow/adapter/web/AuthSessions.java">인증 코드</a>의 접근 토큰 유효시간은 10분이다. 테스트는 가상 시계를 사용한다. 한국시간 11시 50분 07초에 로그인하고 12시에 결제를 준비하면 593초가 지나 <strong>7초가 남는다</strong>. 실제로 10분을 기다리거나 인증 설정을 바꿀 필요가 없다.</p>
+<p>커피 두 잔, 7,000원짜리 주문을 두 건 만들었다. 첫 주문은 준비 6초 뒤에 승인 요청을 보냈다. 응답은 HTTP 204였고 워커 실행 후 POS 접수도 1건이었다. 두 번째 주문에서는 승인 시점을 준비 12초 뒤로 늦췄다.</p>
+<pre tabindex="0"><code class="language-java">// 준비 12초 뒤, 결제사에는 이미 승인이 남았다.
+at(12);
+approveAtProvider();
+assertThat(browser()).isEqualTo(401);
+assertThat(worker.deliverNext()).isFalse();
+observe(&quot;expired-401&quot;, EMPTY);
+</code></pre>
+<p><code>worker.deliverNext()</code>가 <code>false</code>인 이유는 워커가 고장 났기 때문일까? 주문 DB를 읽으니 워커가 가져갈 행 자체가 없었다. 이 상태에서 워커를 재기동해도 주문은 나가지 않는다.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="비교 표"><table>
+<thead>
+<tr>
+<th>관측 시점</th>
+<th align="right">모의 PG 승인</th>
+<th align="right">주문 승인</th>
+<th align="right">승인 이벤트</th>
+<th align="right">전송 대기열 행</th>
+<th align="right">전송 시도</th>
+<th align="right">POS 접수</th>
+<th align="right">ACK 기록</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>대조 주문 · 6초, HTTP 204 후 워커 실행</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>장애 주문 · 12초, HTTP 401 후 워커 실행</td>
+<td align="right">1</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td>같은 장애 주문 · 서버 대조 직후</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td>같은 장애 주문 · 재통지와 워커 실행 후</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+</tr>
+</tbody></table></div>
+<p>표는 실행 결과를 옮긴 것이다. 전송 대기열 행은 ACK를 받은 뒤에도 남는다. 마지막 행의 1은 미처리 주문 수가 아니다. <code>attempts</code>는 워커의 선점 횟수이고 <code>receipts</code>는 POS가 직접 커밋한 접수 건수다. 운영 서버가 실제 매장 내부를 이렇게 조회할 수 있다는 뜻도 아니다.</p>
+<h2 id="part-5">5. 토큰은 만료된 채로 두고 주문을 복구했다</h2>
+<h3>먼저, 유효한 권한이 있을 때 원주문을 고정한다</h3>
+<p><code>PreparedPayment.prepare()</code>는 로그인 세션, 승인 담당자 역할, 주문의 매장과 미승인 상태를 확인한다. 가격과 구매자 정보는 주문 DB에서 가져온다. 한 주문에는 준비 참조 번호를 하나만 만든다.</p>
+<p>준비 기록의 대조 기한은 실험에서 120분으로 정했다. 120분 동안 할 수 있는 일은 그 원주문의 승인 여부를 맞춰 보는 것뿐이다. 사용자가 새 주문을 만들거나 다른 거래를 승인할 권한은 늘어나지 않는다.</p>
+<h3>결제사 조회는 잠금 전에, 최종 판단은 잠금 뒤에 한다</h3>
+<p>서버는 준비 참조 번호로 모의 결제사에 확정 내역을 조회한다. 결과가 없거나 참조 번호가 다르면 <code>REVIEW</code>를 반환한다. 결제사 응답을 기다리는 동안 주문 행을 잠그지 않기 위해 조회를 먼저 한다.</p>
+<p>이후 PostgreSQL 트랜잭션 안에서 준비 기록과 원주문을 함께 잠근다. 아래는 테스트 어댑터에서 실행한 대조 쿼리다.</p>
+<pre tabindex="0"><code class="language-sql">-- ? 순서대로 준비 참조 번호, 결제사에서 확인한 매장, 주문 ID, 승인 금액을 바인딩한다.
+select c.transaction_id, c.deadline, o.paid_at
+from lab_checkout c join orders o on o.id=c.order_id
+where c.reference=? and c.tenant=? and c.order_id=? and c.amount=?
+  and o.tenant_id=c.tenant and o.owner_id=c.owner_id and o.amount=c.amount
+for update of c, o
+</code></pre>
+<p>거래 번호와 주문 ID를 따로 보는 이유가 있다. 같은 주문에 승인 알림이 두 번 왔을 때, <strong>같은 거래의 알림이 두 번 온 경우</strong>와 <strong>서로 다른 거래가 각각 승인된 경우</strong>의 조치가 다르다.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="비교 표"><table>
+<thead>
+<tr>
+<th>잠금을 얻은 뒤 확인한 상태</th>
+<th>결과</th>
+<th>처리</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>매장·주문·금액 일치, 기한 내, 최초 승인</td>
+<td><code>APPLIED</code></td>
+<td>거래를 연결하고 기존 승인 서비스를 호출</td>
+</tr>
+<tr>
+<td>앞서 연결한 거래 번호와 동일</td>
+<td><code>DUPLICATE</code></td>
+<td>추가 전송 작업을 만들지 않음</td>
+</tr>
+<tr>
+<td>같은 주문에 다른 거래 번호</td>
+<td><code>REVIEW</code></td>
+<td>추가 승인 가능성이 있어 대사 필요</td>
+</tr>
+<tr>
+<td>주문은 이미 승인됐지만 거래 번호 연결이 없음</td>
+<td><code>REVIEW</code></td>
+<td>기존 HTTP 승인을 새 외부 거래에 임의로 귀속하지 않음</td>
+</tr>
+<tr>
+<td>준비 기록 불일치 또는 미처리 상태로 120분 도달</td>
+<td><code>REVIEW</code></td>
+<td>자동 반영 중단</td>
+</tr>
+</tbody></table></div>
+<p><code>REVIEW</code>는 실험 코드의 반환값이다. 별도의 운영자 검토 큐에 저장하지는 않는다.</p>
+<h3>한 트랜잭션에 남기는 것은 전송할 의무까지다</h3>
+<p>최초 승인이라면 준비 기록에 거래 번호를 적고 <a href="https://github.com/Ryucho7/orderflow/blob/0cd6ed4351af3e4393c31118ae73894f10cc1c42/src/main/java/io/github/ryucho7/orderflow/order/application/OrderService.java">기존 주문 서비스</a>의 <code>approve()</code>를 호출한다. <a href="https://github.com/Ryucho7/orderflow/blob/0cd6ed4351af3e4393c31118ae73894f10cc1c42/src/main/java/io/github/ryucho7/orderflow/config/TransactionalOrders.java">트랜잭션 진입점</a>이 이미 시작된 트랜잭션에 참여한다. 그 결과 아래 네 변경이 함께 커밋된다.</p>
+<ol>
+<li><code>lab_checkout.transaction_id</code>에 연결한 외부 거래 번호</li>
+<li><code>orders.paid_at</code>에 로컬 승인 반영 시각</li>
+<li><code>approval_events</code>에 집계용 승인 이벤트 한 행</li>
+<li><code>delivery_outbox</code>에 워커가 읽을 전송 작업 한 행</li>
+</ol>
+<p>POS 호출은 커밋 후 <a href="https://github.com/Ryucho7/orderflow/blob/0cd6ed4351af3e4393c31118ae73894f10cc1c42/src/main/java/io/github/ryucho7/orderflow/delivery/application/DeliveryWorker.java">전송 워커</a>가 담당한다. 결제사를 다시 호출해 새 결제를 만들 필요도, 브라우저가 돌아오기를 기다릴 필요도 없다. 앞서 실패한 <strong>바로 그 주문</strong>에서 아래 검사를 이어 갔다.</p>
+<pre tabindex="0"><code class="language-java">// 같은 준비 번호를 두 번 처리해도 전송 작업은 하나만 남아야 한다.
+assertThat(server.confirm(reference)).isEqualTo(APPLIED);
+observe(&quot;confirmed&quot;, QUEUED);
+assertThat(server.confirm(reference)).isEqualTo(DUPLICATE);
+assertThat(browser()).isEqualTo(401);
+assertThat(worker.deliverNext()).isTrue();
+assertThat(worker.deliverNext()).isFalse();
+observe(&quot;duplicate-401&quot;, DELIVERED);
+</code></pre>
+<p>처음 401을 받았던 브라우저는 복구 뒤에도 401을 받았다. 바뀐 것은 서버가 확인한 거래의 처리 상태였다.</p>
+<h2 id="part-6">6. 정상 경로보다 중요했던 두 가지 실패 시험</h2>
+<h3>브라우저가 사라지고 같은 통지가 동시에 두 번 도착한다면</h3>
+<p>결제 준비 직후 로그아웃하고 기존 토큰으로 401을 확인했다. 가상 시계를 준비 후 65분으로 옮긴 뒤 두 스레드가 같은 거래를 동시에 대조하도록 시작 지점을 맞췄다. 두 호출이 모두 끝난 다음 워커를 실행했다.</p>
+<p>먼저 잠금을 획득한 요청은 <code>APPLIED</code>, 뒤의 요청은 <code>DUPLICATE</code>였다. 실행 순서와 무관하게 두 결과가 하나씩 나오는지 검사했다. 승인 이벤트 1행, 전송 작업 1행, 전송 시도 1회, 접수 1건이 남았다.</p>
+<p>이번 시험은 POS가 정상 응답한 조건이다. 워커가 전송 직후 종료되면 같은 주문을 다시 전송할 수 있다. OrderFlow의 <a href="https://github.com/Ryucho7/orderflow/blob/0cd6ed4351af3e4393c31118ae73894f10cc1c42/src/main/java/io/github/ryucho7/orderflow/adapter/pos/SimulatedPos.java">모의 POS</a>는 주문 ID로 중복을 막는다. 그 보장이 없는 구형 단말이라면 응답이 사라진 거래를 곧바로 재전송해도 된다는 결론은 낼 수 없다.</p>
+<h3>거래 번호를 저장한 뒤 전송 작업 등록만 실패한다면</h3>
+<p>테스트 전용 PostgreSQL에 신규 전송 행의 삽입을 거부하는 제약을 잠시 걸었다. 준비 기록에 거래 번호를 적고 승인 이벤트를 쓰는 단계까지 지난 뒤, 전송 대기열에서 실제 SQL 오류가 났다.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="비교 표"><table>
+<thead>
+<tr>
+<th>시점</th>
+<th align="right">결제사 승인</th>
+<th align="right">연결된 거래 번호</th>
+<th align="right">주문 승인</th>
+<th align="right">승인 이벤트</th>
+<th align="right">전송 작업</th>
+<th align="right">POS 접수</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SQL 오류로 롤백 직후</td>
+<td align="right">1</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td>제약 제거 후 같은 승인 재대조와 워커 실행</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+</tr>
+</tbody></table></div>
+<p>거래 번호만 먼저 커밋했다면 다음 대조가 그 번호를 보고 이미 처리한 거래로 오인했을 것이다. 실제 시험에서는 거래 연결도 함께 롤백됐다. 결제사 장부에는 원래 승인이 그대로 남아 있었기 때문에 <strong>한 번 더 결제하지 않고</strong> 같은 승인으로 복구할 수 있었다.</p>
+<h2 id="run">7. 직접 재현하기</h2>
+<p>JDK 21과 Docker의 Linux 컨테이너 환경을 준비한다. 저장소 루트에서 아래 명령을 실행한다. 별도의 매장 DB, 결제사 키, 실행 중인 OrderFlow 서버는 필요 없다.</p>
+<pre tabindex="0"><code class="language-powershell"># PowerShell에서 통합 테스트 일곱 건을 실행한 뒤 실험 기록만 읽는다.
+.\gradlew.bat :test --tests &quot;*PaymentExpiryTest&quot; --console=plain
+if ($LASTEXITCODE -ne 0) { throw &quot;테스트 실패&quot; }
+Select-String -Path &quot;build/test-results/test/*PaymentExpiryTest.xml&quot; -Pattern &quot;PAYLAB &quot; |
+    ForEach-Object { $_.Line }
+</code></pre>
+<pre tabindex="0"><code class="language-bash"># macOS 또는 Linux에서 같은 결과를 확인한다.
+./gradlew :test --tests &#39;*PaymentExpiryTest&#39; --console=plain &amp;&amp;
+  grep &#39;PAYLAB &#39; build/test-results/test/*PaymentExpiryTest.xml
+</code></pre>
+<p>실행 기록 중 장애와 복구를 보여주는 부분이다. 각 테스트는 독립된 주문을 사용하므로 테스트 사이의 출력 순서는 달라질 수 있다.</p>
+<pre tabindex="0"><code class="language-text">PAYLAB expired-401 pg=1 State[paid=0, events=0, outbox=0, attempts=0, receipts=0, ack=0]
+PAYLAB confirmed pg=1 State[paid=1, events=1, outbox=1, attempts=0, receipts=0, ack=0]
+PAYLAB duplicate-401 pg=1 State[paid=1, events=1, outbox=1, attempts=1, receipts=1, ack=1]
+PAYLAB logout-race pg=1 State[paid=1, events=1, outbox=1, attempts=1, receipts=1, ack=1]
+PAYLAB rollback pg=1 State[paid=0, events=0, outbox=0, attempts=0, receipts=0, ack=0]
+PAYLAB reconciled pg=1 State[paid=1, events=1, outbox=1, attempts=1, receipts=1, ack=1]
+</code></pre>
+<p><code>pg</code>는 모의 결제사에 남은 준비 참조 번호 수다. <code>paid</code>는 주문 DB에 승인 시각이 있으면 1이다. <code>events</code>는 DB에 기록된 이벤트 수로, Kafka 전송 완료를 의미하지 않는다. 서로 다른 거래 번호 시험은 같은 참조 번호에 대한 조회 응답을 교체해 충돌을 주입하므로 <code>pg</code>로 중복 결제 건수를 계산할 수 없다.</p>
+<h3>이 실험이 다루지 못한 것</h3>
+<ul>
+<li><strong>승인 통지 자체가 오지 않는 경우</strong>도 있다. 여기서는 테스트가 서버 대조를 호출했다. 실제 적용에는 결제사별 인증된 통지나 상태 조회, 장기 미확정 건의 대사 절차가 필요하다.</li>
+<li><strong>실제 결제 원장에는 시간과 상태가 더 많다.</strong> 실험은 확정된 승인만 다룬다. 로컬 기록 시각과 PG 승인 시각이 자정을 사이에 두거나 승인 후 취소가 발생한다면 영업일과 정산 기준을 따로 정해야 한다.</li>
+<li><strong>운영 시스템의 성과는 별도다.</strong> 이 결과는 동일한 실패 순서를 OrderFlow에서 재현한 수치다. 실제 결제사의 재발률이나 모든 단말의 중복 방지 성능을 나타내지 않는다.</li>
+</ul>
+<h2 id="part-8">마지막으로, 같은 ‘주문 없음’에도 첫 조치는 달라진다</h2>
+<p>이번 건은 전송 전에 멈췄다. 그래서 확인된 승인을 원주문에 연결하고 누락된 전송 작업을 만들었다. 반면 <a href="https://github.com/Ryucho7/orderflow/blob/0cd6ed4351af3e4393c31118ae73894f10cc1c42/README.md#%ED%95%9C-%EC%A3%BC%EB%AC%B8%EC%9D%98-%EC%84%B8-%EA%B0%80%EC%A7%80-%EC%83%81%ED%83%9C">응답 유실 실험</a>에서는 주문이 POS에 이미 한 건 있다. 이때는 매장 접수와 중복 방지 조건부터 확인해야 한다.</p>
+<p>처음 질문으로 돌아가면, “한 번 더 보내도 될까?”에 답하기 위해 필요한 정보는 결제 성공 표시 하나가 아니다. <strong>어디까지 처리됐다는 기록이 남아 있고, 어느 단계부터 확인이 끊겼는가.</strong> 그 경계를 찾은 뒤에야 다시 실행해도 되는 작업을 고를 수 있다.</p>
+</div></div>
+<nav class="jump" aria-label="글 이동"><a href="../">전체 글 보기</a><a href="../settings/"><small>다음 글</small>운영 DB 209개의 설정을 바꿀 때</a></nav></article></main>
+<footer class="wrap"><a href="../../#build">개발 이야기</a><a href="#top">맨 위로</a></footer>
+</body></html>

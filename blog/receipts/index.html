@@ -1,0 +1,136 @@
+<!doctype html>
+<!-- tools/blog.cjs가 생성한 공개 문서. 본문은 OrderFlow 원본에서 관리한다. -->
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>매출 전표 5,254건 중 한 건을 끝까지 보내지 않은 이유 · Ryucho7</title><meta name="description" content="결제 금액이 맞는 전표도 외부 전송을 보류해야 하는 경우가 있다.">
+<link rel="canonical" href="https://ryucho7.github.io/blog/receipts/">
+<link rel="stylesheet" href="../../font.css"><link rel="stylesheet" href="../read.css">
+</head><body id="top">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><div class="wrap"><a class="brand" href="../../"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path fill="#f7ac50" stroke="#193c36" stroke-width="2.6" stroke-linejoin="round" d="M3 18 4 4l10 6q6-2 12 0L36 4l1 14q4 18-17 18T3 18Z"/><path d="M12 20v2m16-2v2m-12 5q3 2 4-1 1 3 4 1" fill="none" stroke="#193c36" stroke-linecap="round" stroke-width="2.6"/></svg>Ryucho7</a><nav aria-label="사이트"><a href="../../">포트폴리오</a><a href="../" >기술 블로그</a></nav></div></header>
+<main id="main" class="wrap"><article><div class="headline"><a href="../">전체 글</a><span>매출 대사</span><h1>매출 전표 5,254건 중 한 건을 끝까지 보내지 않은 이유</h1></div>
+<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기"><a href="#part-1">요청 목록과 실제 전송 대상을 나눴다</a><a href="#part-2">한 건 때문에 막힌 나머지 99건</a><a href="#part-3">SettlementFlow에서 ‘정산 정상’과 ‘전송 가능’을 따로 시험했다</a><a href="#part-4">후보 0건이 보장하지 않는 것</a><a href="https://github.com/Ryucho7/orderflow/blob/0cd6ed4351af3e4393c31118ae73894f10cc1c42/docs/%EC%9A%B4%EC%98%81%EC%97%90%EC%84%9C_%EB%B0%B0%EC%9A%B4_%EB%B0%B1%EC%97%94%EB%93%9C/04_%EB%A7%A4%EC%B6%9C_%EC%A0%84%ED%91%9C_%ED%95%9C_%EA%B1%B4%EC%9D%84_%EB%B3%B4%EB%A5%98%ED%95%9C_%EC%9D%B4%EC%9C%A0.md">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong><a href="#part-1">요청 목록과 실제 전송 대상을 나눴다</a><a href="#part-2">한 건 때문에 막힌 나머지 99건</a><a href="#part-3">SettlementFlow에서 ‘정산 정상’과 ‘전송 가능’을 따로 시험했다</a><a href="#part-4">후보 0건이 보장하지 않는 것</a><a class="source" href="https://github.com/Ryucho7/orderflow/blob/0cd6ed4351af3e4393c31118ae73894f10cc1c42/docs/%EC%9A%B4%EC%98%81%EC%97%90%EC%84%9C_%EB%B0%B0%EC%9A%B4_%EB%B0%B1%EC%97%94%EB%93%9C/04_%EB%A7%A4%EC%B6%9C_%EC%A0%84%ED%91%9C_%ED%95%9C_%EA%B1%B4%EC%9D%84_%EB%B3%B4%EB%A5%98%ED%95%9C_%EC%9D%B4%EC%9C%A0.md">GitHub 원문 보기</a></nav></aside>
+<div class="prose"><p>100개의 영수증 ID를 넘겼는데 원전표를 조회하니 수가 맞지 않았다. 어디까지 다시 보내도 될까?</p>
+<p>이 질문에 답하려면 일단 전송 프로그램이 어디서 멈췄는지부터 알아야 했다. 외부 서비스가 받고 응답만 돌려주지 못했다면 같은 매출이 두 번 들어갈 수 있다. 이번에는 외부 호출 전, 요청한 ID와 생성된 전표 집합을 맞추는 단계에서 멈췄다는 근거가 있었다.</p>
+<p>두 번째 질문은 더 까다로웠다. <strong>요청한 ID 하나가 정말 전표 한 장을 가리키는가?</strong></p>
+<h2 id="part-1">1. 요청 목록과 실제 전송 대상을 나눴다</h2>
+<p>외부 플랫폼에서 전달받은 매장 식별자는 1,307개였다. 매장 연결이 끊겼거나 연동 설정이 바뀐 곳, 해당 영업 기간의 매출이 없는 곳도 있었다. 요청 명단에 있다는 이유만으로 인증을 다시 연결하거나 설정을 바꾸지 않았다.</p>
+<p>기존 연동이 확인되고 전송을 승인받은 36개 매장의 7일치 전표 5,254건으로 범위를 한정했다. 다른 1,271행은 그대로 뒀다. 실제 전송 직전에는 매장과 기간을 다시 맞추고 최근 90일 동안 원래 ID 또는 대체 ID로 이미 수락된 이력이 있는지 확인했다.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="비교 표"><table>
+<thead>
+<tr>
+<th>단위</th>
+<th>무엇을 확인했나</th>
+<th align="right">결과</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>요청 매장 식별자</td>
+<td>조사 모집단</td>
+<td align="right">1,307개</td>
+</tr>
+<tr>
+<td>전송 승인 매장</td>
+<td>이미 설정된 연동과 대상 기간</td>
+<td align="right">36곳</td>
+</tr>
+<tr>
+<td>전표</td>
+<td>이번 전송 범위</td>
+<td align="right">5,254건</td>
+</tr>
+<tr>
+<td>외부 수락과 내부 기록 일치</td>
+<td>35곳 전체, 1곳 일부</td>
+<td align="right">5,253건</td>
+</tr>
+<tr>
+<td>전송 보류</td>
+<td>동일 ID에 원전표 두 행</td>
+<td align="right">1건</td>
+</tr>
+</tbody></table></div>
+<p>거절과 결과 불명은 모두 0건이었다. 보류한 건은 보내지 않았으므로 실패 응답 수에 넣지 않았다. 외부 서비스의 최종 화면 노출이나 정산 지급 여부도 수락 응답만으로 확정하지 않았다.</p>
+<h2 id="part-2">2. 한 건 때문에 막힌 나머지 99건</h2>
+<p>전표 두 장이 같은 ID라면 금액이 달라도 문제고 같아도 문제다. 예컨대 같은 매장에서 같은 금액의 커피를 연이어 판매했을 수 있다. <code>DISTINCT</code>로 한 장처럼 보이게 만들면 ‘어느 행을 전송했나’에 답할 수 없다. 새 ID를 발급하면 기존 수락 이력과의 연결도 끊어진다.</p>
+<p>그래서 100개 ID를 원전표와 다시 대조했다. 정확히 한 행에 연결되는 99건만 원래 ID로 재검사해 수락 내역을 확인했다. 두 행이 걸린 하나는 선택하지 않았다.</p>
+<pre tabindex="0"><code class="language-text">요청 100개 → 외부 호출 전 묶음 차단
+            ├─ 원전표 1개로 특정된 99개 → 기수락 재확인 → 원래 ID로 처리
+            └─ 원전표 2개가 연결된 1개 → 미전송 유지
+</code></pre>
+<h2 id="part-3">3. SettlementFlow에서 ‘정산 정상’과 ‘전송 가능’을 따로 시험했다</h2>
+<p>이 실험은 <a href="https://github.com/Ryucho7/settlementflow">SettlementFlow</a> 저장소에 추가했다. 아래 두 파일을 함께 보면 기존 판정과 추가 대조의 경계가 보인다.</p>
+<ul>
+<li><a href="https://github.com/Ryucho7/settlementflow/blob/ff8e22988bed7d225e590d218cb5a8386baaf97b/src/main/resources/sql/match.sql">match.sql</a>에서 주문과 승인·환불 이벤트를 매장과 주문 번호 기준으로 묶고 금액을 비교한다.</li>
+<li><a href="https://github.com/Ryucho7/settlementflow/blob/ff8e22988bed7d225e590d218cb5a8386baaf97b/src/test/java/io/github/ryucho7/settlement/ReceiptRecoveryTest.java">ReceiptRecoveryTest.java</a>에서 그 결과를 원전표와 이력에 대조한다. 새 판정은 테스트 안에만 있다.</li>
+</ul>
+<p>PostgreSQL 컨테이너에 7,000원 주문 100건과 승인 100건을 넣었다. 한 건당 승인 하나, 환불은 없다. 기존 SQL은 모두 <code>MATCH</code>로 분류했다. 이제 같은 매장의 100번 ID에 금액까지 같은 원전표를 한 장 더 넣는다. 다른 매장에도 1번 ID가 있는 조건을 추가했다.</p>
+<pre tabindex="0"><code class="language-sql">-- 매장 경계 안에서 물리 행 수를 먼저 센다.
+select store_id, receipt_id, count(*) n, min(amount) amount
+from receipts
+group by store_id, receipt_id
+</code></pre>
+<p>여기서 <code>min(amount)</code>로 두 장 중 결제 금액을 고르는 것은 금물이다. 실제 판단은 먼저 <code>n = 1</code>인지 확인한다. 그 조건을 통과한 경우에만 유일한 원전표의 금액과 주문 순액을 비교한다. 이 실험은 환불 없는 정상 승인만 대상으로 삼는다.</p>
+<h3>한 번 더 실행하면 몇 건이 남을까?</h3>
+<p>같은 100건에 아래 조건을 추가했다. 모두 실제 운영 건과 별도로 만든 대조군이다.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="비교 표"><table>
+<thead>
+<tr>
+<th>입력</th>
+<th>판정</th>
+<th>이유</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1번</td>
+<td>SKIP</td>
+<td>원래 번호로 이미 수락</td>
+</tr>
+<tr>
+<td>2번</td>
+<td>SKIP</td>
+<td>이전 대체 번호로 이미 수락</td>
+</tr>
+<tr>
+<td>3번</td>
+<td>REVIEW</td>
+<td>응답을 잃어 수락 여부 불명</td>
+</tr>
+<tr>
+<td>4번</td>
+<td>READY</td>
+<td>번호가 같은 이력은 다른 매장의 것</td>
+</tr>
+<tr>
+<td>5번</td>
+<td>MISSING</td>
+<td>원전표가 사라짐</td>
+</tr>
+<tr>
+<td>6번</td>
+<td>AMOUNT</td>
+<td>원전표 금액이 달라짐</td>
+</tr>
+<tr>
+<td>100번</td>
+<td>AMBIGUOUS</td>
+<td>같은 매장·번호에 원전표 두 행</td>
+</tr>
+</tbody></table></div>
+<p>처음 99건에서 5건을 더 제외해 94건이 남았다. 4번은 다른 매장 이력 때문에 잘못 제외되지 않았다. 이 94건에 합성 수락 이력을 넣고 <strong>같은 후보 조회를 반복하니 0건</strong>이었다. 기존 수락 2건을 합쳐 건너뛴 건은 96건이고, 결과 불명·누락·금액 차이·중복은 여전히 한 건씩 남았다.</p>
+<pre tabindex="0"><code class="language-powershell"># SettlementFlow 루트에서 JDK 21과 Docker를 준비한다. 화면 빌드를 제외한 DB 시험이다.
+.\gradlew.bat test --tests &quot;*ReceiptRecoveryTest&quot; -x installUi -x buildUi
+if ($LASTEXITCODE -ne 0) { throw &quot;전표 대사 시험 실패&quot; }
+Select-String &quot;build/test-results/test/*ReceiptRecoveryTest.xml&quot; -Pattern &quot;RECEIPTLAB&quot;
+</code></pre>
+<pre tabindex="0"><code class="language-text">RECEIPTLAB matched=100 unique=99 ambiguous=1 eligible=94 replay=0
+</code></pre>
+<h2 id="part-4">4. 후보 0건이 보장하지 않는 것</h2>
+<p>이 테스트는 이미 수락 기록이 <strong>보이는 상태</strong>에서의 재조회를 검증한다. 두 작업자가 동시에 같은 후보를 읽거나 외부가 수락한 직후 내부 기록 저장에 실패하는 상황까지 해결하지는 않는다. 실제 자동화에 붙이려면 작업 선점과 수락 여부 재조회가 필요하다. 상대가 조회 수단을 제공하지 않으면 미확정 상태를 보존하고 수동 대사로 넘겨야 한다.</p>
+<p>업무 기록에서 가장 설명하고 싶은 숫자는 5,253과 1이다. 앞의 숫자는 외부와 내부에 근거가 모두 남은 거래 수다. 뒤의 숫자는 아직 근거가 모자라 판단을 멈춘 거래 수다. 둘을 합쳐야 처음 승인받은 5,254건이 전부 설명된다.</p>
+</div></div>
+<nav class="jump" aria-label="글 이동"><a href="../pages/"><small>이전 글</small>저장 시간을 76% 줄였다. 페이지를 만드는 시간까지 합치면?</a><a href="../deployment/"><small>다음 글</small>서버 13대에 배포하다 한 대가 멈췄다. Docker로 옮기면 무엇이 달라질까?</a></nav></article></main>
+<footer class="wrap"><a href="../../#build">개발 이야기</a><a href="#top">맨 위로</a></footer>
+</body></html>

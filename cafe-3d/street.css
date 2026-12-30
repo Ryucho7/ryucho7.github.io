@@ -335,3 +335,18 @@ html[data-spring] #officeTabs button{padding-inline:11px}
  #proofValues .proofTime{flex-wrap:wrap}
  #proofValues .proofTime dd{margin-left:auto}
 }
+
+/* 공개 블로그는 주문·매장 조작과 무관한 읽기 전용 링크다. */
+#techBlog{color:var(--green);font-size:15px;font-weight:750;min-height:48px;padding:0 15px;white-space:nowrap;text-decoration:none;margin-left:10px}
+#techBlog:hover{background:var(--wash)}
+#techBlog:focus-visible{outline:3px solid #235dc4;outline-offset:3px}
+@media(min-width:1061px) and (max-width:1220px) and (min-height:541px){
+ #streetSwitch{top:calc(max(var(--pad),env(safe-area-inset-top)) + 70px)}
+}
+@media(max-width:740px),(max-height:540px){
+ #techBlog{position:absolute;left:0;top:120px;margin:0;font-size:14px;min-height:48px;padding:0 12px}
+}
+@media(max-height:540px) and (orientation:landscape) and (min-width:671px){
+ #techBlog{top:60px}
+}
+@media(max-height:540px) and (orientation:landscape) and (min-width:601px) and (max-width:670px){#techBlog{top:57px;left:56px}}

@@ -1,0 +1,108 @@
+/* 카페 홈페이지의 글꼴과 잉크색을 유지하고 긴 본문과 표의 읽기 폭을 분리한다. */
+@font-face{font-family:Read;src:url('../PretendardVariable.woff2') format('woff2');font-weight:100 900;font-display:swap}
+:root{--dark:#123f36;--green:#096452;--text:#233f37;--muted:#51685f;--line:#d6e0d9;--paper:#fffcf5;--rust:#a33f23}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--text);font:17px/1.8 Read,"Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+a{color:var(--green);text-underline-offset:4px;font-weight:650}
+a:hover{color:var(--rust)}
+:focus-visible{outline:3px solid #347bc7;outline-offset:3px}
+.skip{position:absolute;left:8px;top:-150px;padding:8px;background:white}
+.skip:focus{top:8px}
+.wrap{width:min(1080px,90%);margin-inline:auto}
+header{background:var(--dark);color:#fff}
+header .wrap,header nav,header a,footer,.brand{display:flex;align-items:center;justify-content:space-between}
+header .wrap{min-height:72px}
+header nav{gap:28px}
+header a,header a:hover{color:white;min-height:48px;text-decoration:none}
+header a:hover,header [aria-current]{color:#ffcf87}
+.brand{font:700 23px/1 "Instrument Sans",Read,sans-serif;gap:9px;letter-spacing:-.03em}
+h1,h2,h3,p,ul,figure,dl,dd{margin:0}
+h1,h2,h3{color:var(--dark);text-wrap:balance;line-height:1.32;letter-spacing:-.03em}
+h1{font-size:2.75rem}
+.intro{padding:68px 0 46px}
+.intro p{margin-top:16px;font-size:1.22rem;color:var(--muted)}
+.entries{list-style:none;padding:0;border-top:2px solid var(--dark)}
+.entries a{display:grid;grid-template-columns:155px 1fr 28px;gap:24px;padding:30px 4px;border-bottom:1px solid var(--line);text-decoration:none;align-items:start}
+.entries h2{font-size:1.52rem}
+.entries p{color:var(--muted);margin-top:7px;font-weight:450;line-height:1.6}
+.entries a:is(:hover,:focus-visible) h2{color:var(--rust);text-decoration:underline;text-underline-offset:5px}
+.topic{font-size:1rem;color:var(--green);font-weight:740}
+.arrow{align-self:center;justify-self:end}
+.headline{padding:48px 0 40px;border-bottom:1px solid var(--line)}
+.headline a,.headline span{display:inline-flex;align-items:center;min-height:48px;font-size:1rem}
+.headline span{margin-left:15px;color:var(--muted)}
+.headline span::before{content:'';display:block;width:1px;height:15px;background:#9eb2aa;margin-right:15px}
+.headline h1{max-width:900px;margin-top:8px}
+.columns{display:grid;grid-template-columns:minmax(0,744px) minmax(0,252px);justify-content:space-between;gap:48px;padding-top:36px}
+aside{grid-area:1/2}
+aside nav{position:sticky;top:26px;font-size:15px;line-height:1.45;border-left:1px solid var(--line);padding-inline-start:22px;max-height:calc(100vh - 52px);overflow:auto}
+aside strong{display:block;font-size:16px;margin:2px 0 10px}
+aside a{display:flex;align-items:center;min-height:48px;color:var(--muted);font-weight:550;text-decoration:none;padding-block:6px}
+aside a:hover{text-decoration:underline}
+aside a:focus-visible{outline-offset:-3px}
+aside .source{margin-top:12px;border-top:1px solid var(--line);color:var(--green);font-weight:700}
+.prose{min-width:0;grid-area:1/1;font-size:1.125rem;line-height:1.85}
+.prose>*+*{margin-top:1.2em}
+.prose>p:first-child{font-size:1.25rem;color:var(--dark)}
+.prose h2{font-size:1.73rem;margin-top:2.3em;scroll-margin-top:24px}
+.prose h3{font-size:1.32rem;margin-top:2em}
+.prose :is(ul,ol){padding-left:1.4em}
+.prose li+li{margin-top:.55em}
+.prose blockquote,figure{margin:28px 0;padding:22px 26px;background:#e9f2e9;color:#224b3e;border-radius:12px}
+figcaption{font-weight:780;margin-bottom:12px}
+dl>div{display:grid;grid-template-columns:150px 1fr;gap:16px;padding:12px 0;font-size:1rem;line-height:1.65;border-top:1px solid #c5d9ca}
+dt{font-weight:750}
+.scroll,pre{overflow:auto;max-width:100%}
+table{border-collapse:collapse;width:100%;font-size:1rem;line-height:1.6;background:white}
+th,td{min-width:7em;text-align:left;padding:13px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:720;color:#163f34;background:#e3eee6}
+code{font: .89em/1.7 Consolas,"Courier New",Read,monospace}
+:not(pre)>code{color:#80321c;background:#f3ece2;padding:2px 4px;border-radius:4px}
+pre{color:#f3fff7;background:#183a33;padding:19px 22px;border-radius:12px;tab-size:4;line-height:1.55}
+pre code{font-size:15px}
+.jump{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:60px;padding-top:24px;border-top:1px solid var(--line)}
+.jump a{font-size:1.1rem;line-height:1.5;text-decoration:none;min-height:48px}
+.jump a:hover{text-decoration:underline}
+.jump a:last-child{text-align:right}
+.jump small{display:block;color:var(--muted);margin-bottom:6px}
+footer.wrap{padding:20px 0 38px;margin-top:64px;border-top:1px solid var(--line)}
+footer a{display:inline-flex;align-items:center;min-height:48px}
+.onpage{display:none}
+@media(max-width:940px){
+.columns{display:flex;flex-direction:column;gap:24px}
+aside{display:none}
+.onpage{display:block;border-bottom:1px solid var(--line);font-size:1rem}
+.onpage summary,.onpage a{padding:12px 0;min-height:48px;color:var(--green);font-weight:650;cursor:pointer}
+.onpage a{display:block}
+.entries a{grid-template-columns:120px 1fr 20px;gap:16px}
+}
+@media(max-width:700px){
+body{font-size:16px}
+header .wrap{min-height:64px}
+header nav{gap:16px;font-size:15px}
+.brand{font-size:20px;gap:6px}
+.brand svg{width:30px}
+.intro{padding:40px 0 30px}
+h1{font-size:2rem}
+.intro p,.prose>p:first-child{font-size:1.12rem;line-height:1.65}
+.intro br{display:none}
+.entries a{grid-template-columns:1fr 24px;gap:8px 12px;padding:22px 0}
+.topic{font-size:14px;grid-column:1}
+.entries a div{grid-column:1}
+.entries h2{font-size:1.27rem}
+.entries p{font-size:1rem}
+.arrow{grid-area:2/2;align-self:start}
+.headline{padding:20px 0 28px}
+.columns{padding-top:24px}
+.prose{font-size:1.06rem}
+.prose h2{font-size:1.46rem}
+.prose h3{font-size:1.18rem}
+dl>div{display:block}
+dt{margin-bottom:4px}
+figure,.prose blockquote{padding:18px}
+.jump{grid-template-columns:1fr;gap:22px}
+.jump a:last-child{text-align:left}
+footer.wrap{margin-top:40px}
+}
+@media(max-width:365px){header nav{font-size:14px;gap:10px}.brand{font-size:18px}.brand svg{width:25px}}
+@media print{header,aside,footer,.jump,.headline a{display:none}.columns{display:block}.scroll,pre{overflow:visible}pre{white-space:pre-wrap}table{font-size:10pt}th,td{min-width:0;padding:4px}}

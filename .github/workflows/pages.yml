@@ -54,6 +54,15 @@ jobs:
             test -s "$1" && test ! -L "$1" || exit 1
             cp "$1" "$RUNNER_TEMP/site/$2"
           }
+          # 공개 글과 공통 스타일만 고정 목록에서 가져오고 생성 도구와 원본은 제외한다.
+          mkdir "$RUNNER_TEMP/site/blog"
+          publish_lesson blog/index.html blog/index.html
+          publish_lesson blog/read.css blog/read.css
+          for slug in approval settings pages receipts deployment redis migration; do
+            test ! -L blog && test ! -L "blog/$slug" || exit 1
+            mkdir "$RUNNER_TEMP/site/blog/$slug"
+            publish_lesson "blog/$slug/index.html" "blog/$slug/index.html"
+          done
           publish_lesson lab28.css lab28.css
           publish_lesson lab28.js lab28.js
           publish_lesson 24단계_PostgreSQL_실행계획과_인덱스.html query.html
