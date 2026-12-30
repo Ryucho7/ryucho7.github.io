@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>25단계 · Kafka 재처리 | Ryucho7</title><link rel="stylesheet" href="./font.css"><link rel="stylesheet" href="./lab28.css"><script src="./lab28.js" defer></script></head>
+<body><header><div class="wrap"><a href="./" class="brand">Ryucho7 · 운영 실습</a>
+<nav aria-label="본문 이동"><a href="#source">소스 비교</a><a href="#proof">검증 결과</a><a href="#run">직접 실행</a></nav></div></header>
+<main><nav class="steps" aria-label="학습 목차"><a href="./query.html"><b>24</b>쿼리 튜닝</a><a href="./events.html" aria-current="page"><b>25</b>Kafka 재처리</a><a href="./saga.html"><b>26</b>Saga 보상</a><a href="./rollout.html"><b>27</b>배포와 복귀</a><a href="./reliability.html"><b>28</b>통합 보고서</a></nav>
+<section class="intro"><span class="kicker">25단계 &nbsp; / &nbsp; TicketFlow · Kafka 재처리</span>
+<h1>같은 이벤트를 두 번 읽어도 괜찮을까요?</h1><p>예약 상태 변경을 알려 주는 기록 10,103건을 Kafka에 보냈습니다. 소비 위치를 처음으로 되돌린 뒤에도 같은 예매가 두 번 집계되지 않는지 확인했습니다.</p></section>
+
+<section class="lab" aria-label="실험 결과 선택"><div class="control">
+<h3>확인할 처리 단계</h3>
+<div class="choices"><button type="button" data-case="0" aria-pressed="false">첫 소비</button><button type="button" data-case="1" aria-pressed="true">처음부터 재처리</button><button type="button" data-case="2" aria-pressed="false">형식 오류</button></div>
+<div aria-live="polite"><strong id="result">기록이 두 배로 늘지 않았습니다.</strong><p id="note">처음으로 돌아가는 조작은 격리된 실험 브로커에서만 했습니다. 같은 번호의 기록은 두 번째 저장에서 제외합니다.</p></div></div>
+<div class="console"><div class="tag" id="current">처음부터 재처리</div><h2 id="number">감사 기록 10,000건 유지</h2><ol id="route"><li>소비 앱을 중지하고 그룹에 남은 소비자가 없는지 확인했습니다.</li><li>읽기 위치가 0인지 검사하고 앱을 다시 시작했습니다.</li><li>10,103건을 다시 소비했습니다. 결제 기록은 0건입니다.</li></ol></div></section>
+<p class="sub">로컬 합성 실험 · 항목을 선택하면 저장된 결과를 보여줍니다. 실제 서버에 요청을 보내지 않습니다.</p>
+<article id="source"><span class="kicker">01 &nbsp; / &nbsp; 단건에서 묶음으로</span><h2>예매 변경과 감사 기록을 분리합니다</h2>
+<p>예매가 바뀌면 같은 트랜잭션에서 outbox에 보낼 이벤트가 남습니다. 발송기가 Kafka에 보내고 브로커의 확인을 받은 뒤 발송 완료를 기록합니다. 그 사이에 앱이 멈추면 같은 이벤트가 다시 올 수 있습니다.</p>
+<div class="compare"><div><h3>기존 · 매번 한 문장 실행</h3><pre>// 예시 메시지 42,PAID
+insert into processed(seq,state)
+values (?,?) on conflict do nothing</pre><p>이전에도 기본키로 중복을 막았습니다. 정상 메시지마다 DB로 가야 했고, 형식이 맞지 않는 메시지는 그냥 반환했습니다. Kafka를 끈 기존 환경에서는 단건 경로를 계속 씁니다.</p><a href="https://github.com/Ryucho7/ticketflow/blob/0eeacf9baff896c66b7f9fbd76d3c7e97b5429a2/src/main/java/io/github/ryucho7/ticketflow/Dispatch.java">기존 단건 리스너</a></div>
+<div><h3>변경 · 최대 500건씩 소비</h3><pre>insert into processed(seq,state)
+select * from unnest(?::bigint[],?::text[])
+on conflict (seq) do nothing
+returning state</pre><p>두 배열의 같은 위치에 번호와 상태를 넣습니다. unnest가 각각을 한 행으로 만들고, 새로 저장한 행만 반환합니다. 이 결과로 상태별 지표가 중복 증가하지 않게 했습니다.</p><a href="https://github.com/Ryucho7/ticketflow/blob/2f8e755208df7c36dd3252ce6cc02841b8f57440/src/main/java/io/github/ryucho7/ticketflow/AuditBatch.java">묶음 소비 코드</a></div></div>
+<h3>형식 오류와 DB 장애는 따로 다룹니다</h3>
+<pre>// 형식 오류는 위치로 보관한다.
+insert into audit_rejected(partition_id,offset_id)
+values (?,?) on conflict do nothing
+
+// DB 작업 실패로 처리할 수 없으면 2초 간격으로 다시 시도한다.
+new DefaultErrorHandler(
+    new FixedBackOff(2000, FixedBackOff.UNLIMITED_ATTEMPTS))</pre>
+<p>다룰 수 있는 형식 오류는 원문을 저장하지 않고 위치만 남깁니다. 정상 행과 오류 위치는 함께 커밋합니다. 일시적인 DB 오류에 계속 재시도하면 해당 소비가 밀릴 수 있어 지연을 관찰해야 합니다. 번호가 같고 상태만 다르면 먼저 저장된 결과를 유지합니다.</p>
+<div class="links"><a href="https://github.com/Ryucho7/ticketflow/blob/2f8e755208df7c36dd3252ce6cc02841b8f57440/src/main/resources/db/migration/V3__audit_rejected.sql">오류 위치 테이블</a><a href="https://github.com/Ryucho7/ticketflow/blob/2f8e755208df7c36dd3252ce6cc02841b8f57440/src/main/java/io/github/ryucho7/ticketflow/Dispatch.java">발송과 보관 기간</a></div></article>
+<article id="proof"><span class="kicker">02 &nbsp; / &nbsp; 실제 Kafka 3.9.1</span><h2>소비 위치를 처음으로 돌려 다시 읽었습니다</h2>
+<p>이 실험에서는 발송기 대신 합성 메시지를 실험용 토픽에 직접 넣어 소비자를 검사했습니다. 단일 브로커, 파티션 1개, 소비자 그룹 ticket-audit입니다. 파티션은 순서가 있는 메시지 묶음, 오프셋은 그 안의 읽기 위치입니다.</p>
+<table><thead><tr><th>검사</th><th>최초</th><th>재처리 후</th></tr></thead><tbody><tr><td>각 실행의 소비 건수</td><td>10,103</td><td>10,103</td></tr><tr><td>처리 묶음</td><td>21</td><td>21</td></tr><tr><td>DB 정상 기록</td><td>10,000</td><td>10,000</td></tr><tr><td>오류 위치</td><td>3</td><td>3</td></tr><tr><td>미처리 건수</td><td>0</td><td>0</td></tr></tbody></table>
+<p>그룹이 비었는지 확인한 뒤 위치를 0으로 되돌렸습니다. 다시 읽은 뒤 다음 위치가 10,103인지, 1만 개 번호의 상태가 모두 기대값과 일치하는지 대조했습니다. 형식 오류를 정상 데이터로 고치는 작업은 이 실험 범위에서 제외했습니다.</p>
+<div class="note">중복 방지와 오류 위치는 7일간 보관합니다. 그보다 오래된 로그를 다시 읽거나 토픽을 삭제하고 같은 이름으로 만들 때는 별도 대조가 필요합니다. 이 실험은 감사 기록에만 적용하며 실제 결제 재호출은 없습니다.</div></article>
+<article id="run"><span class="kicker">직접 실행 · 기술 면접</span><h2>같은 결과를 확인하려면</h2>
+<p>실험 스크립트는 전용 Docker 내부망과 새 컨테이너를 사용합니다. 시드니 서버와 개인 DB의 접속 정보는 필요하지 않습니다. 이미지와 의존성은 미리 내려받아 둡니다. D 드라이브가 없다면 기존 버전의 작업 경로를 바꾸세요.</p>
+<div class="links"><a href="https://github.com/Ryucho7/ticketflow/blob/2f8e755208df7c36dd3252ce6cc02841b8f57440/ops/reliability/results.json">로컬 실측 JSON</a><a href="https://github.com/Ryucho7/ticketflow/blob/2f8e755208df7c36dd3252ce6cc02841b8f57440/ops/reliability/events.py">실행 소스</a><a href="https://github.com/Ryucho7/ticketflow/tree/2f8e755208df7c36dd3252ce6cc02841b8f57440">해당 커밋</a></div>
+<details class="run"><summary>24~27단계 재현 명령 · Windows PowerShell</summary><pre># TicketFlow 24~28단계 커밋의 루트에서 실행
+# JDK 21, Python 3.10 이상, Linux 컨테이너 지원 Docker
+foreach ($img in 'postgres:17-alpine','redis:7-alpine','eclipse-temurin:21-jre-alpine','apache/kafka:3.9.1','nginx:alpine','python:3.12-slim') {
+    docker pull $img
+    if ($LASTEXITCODE) { throw '이미지 준비 실패' }
+}
+.\gradlew.bat --no-daemon test bootJar
+if ($LASTEXITCODE) { throw '빌드 또는 테스트 실패' }
+$jar = 'build/libs/ticketflow.jar'
+# 24. 실행계획 확인
+python -B ops/reliability/plan.py
+if ($LASTEXITCODE) { throw '실행계획 비교 실패' }
+# 25. 실험용 브로커에서 처음부터 다시 읽기
+python -B ops/reliability/events.py $jar
+if ($LASTEXITCODE) { throw '메시지 대조 실패' }
+# 26. 두 DB를 사용한 다섯 시나리오만 다시 실행
+.\gradlew.bat test --tests '*SagaTest' --rerun-tasks
+if ($LASTEXITCODE) { throw '보상 검증 실패' }
+# 27. 23단계 버전의 실행 파일을 별도 경로에 준비
+$old = Join-Path "D:/UnionPOS-Data/FlowLabs" ("blue-" + [guid]::NewGuid())
+git worktree add --detach $old 0eeacf9baff896c66b7f9fbd76d3c7e97b5429a2
+if ($LASTEXITCODE) { throw '기존 버전 준비 실패' }
+Push-Location $old
+try {
+    .\gradlew.bat --no-daemon bootJar
+    if ($LASTEXITCODE) { throw '기존 앱 빌드 실패' }
+} finally { Pop-Location }
+python -B ops/reliability/rollout.py "$old/$jar" $jar
+if ($LASTEXITCODE) { throw '복귀 검사 실패' }
+git worktree remove $old</pre><p>용량과 시간은 환경에 따라 달라집니다. 공개 서비스에 장애를 발생시키지 마세요. 로컬 실험은 성공·실패 여부와 관계없이 종료 처리에서 이번 컨테이너와 네트워크를 정리합니다.</p></details>
+<details><summary>면접 연습 · Kafka가 정확히 한 번만 전달했나요?</summary><p>같은 메시지를 다시 읽었습니다. DB에서 번호를 기본키로 두고 중복 저장을 막은 것입니다. 소비 위치와 DB 커밋은 별개여서 재전달 자체는 가능합니다.</p></details></article>
+</main><footer><a href="./query.html">← 24단계 쿼리 튜닝</a>
+<a href="./saga.html">26단계 Saga 보상 →</a></footer>
+<script type="application/json" id="cases" data-start="1">[["첫 소비","정상 상태 1만 건을 기록했습니다.","한 묶음에 최대 500건을 받습니다. 중복은 DB 기본키로 걸러내고 형식 오류는 재조회할 위치만 남깁니다.","10,103건 → 21묶음",["정상 10,000건과 중복 100건, 오류 3건을 발행했습니다.","기록과 오류 위치를 같은 DB 트랜잭션에서 저장했습니다.","다음 읽기 위치 10,103을 확인했습니다. 남은 메시지는 0건입니다."]],["처음부터 재처리","기록이 두 배로 늘지 않았습니다.","처음으로 돌아가는 조작은 격리된 실험 브로커에서만 했습니다. 같은 번호의 기록은 두 번째 저장에서 제외합니다.","감사 기록 10,000건 유지",["소비 앱을 중지하고 그룹에 남은 소비자가 없는지 확인했습니다.","읽기 위치가 0인지 검사하고 앱을 다시 시작했습니다.","10,103건을 다시 소비했습니다. 결제 기록은 0건입니다."]],["형식 오류","거래 정보 대신 위치를 남깁니다.","다시 살펴볼 수 있도록 파티션과 오프셋만 저장합니다. 원문은 브로커의 보관 기간 안에서만 확인할 수 있습니다.","격리 위치 3개 유지",["형식 누락, 알 수 없는 상태, 음수 번호를 검출했습니다.","파티션 0의 위치 10,100~10,102를 저장했습니다.","같은 위치를 다시 저장해도 행이 추가되지 않습니다."]]]</script></body></html>

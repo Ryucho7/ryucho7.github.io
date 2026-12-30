@@ -47,6 +47,12 @@ TicketFlow를 로컬 Docker 내부망에서 10~1,000 VU로 측정했습니다. �
 
 공연별 잔여석 요약에 캐시를 적용하고 로컬 Redis를 중지·복구했습니다. 공개 페이지에서는 실험 결과와 시간에 따른 좌석 상태 예시를 확인할 수 있습니다.
 
+## 24~28단계 · 통합 성능 개선 보고서
+
+[24 · 쿼리 튜닝](https://ryucho7.github.io/query.html) · [25 · Kafka 재처리](https://ryucho7.github.io/events.html) · [26 · Saga 보상](https://ryucho7.github.io/saga.html) · [27 · 배포와 복귀](https://ryucho7.github.io/rollout.html) · [28 · 통합 보고서](https://ryucho7.github.io/reliability.html)
+
+티켓 만료 조회, 감사 메시지 재처리, 모의 결제 대조, 새 앱 장애를 단계별로 재현합니다. 학습 화면은 합성 실험 기록을 보여주며 서버에 부하를 보내지 않습니다.
+
 ## 실행과 배포
 
 브라우저에서 `index.html`을 열어 낮과 밤 전환, 마감 퀴즈, 개발 이야기를 확인합니다. 체험 링크는 GitHub Pages의 공개 데모로 연결됩니다. 체험판은 전용 HTTPS API를 사용합니다. 실제 결제는 없습니다.

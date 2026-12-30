@@ -49,6 +49,18 @@ jobs:
           cache_lab=23단계_Redis_캐싱과_장애대응.html
           test -s "$cache_lab" && test ! -L "$cache_lab" || exit 1
           cp "$cache_lab" "$RUNNER_TEMP/site/cache.html"
+          # 실험 실행 파일은 제외하고 공개용 HTML과 공통 화면 파일만 복사한다.
+          publish_lesson() {
+            test -s "$1" && test ! -L "$1" || exit 1
+            cp "$1" "$RUNNER_TEMP/site/$2"
+          }
+          publish_lesson lab28.css lab28.css
+          publish_lesson lab28.js lab28.js
+          publish_lesson 24단계_PostgreSQL_실행계획과_인덱스.html query.html
+          publish_lesson 25단계_Kafka_대량소비와_재처리.html events.html
+          publish_lesson 26단계_Saga_결제대조와_보상.html saga.html
+          publish_lesson 27단계_무중단_조회전환과_자동롤백.html rollout.html
+          publish_lesson 28단계_통합_성능개선_보고서와_포트폴리오.html reliability.html
           node cafe-3d/publish.cjs "$RUNNER_TEMP/site/cafe-3d"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

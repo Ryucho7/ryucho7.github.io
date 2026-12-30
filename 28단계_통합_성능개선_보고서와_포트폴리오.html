@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>28단계 · 통합 보고서 | Ryucho7</title><link rel="stylesheet" href="./font.css"><link rel="stylesheet" href="./lab28.css"><script src="./lab28.js" defer></script></head>
+<body><header><div class="wrap"><a href="./" class="brand">Ryucho7 · 운영 실습</a>
+<nav aria-label="본문 이동"><a href="#source">단계별 근거</a><a href="#proof">프로젝트</a><a href="#run">직접 실행</a></nav></div></header>
+<main><nav class="steps" aria-label="학습 목차"><a href="./query.html"><b>24</b>쿼리 튜닝</a><a href="./events.html"><b>25</b>Kafka 재처리</a><a href="./saga.html"><b>26</b>Saga 보상</a><a href="./rollout.html"><b>27</b>배포와 복귀</a><a href="./reliability.html" aria-current="page"><b>28</b>통합 보고서</a></nav>
+<section class="intro"><span class="kicker">28단계 &nbsp; / &nbsp; 통합 성능 개선 보고서 · 2026.12.30</span>
+<h1>예매가 몰리고, 결제 응답이 끊겼을 때</h1><p>Ryucho7의 백엔드 포트폴리오입니다. 좌석을 빨리 보여 주는 문제와 같은 자리를 두 번 팔지 않는 문제를 나눠 실험했습니다. 각 결과에서 원자료와 구현 코드까지 따라갈 수 있습니다.</p></section>
+<div class="figures"><p><strong>465,175건</strong>22단계 좌석표 조회 검증</p><p><strong>2개 DB</strong>26단계 예매·모의 결제 분리</p><p><strong>21개 통과</strong>TicketTest 16개와 SagaTest 5개</p></div>
+<section class="lab" aria-label="실험 결과 선택"><div class="control">
+<h3>어떤 문제를 볼까요?</h3>
+<div class="choices"><button type="button" data-case="0" aria-pressed="true">조회 성능</button><button type="button" data-case="1" aria-pressed="false">거래 안전</button><button type="button" data-case="2" aria-pressed="false">장애 대응</button></div>
+<div aria-live="polite"><strong id="result">좌석은 바로, 집계는 잠깐 공유합니다.</strong><p id="note">사용자가 실제로 선택하는 좌석은 DB에서 다시 확인합니다. 짧은 지연이 허용되는 공연별 요약에만 캐시를 붙였습니다.</p></div></div>
+<div class="console"><div class="tag" id="current">조회 성능</div><h2 id="number">좌석 조회 p95 15.7% 감소</h2><ol id="route"><li>1,000 VU에서 58.74ms → 49.51ms로 줄었습니다.</li><li>별도 요약 실험에서 38,357건 중 DB 집계 4회였습니다.</li><li>만료 정리 쿼리는 동일 결과 100건을 확인했습니다.</li></ol></div></section>
+<p class="sub">로컬 합성 실험 · 항목을 선택하면 저장된 결과를 보여줍니다. 실제 서버에 요청을 보내지 않습니다.</p>
+<article id="source"><span class="kicker">01 &nbsp; / &nbsp; 문제와 근거</span>
+<h2>화면의 응답부터 데이터 복구까지</h2>
+<p>개인 프로젝트 TicketFlow에서 측정한 결과입니다. 서로 다른 API와 데이터 규모를 사용했으므로 단계별 개선율은 합산하지 않습니다. 아래 링크에서 한 단계씩 소스와 실험 조건을 확인할 수 있습니다.</p>
+<div id="report"><table><thead><tr><th>문제</th><th>바꾼 부분</th><th>로컬 검증 결과</th></tr></thead><tbody>
+<tr><td><a href="./performance.html">22 · 좌석 조회</a></td><td>행 변환과 단가 계산 간소화</td><td>1,000 VU · 초당 5,425 → 5,929건</td></tr>
+<tr><td><a href="./cache.html">23 · 잔여석 요약</a></td><td>앱과 Redis에 짧게 공유</td><td>500 VU · 요약 SQL 36,183 → 4회</td></tr>
+<tr><td><a href="./query.html">24 · 만료 정리</a></td><td>활성 예약만 시간순으로 정렬</td><td>30만 행 · 중앙값 7.009 → 0.050ms</td></tr>
+<tr><td><a href="./events.html">25 · 중복 이벤트</a></td><td>묶음 처리와 기본키로 중복 제거</td><td>10,103건을 두 번 읽고 정상 기록 1만 건 유지</td></tr>
+<tr><td><a href="./saga.html">26 · 응답 유실</a></td><td>두 DB에서 같은 번호의 결론 대조</td><td>5개 시나리오 통과 · 재선점 보호</td></tr>
+<tr><td><a href="./rollout.html">27 · 배포 장애</a></td><td>후보 직접 검사와 자동 복귀</td><td>421건 중 조회 실패 0건</td></tr></tbody></table></div>
+<div class="links"><a href="https://github.com/Ryucho7/ticketflow/blob/b4df9ac/ops/load22/results.json">22단계 원자료</a><a href="https://github.com/Ryucho7/ticketflow/blob/0eeacf9baff896c66b7f9fbd76d3c7e97b5429a2/ops/cache23/results.json">23단계 원자료</a><a href="https://github.com/Ryucho7/ticketflow/blob/2f8e755208df7c36dd3252ce6cc02841b8f57440/ops/reliability/results.json">24~27단계 원자료</a></div>
+<div class="note">1,000 VU는 반복 조회를 수행한 가상 사용자 수입니다. 결제 처리량을 의미하지 않습니다. 22단계의 500 VU에서는 처리량이 1.5% 감소했고, 100 VU에서는 느린 쪽 1%의 경계인 p99가 6.92ms에서 7.87ms로 늘었습니다. 장시간 비교가 더 필요합니다.</div></article>
+<article id="proof"><span class="kicker">02 &nbsp; / &nbsp; 여섯 프로젝트 연결</span><h2>주문부터 정산까지 같은 거래를 추적합니다</h2>
+<p>카페의 하루에서는 주문이 한 번만 접수됐는지, 결제와 환불 원장이 맞는지, 정산 때 차이가 남는지를 확인할 수 있습니다. 공연 예매는 별도의 모의 거래입니다. 각 저장소를 열면 어떤 판단을 어디에서 하는지 볼 수 있습니다.</p>
+<div class="compare"><div><h3>손님이 한 번만 요청한 주문</h3>
+<p><a href="https://github.com/Ryucho7/orderflow">OrderFlow</a>는 주문 응답이 끊겼을 때의 중복 접수, <a href="https://github.com/Ryucho7/payflow">PayFlow</a>는 가상 지갑과 부분 환불, <a href="https://github.com/Ryucho7/settlementflow">SettlementFlow</a>는 주문과 결제의 차이를 다룹니다.</p>
+<a href="./studio.html#play">주문과 환불 체험</a></div>
+<div><h3>좌석·배정·문의 처리</h3>
+<p><a href="https://github.com/Ryucho7/ticketflow">TicketFlow</a>는 좌석과 승인 복구를, <a href="https://github.com/Ryucho7/deliveryflow">DeliveryFlow</a>는 가상 기사 배정과 이력을, <a href="https://github.com/Ryucho7/supportflow">SupportFlow</a>는 문서 근거를 활용한 문의 처리를 다룹니다.</p>
+<a href="./studio.html#study">통합 소스 비교</a></div></div>
+<h3>배포 범위와 비용</h3><p>시드니의 기존 TicketFlow 앱에는 만료 인덱스와 감사 소비 코드가 포함됩니다. Kafka는 기존 설정대로 꺼져 있습니다. 두 DB의 Saga는 테스트 소스에만 있고, 후보 강제 종료는 로컬과 GitHub 실행기에서만 수행합니다. 기존 단일 서버는 교체 중 잠시 응답하지 않을 수 있습니다. 실습을 위해 AWS 자원을 추가하거나 유료 플랜으로 전환하지 않았습니다.</p>
+<div class="links"><a href="./power.html">19 · 가동 시간과 비용</a><a href="./monitor.html">20 · 모니터링</a><a href="./recovery.html">21 · 장애 복구</a></div>
+</article>
+<article><span class="kicker">03 &nbsp; / &nbsp; 면접에서 설명하기</span>
+<h2>실험 조건과 한계까지 1분 안에 말하기</h2>
+<div class="fact">“예매 서비스에서 좌석 조회와 선점의 정확성을 따로 검증했습니다. 1,000명의 로컬 가상 사용자가 반복 조회했을 때 p95가 58.74ms에서 49.51ms로 줄었습니다. 별도로 한 자리에 40명이 요청했을 때 선점 한 건만 남았습니다. 결제 응답이 유실되는 상황은 두 개의 DB로 재현했습니다. 같은 거래 번호로 원장을 대조하고 이미 만료된 예약의 승인만 한 번 취소했습니다.”</div>
+<p>조회 성능, 정합성, 복구를 각각 나눠 설명하는 예시입니다. 실제 운영 경험과 개인 프로젝트의 합성 실험은 구분해서 소개하세요.</p>
+<div class="links"><a href="./studio.html#interview">통합 기술 면접 24문제</a><a href="https://github.com/Ryucho7/ticketflow/compare/0eeacf9...2f8e755208df7c36dd3252ce6cc02841b8f57440">이번 단계의 전체 변경</a></div></article>
+<article id="run"><span class="kicker">직접 실행 · 기술 면접</span><h2>같은 결과를 확인하려면</h2>
+<p>실험 스크립트는 전용 Docker 내부망과 새 컨테이너를 사용합니다. 시드니 서버와 개인 DB의 접속 정보는 필요하지 않습니다. 이미지와 의존성은 미리 내려받아 둡니다. D 드라이브가 없다면 기존 버전의 작업 경로를 바꾸세요.</p>
+<div class="links"><a href="https://github.com/Ryucho7/ticketflow/blob/2f8e755208df7c36dd3252ce6cc02841b8f57440/ops/reliability/results.json">로컬 실측 JSON</a><a href="https://github.com/Ryucho7/ticketflow/blob/2f8e755208df7c36dd3252ce6cc02841b8f57440/README.md">실행 소스</a><a href="https://github.com/Ryucho7/ticketflow/tree/2f8e755208df7c36dd3252ce6cc02841b8f57440">해당 커밋</a></div>
+<details class="run"><summary>24~27단계 재현 명령 · Windows PowerShell</summary><pre># TicketFlow 24~28단계 커밋의 루트에서 실행
+# JDK 21, Python 3.10 이상, Linux 컨테이너 지원 Docker
+foreach ($img in 'postgres:17-alpine','redis:7-alpine','eclipse-temurin:21-jre-alpine','apache/kafka:3.9.1','nginx:alpine','python:3.12-slim') {
+    docker pull $img
+    if ($LASTEXITCODE) { throw '이미지 준비 실패' }
+}
+.\gradlew.bat --no-daemon test bootJar
+if ($LASTEXITCODE) { throw '빌드 또는 테스트 실패' }
+$jar = 'build/libs/ticketflow.jar'
+# 24. 실행계획 확인
+python -B ops/reliability/plan.py
+if ($LASTEXITCODE) { throw '실행계획 비교 실패' }
+# 25. 실험용 브로커에서 처음부터 다시 읽기
+python -B ops/reliability/events.py $jar
+if ($LASTEXITCODE) { throw '메시지 대조 실패' }
+# 26. 두 DB를 사용한 다섯 시나리오만 다시 실행
+.\gradlew.bat test --tests '*SagaTest' --rerun-tasks
+if ($LASTEXITCODE) { throw '보상 검증 실패' }
+# 27. 23단계 버전의 실행 파일을 별도 경로에 준비
+$old = Join-Path "D:/UnionPOS-Data/FlowLabs" ("blue-" + [guid]::NewGuid())
+git worktree add --detach $old 0eeacf9baff896c66b7f9fbd76d3c7e97b5429a2
+if ($LASTEXITCODE) { throw '기존 버전 준비 실패' }
+Push-Location $old
+try {
+    .\gradlew.bat --no-daemon bootJar
+    if ($LASTEXITCODE) { throw '기존 앱 빌드 실패' }
+} finally { Pop-Location }
+python -B ops/reliability/rollout.py "$old/$jar" $jar
+if ($LASTEXITCODE) { throw '복귀 검사 실패' }
+git worktree remove $old</pre><p>용량과 시간은 환경에 따라 달라집니다. 공개 서비스에 장애를 발생시키지 마세요. 로컬 실험은 성공·실패 여부와 관계없이 종료 처리에서 이번 컨테이너와 네트워크를 정리합니다.</p></details>
+<details><summary>면접 연습 · 다음 검증의 우선순위는 무엇인가요?</summary><p>요청 속도를 고정해 여러 회차를 오래 측정하고, DB 쓰기 비용과 Kafka 지연을 함께 살펴보겠습니다. 장애 주입 중에는 응답 건수와 실제 원장 반영 건수를 별도로 대조하겠습니다.</p></details></article>
+</main><footer><a href="./rollout.html">← 27단계 배포와 복귀</a>
+<a href="./">포트폴리오 홈 →</a></footer>
+<script type="application/json" id="cases" data-start="0">[["조회 성능","좌석은 바로, 집계는 잠깐 공유합니다.","사용자가 실제로 선택하는 좌석은 DB에서 다시 확인합니다. 짧은 지연이 허용되는 공연별 요약에만 캐시를 붙였습니다.","좌석 조회 p95 15.7% 감소",["1,000 VU에서 58.74ms → 49.51ms로 줄었습니다.","별도 요약 실험에서 38,357건 중 DB 집계 4회였습니다.","만료 정리 쿼리는 동일 결과 100건을 확인했습니다."]],["거래 안전","결과가 모호하면 기존 번호부터 찾습니다.","좌석이 중복 배정되지 않는지, 처리 중단 후 같은 거래를 두 번 반영하지 않는지 별도로 검증했습니다.","40명 경쟁 · 선점 1건",["동일 좌석 한 자리에 1건 성공과 39건 충돌을 확인했습니다.","Kafka 재처리 뒤 감사 기록은 10,000건이었습니다.","전표 금액이 다를 때 자동 확정을 막았습니다."]],["장애 대응","읽기와 쓰기의 복구 기준을 구분했습니다.","조회는 백업으로 넘길 수 있지만, 선점과 결제에는 재시도 전에 기존 기록의 대조가 필요합니다.","로컬 좌석 조회 421건 성공",["Redis를 끈 뒤에도 요약 조회는 계속했습니다.","잠금을 얻을 수 없는 신규 선점은 503으로 막았습니다.","새 버전을 강제로 종료했을 때 좌석 조회 6건은 기존 버전이 응답했습니다."]]]</script></body></html>
