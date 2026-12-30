@@ -41,6 +41,10 @@ jobs:
           test -s "$drill" && test ! -L "$drill"
           grep -Fqx '<!-- LOCAL_METRICS -->' "$drill"
           cp "$drill" "$RUNNER_TEMP/site/recovery.html"
+          # 로컬 합성 실험의 정적 결과만 공개한다. 브라우저는 부하를 발생시키지 않는다.
+          performance=22단계_k6_부하테스트와_성능개선.html
+          test -s "$performance" && test ! -L "$performance" || exit 1
+          cp "$performance" "$RUNNER_TEMP/site/performance.html"
           node cafe-3d/publish.cjs "$RUNNER_TEMP/site/cafe-3d"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

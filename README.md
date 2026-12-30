@@ -35,6 +35,12 @@
 
 통합 서버에서 매분 로컬 HTTP 응답을 확인합니다. 공통 장애나 최근 미확정 거래가 있으면 재시작을 보류합니다. 로컬 Docker 모의 서버에서만 장애를 주입했고, 개인 모니터링 화면은 통합 서버의 최근 복구 이력을 읽습니다.
 
+## 22단계 · k6 부하 테스트와 좌석 조회 개선
+
+[사용자 수별 성능 비교](https://ryucho7.github.io/performance.html) · [기존 소스와 비교](https://ryucho7.github.io/performance.html#source) · [로컬 재현](https://ryucho7.github.io/performance.html#run)
+
+TicketFlow를 로컬 Docker 내부망에서 10~1,000 VU로 측정했습니다. 한 좌석에 40명이 선점을 시도하는 실습도 별도로 다룹니다. 페이지는 측정 결과만 표시합니다.
+
 ## 실행과 배포
 
 브라우저에서 `index.html`을 열어 낮과 밤 전환, 마감 퀴즈, 개발 이야기를 확인합니다. 체험 링크는 GitHub Pages의 공개 데모로 연결됩니다. 체험판은 전용 HTTPS API를 사용합니다. 실제 결제는 없습니다.
