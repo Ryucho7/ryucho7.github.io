@@ -197,7 +197,7 @@ function mountFlowMap(pane){
   board.id='flowMap';board.setAttribute('aria-label','프로젝트 연결도');
   // 고정 도형만 HTML로 만들고 주문별 데이터는 아래에서 textContent로 갱신한다.
   board.innerHTML=`
-    <div class="flowHead"><h3>프로젝트 연결도</h3>
+    <div class="flowHead"><div><h3>프로젝트 연결도</h3><span>프로젝트를 눌러 API 보기</span></div>
       <button type="button" id="flowReplay" disabled>${icon('M4 4v6h6 M4 10a8.5 8.5 0 1 1 1 7')}다시 재생</button>
     </div>
     <div class="flowGraph">
@@ -209,10 +209,11 @@ function mountFlowMap(pane){
           <path class="parcel" d="${d}" pathLength="100" stroke-dasharray="9 110"/>
         </g>`).join('')}
       </svg>
-      ${Object.entries(nodes).map(([id,[name,role,d]])=>`<div data-node="${id}">${icon(d)}<strong>${name}</strong><span>${role}</span></div>`).join('')}
+      ${Object.entries(nodes).map(([id,[name,role,d]])=>`<button type="button" data-node="${id}" aria-pressed="false" aria-controls="flowApi">${icon(d)}<strong>${name}</strong><span>${role}</span></button>`).join('')}
     </div>
     <div class="flowReadout"><strong></strong><span></span></div>`;
   pane.querySelector('.traceTools').after(board);
+  const calls=mountCallPanel(board);
   const find=selector=>board.querySelector(selector);
   const replay=find('button'),headline=find('.flowReadout strong'),detail=find('.flowReadout span');
   const name=id=>find('[data-node="'+id+'"] strong').textContent;
@@ -269,6 +270,7 @@ function mountFlowMap(pane){
     if(id!==ticket){reset();ticket=id}
     find('[data-node="channel"] strong').textContent=o?Town.channels[o.channel]:nodes.channel[0];
     find('[data-node="channel"] span').textContent=o?o.number+'번 · '+MenuView.won(o.sum):nodes.channel[1];
+    calls.update(id,o,s,stage,trace,failed,busy);
     const next=flowEvents(o,stage,trace);
     // 재조회·폴링·탭 복귀 때 같은 단계가 또 움직이지 않도록 주문별 처리 이름을 비교한다.
     const fresh=next.filter(e=>!events.some(old=>old.id===e.id));
@@ -307,4 +309,141 @@ function flowEvents(o,stage,trace){
     add('sale','sale','모의 정산 · 수수료 '+MenuView.won(trace.sale.fee)+' · 예정 '+MenuView.won(trace.sale.net));
   if(has('leave'))add('leave','visit',o.seat+'번 테이블 이용 종료');
   return events;
+}
+
+// 서버가 기록한 호출만 목록에 넣는다. 공개 함수 내부의 Java 호출과 독립 서버의 HTTP 경로를 분리한다.
+function projectCalls(o,s,stage,trace){
+  if(!o||!s.spring)return [];
+  const web=s.web,rows=[];
+  const labels={menu:'주문 요청',order:'주문 접수',wait:'대기 등록',call:'입장 호출',seat:'착석',occupied:'방문 대조',
+    leave:'퇴장',step1:'제조 시작',step2:'픽업 호출',step3:'전달 완료'};
+  const internal=(method,http)=>web?method:http;
+  const guest=web?'POST /street/v1 · guest':'POST /q/{key}';
+  const event=web?'POST /street/v1 · event':'POST /street/v1/event';
+  const paths={
+    guest:[['store','channel'],guest,'QR 손님 → StoreFlow'],
+    event:[['store','channel'],event,'주문 채널 → StoreFlow'],
+    orders:[['order','store'],internal('StreetOrders.apply','POST /internal/street/v1/orders'),'StoreFlow → OrderFlow'],
+    queue:[['wait','store'],internal('WaitingApi.apply','POST /internal/street/v1/queue'),'StoreFlow → WaitingFlow'],
+    queueRead:[['wait','store'],internal('WaitingApi.state','GET /internal/street/v1/queue'),'StoreFlow → WaitingFlow']
+  };
+  // 새 필드가 생겨도 원문, 링크, 키 및 다른 주문이 개발자 화면에 섞이지 않게 표시 목록을 고정한다.
+  const pick=(value,names)=>Object.fromEntries(names.split(' ').filter(k=>value?.[k]!=null).map(k=>[k,value[k]]));
+  for(const p of trace?.points||[]){
+    const api=p.api;
+    if(!api||!Object.hasOwn(paths,api.target))continue;
+    const [projects,path,route]=paths[api.target];
+    let request=pick(api.request,'type shop channel seat people items prices auto step');
+    let response=api.response?pick(api.response,'created number sum stage shop people seat status'):null;
+    let note='접수 번호와 처리 결과는 서버 응답에서 가져왔어요.';
+    if(api.target==='guest'){
+      if(web)request={op:'guest',shop:o.shop,...request};
+      note='손님에게 반환한 접수 시점의 주문 번호, 합계, 단계예요.';
+    }else if(api.target==='event'){
+      if(web)request={op:'event',event:request};
+      if(response)response={result:response};
+      note='매장 장부 전체에서 이번 요청의 결과만 표시해요.';
+    }else if(api.target==='queueRead'){
+      request=null;
+      note='대기 목록 중 이 주문과 방문 번호가 일치한 한 건이에요.';
+    }else if(p.action==='order')note='items는 메뉴별 수량, prices는 같은 순서의 원 단위 단가예요.';
+    else if(api.target==='queue')note='number는 주문 번호와 별개로 발급한 대기 번호예요.';
+    else if(api.request.step!=null)note='step은 POS가 처리하기 직전의 주문 단계예요.';
+    rows.push({projects,path,route,request,response,note,key:p.action,label:labels[p.action],at:p.at});
+  }
+  // 화면에 표시하는 단계는 자동 주문일 때 계산값이므로 서버에서 받은 step과 구분한다.
+  const snapshot=pick(o,'shop number channel qty sum auto step');
+  rows.push({projects:['screen'],key:'screen',label:'주문 장부',path:web?'POST /street/v1 · state':'GET /street/v1/state',
+    route:'StoreFlow → POS · DID',request:web?{op:'state'}:null,response:snapshot,
+    note:'장부 조회 경로와 현재 주문 한 건이에요. '+(o.auto?'시간으로 계산한 자동 시연':'POS 처리')+' · '+Town.stages[stage]});
+  if(stage===3&&trace?.settlement==='confirmed'&&trace.sale){
+    const sale=pick(trace.sale,'shop number day delivered gross fee net');
+    rows.push({projects:['book','store'],key:'sale',label:'주문별 정산',route:'StoreFlow → SettlementFlow',
+      path:internal('StreetBook.detail','GET /internal/street/v1/sale'),request:{shop:o.shop},
+      response:web?sale:{sale},note:'전달 건을 대조했어요. gross는 매출, fee는 수수료, net은 정산 예정액이에요.'});
+  }
+  return rows;
+}
+
+// 연결도는 그대로 두고 오른쪽 주문 내역 자리에 선택한 프로젝트의 요청과 응답을 펼친다.
+function mountCallPanel(board){
+  const box=document.createElement('section');
+  box.id='flowApi';box.hidden=true;box.setAttribute('aria-labelledby','apiProject');
+  box.innerHTML=`
+    <div class="apiTop"><h3 id="apiProject"></h3><button type="button" id="apiBack">처리 내역</button></div>
+    <div id="apiContext" role="status"></div>
+    <select id="apiPick" aria-label="호출 기록 선택"></select>
+    <div id="apiBody">
+      <div id="apiRoute"></div><code id="apiPath"></code>
+      <div class="apiFields"><h4>요청</h4><pre id="apiRequest"></pre></div>
+      <div class="apiFields"><h4>응답</h4><pre id="apiResponse"></pre></div>
+      <p id="apiNote"></p>
+    </div>
+    <p id="apiEmpty"></p><p id="apiPrivacy">업무 필드만 표시해요. 인증 정보와 요청 식별자는 제외했어요.</p>`;
+  board.after(box);
+  const $=id=>box.querySelector('#'+id),pick=$('apiPick'),back=$('apiBack');
+  const nodes=board.querySelectorAll('[data-node]');
+  const clock=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const label={store:'StoreFlow',wait:'WaitingFlow',order:'OrderFlow',book:'SettlementFlow',channel:'주문 채널',screen:'POS · DID'};
+  let active=null,latest=null,chosen='',listKey='';
+  // 배열은 메뉴 순서가 읽히도록 한 줄에 둔다. 응답과 URL을 HTML로 해석하지 않는다.
+  function json(data){
+    return JSON.stringify(data,null,2).replace(/\[[\d,\s]+\]/g,items=>JSON.stringify(JSON.parse(items)));
+  }
+  function draw(){
+    if(!latest||!active)return;
+    const {o,s,stage,trace,failed,busy}=latest,node=active.dataset.node;
+    const calls=projectCalls(o,s,stage,trace).filter(c=>c.projects.includes(node)).reverse();
+    // 매장 노드는 접수 요청을 먼저 보여 주고, 목록에서 하위 프로젝트로 보낸 호출까지 선택할 수 있다.
+    const current=calls.find(c=>c.key===chosen)||calls[0];
+    const list=calls.map(c=>c.key+'-'+c.at).join('/');
+    if(list!==listKey){
+      listKey=list;
+      pick.replaceChildren(new Option('최신 호출 따라가기',''),...calls.map(c=>
+        new Option(c.label+(c.at?' · '+clock.format(c.at):''),c.key)));
+      if(calls.length&&!calls.some(c=>c.key===chosen))chosen='';
+      pick.value=chosen;
+    }
+    pick.hidden=calls.length<2;
+    $('apiProject').textContent=label[node]+' API';
+    const status=failed?'기록 조회 실패':!s.connected?'연결 확인 중':busy?'조회 중':s.web?'공개 Spring Boot':'로컬 Spring Boot';
+    $('apiContext').textContent=(o?Town.stores[o.shop]+' '+o.number+'번 · ':'')+(s.spring?status:'오프라인 체험');
+    $('apiEmpty').hidden=!!current;$('apiBody').hidden=!current;
+    if(!current){
+      $('apiRequest').textContent=$('apiResponse').textContent=$('apiPath').textContent='';
+      $('apiEmpty').textContent=!s.spring?'Spring Boot에 연결하면 호출 기록을 볼 수 있어요.':
+        !o?'주문이 접수되면 이 프로젝트의 호출이 여기에 나타나요.':
+        failed?'처리 내역에서 기록을 다시 확인해 주세요.':busy?'처리 기록을 확인하고 있어요.':
+        node==='book'?(stage<3?'전달이 끝나면 정산 결과를 대조해요.':trace?.settlement==='unverified'?'정산을 확인하지 못했어요.':'정산 결과를 기다리고 있어요.'):
+        node==='wait'&&!o.visit?'이 주문은 웨이팅과 테이블 확인을 거치지 않았어요.':'이 주문에 저장된 API 상세 기록이 없어요.';
+      return;
+    }
+    const c=current;
+    $('apiRoute').textContent=c.route+' · '+c.label+(c.at?' · '+clock.format(c.at)+' KST':'');
+    $('apiPath').textContent=c.path;
+    $('apiRequest').textContent=c.request?json(c.request):'인자 없음';
+    $('apiResponse').textContent=c.response?json(c.response):'응답 미확인';
+    $('apiNote').textContent=c.note;
+  }
+  function select(button){
+    active=button;chosen=active?.dataset.node==='store'?'menu':'';listKey='';box.hidden=!button;
+    for(const b of nodes)b.setAttribute('aria-pressed',b===button);
+    if(!button)return;
+    draw();box.scrollTop=0;
+    back.focus({preventScroll:true});
+    if(matchMedia('(max-width:860px)').matches)box.scrollIntoView({block:'start'});
+  }
+  function close(){
+    const origin=active;
+    select(null);origin?.focus({preventScroll:true});
+    if(matchMedia('(max-width:860px)').matches)board.scrollIntoView({block:'start'});
+  }
+  for(const b of nodes)b.onclick=()=>active===b?close():select(b);
+  back.onclick=close;
+  pick.onchange=()=>{chosen=pick.value;draw()};
+  board.closest('dialog')?.addEventListener('close',()=>select(null));
+  return {update(id,o,s,stage,trace,failed,busy){
+    if(latest?.id!==id){chosen=active?.dataset.node==='store'?'menu':'';listKey='';box.scrollTop=0}
+    latest={id,o,s,stage,trace,failed,busy};draw();
+  }};
 }

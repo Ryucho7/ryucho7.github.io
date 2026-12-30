@@ -241,3 +241,32 @@ html[data-spring] #officeTabs button{padding-inline:11px}
  .flowGraph span{font-size:11px}
  #flowMap{padding-inline:10px}
 }
+
+/* 선택은 흰 윤곽선, 데이터 이동은 기존 노란색으로 서로 구분한다. */
+.flowHead span{font-size:13px;color:#c1d9cf}
+.flowGraph button[data-node]{padding:0;gap:0;font-weight:500;letter-spacing:0}
+.flowGraph button[data-node]::after{content:"";position:absolute;right:10px;top:10px;width:6px;height:6px;border-top:2px solid;border-right:2px solid;transform:rotate(45deg);opacity:.8}
+.flowGraph button[data-node]:is(:hover,:focus-visible,[aria-pressed=true]){outline:2px solid #fffaf0;outline-offset:3px}
+.flowGraph button[data-node]:focus-visible{outline-color:#ffda89}
+#tracePane:has(#flowApi:not([hidden])) :is(#traceSheet,#traceEmpty){display:none}
+#flowApi{min-width:0;overflow:auto;padding:0 8px 12px 2px;scrollbar-width:thin;scrollbar-color:#94b0a1 transparent;scroll-margin-top:76px}
+.apiTop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.apiTop h3{margin:0;font-size:19px;letter-spacing:-.02em}
+#apiBack{font-size:14px;white-space:nowrap;color:var(--green);background:var(--wash);padding-inline:14px}
+#apiContext,#apiRoute,#apiPrivacy{font-size:13px;color:#486357}
+#apiPick{display:block;min-height:48px;margin-top:10px;font-weight:650;font-size:15px;background:transparent;border:1px solid #9ab0a1;border-radius:10px;padding:0 8px;color:var(--ink);width:100%}
+#apiRoute{margin:16px 0 4px;font-weight:650;color:var(--green)}
+#apiPath{font-size:15px;font-weight:700;overflow-wrap:anywhere}
+.apiFields h4{margin:14px 0 5px;font-size:14px}
+.apiFields pre{margin:0;border-radius:12px;padding:10px 14px;color:#153b31;background:var(--wash);font:14px/1.4 Consolas,monospace;white-space:pre-wrap;word-break:break-all}
+#apiNote,#apiEmpty{font-size:14px;line-height:1.55}
+#apiPrivacy{padding-top:12px;border-top:1px solid var(--line)}
+#flowMap{scroll-margin-top:76px}
+@media(max-width:860px){
+ .flowHead span{font-size:12px}
+ #flowMap{padding-top:8px}
+ .flowGraph{margin-top:10px}
+ .apiTop h3{font-size:17px}
+ #flowApi{padding:0 2px 12px}
+ .apiFields pre{font-size:13px;padding:10px}
+}

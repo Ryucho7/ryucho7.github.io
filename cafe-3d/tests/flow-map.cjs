@@ -17,6 +17,16 @@ const file=name=>path.resolve(__dirname,'..',name);
       const $=id=>document.getElementById(id);
       $('debug').hidden=false;$('ticket').hidden=$('ledger').hidden=true;$('panel').showModal();
       const map=mountFlowMap($('tracePane'));
+      // 테스트 키가 응답에 실려도 허용된 업무 필드만 노출해야 한다.
+      window.apiStep=step=>{
+        const points=Array.from({length:step+1},(_,i)=>({
+          action:i?'step'+i:'order',at:10000+i,
+          api:{target:'orders',request:i?{type:'advance',step:i-1}:{type:'order',id:'hidden-key',items:[0,1,0,0,0,0]},
+            response:{number:101,created:true,token:'hidden-key'}}
+        }));
+        map.update('manual',{number:101,channel:'qr',shop:0,qty:1,sum:4200,auto:false,step},
+          {web:true,spring:true,connected:true},step,{points,settlement:'waiting'},false,false);
+      };
       // 이 테스트는 실제 주문 처리기 대신 기록만 전달한다.
       const order={number:101,channel:'qr',qty:1,sum:4200,auto:true};
       window.show=(stage,settlement='waiting',table=false)=>{
@@ -54,12 +64,23 @@ const file=name=>path.resolve(__dirname,'..',name);
     assert.equal(await page.locator('#flowMap').evaluate(el=>el.getAnimations({subtree:true}).length),0);
     await replay.click();
     assert.match(await page.innerText('.flowReadout'),/POS 직접 처리 · 201번/);
+    await page.evaluate(()=>apiStep(0));
+    await page.locator('[data-node=order]').press('Enter');
+    assert.equal(await page.innerText('#apiPath'),'StreetOrders.apply');
+    assert.doesNotMatch(await page.innerText('#flowApi'),/hidden-key/);
+    await page.evaluate(()=>apiStep(1));
+    assert.equal(JSON.parse(await page.innerText('#apiRequest')).step,0);
+    await page.selectOption('#apiPick','order');
+    await page.evaluate(()=>apiStep(2));
+    assert.equal(JSON.parse(await page.innerText('#apiRequest')).type,'order');
     for(const width of [1024,861,768,375,320]){
       await page.setViewportSize({width,height:812});
-      assert.ok(await page.locator('#panel,#flowMap,[data-node],.flowReadout').evaluateAll(
+      assert.ok(await page.locator('#panel,#flowMap,[data-node],.flowReadout,#flowApi,.apiFields pre').evaluateAll(
         list=>list.every(el=>el.scrollWidth<=el.clientWidth)),width+'px 가로 넘침');
       assert.ok(await page.locator('[data-node] strong').evaluateAll(list=>list.every(el=>el.clientHeight<28)),width+'px 이름 잘림');
     }
+    await page.locator('#apiBack').press('Enter');
+    assert.equal(await page.locator('[data-node=order]').evaluate(el=>document.activeElement===el),true);
     assert.deepEqual(errors,[]);
     console.log('연결도 · QR/테이블 분기, 정산 확인, 중복 방지, 키보드 재생, 주문 전환, 동작 줄이기, 320~1280px 통과');
   }finally{await browser.close()}
