@@ -349,17 +349,20 @@ function projectCalls(o,s,stage,trace){
     }else if(p.action==='order')note='items는 메뉴별 수량, prices는 같은 순서의 원 단위 단가예요.';
     else if(api.target==='queue')note='number는 주문 번호와 별개로 발급한 대기 번호예요.';
     else if(api.request.step!=null)note='step은 POS가 처리하기 직전의 주문 단계예요.';
-    rows.push({projects,path,route,request,response,note,key:p.action,label:labels[p.action],at:p.at});
+    rows.push({projects,path,route,request,response,note,key:p.action,label:labels[p.action],at:p.at,
+      stored:p.action==='occupied'?response:p.stored});
   }
   // 화면에 표시하는 단계는 자동 주문일 때 계산값이므로 서버에서 받은 step과 구분한다.
   const snapshot=pick(o,'shop number channel qty sum auto step');
   rows.push({projects:['screen'],key:'screen',label:'주문 장부',path:web?'POST /street/v1 · state':'GET /street/v1/state',
     route:'StoreFlow → POS · DID',request:web?{op:'state'}:null,response:snapshot,
+    stored:{shop:o.shop,number:o.number,channel:o.channel,amount:o.sum,step:o.step,auto:o.auto},
     note:'장부 조회 경로와 현재 주문 한 건이에요. '+(o.auto?'시간으로 계산한 자동 시연':'POS 처리')+' · '+Town.stages[stage]});
   if(stage===3&&trace?.settlement==='confirmed'&&trace.sale){
     const sale=pick(trace.sale,'shop number day delivered gross fee net');
     rows.push({projects:['book','store'],key:'sale',label:'주문별 정산',route:'StoreFlow → SettlementFlow',
       path:internal('StreetBook.detail','GET /internal/street/v1/sale'),request:{shop:o.shop},
+      stored:{shop:sale.shop,number:sale.number,day:sale.day,delivered_ms:sale.delivered,gross:sale.gross,fee:sale.fee},
       response:web?sale:{sale},note:'전달 건을 대조했어요. gross는 매출, fee는 수수료, net은 정산 예정액이에요.'});
   }
   return rows;
@@ -374,7 +377,10 @@ function mountCallPanel(board){
     <div id="apiContext" role="status"></div>
     <select id="apiPick" aria-label="호출 기록 선택"></select>
     <div id="apiBody">
-      <div id="apiRoute"></div><code id="apiPath"></code>
+      <div id="apiRoute"></div>
+      <button id="apiInspect" type="button" aria-expanded="false" aria-controls="flowProof">
+        <code id="apiPath"></code><span>코드 · DB 보기</span>
+      </button>
       <div class="apiFields"><h4>요청</h4><pre id="apiRequest"></pre></div>
       <div class="apiFields"><h4>응답</h4><pre id="apiResponse"></pre></div>
       <p id="apiNote"></p>
@@ -382,6 +388,7 @@ function mountCallPanel(board){
     <p id="apiEmpty"></p><p id="apiPrivacy">업무 필드만 표시해요. 인증 정보와 요청 식별자는 제외했어요.</p>`;
   board.after(box);
   const $=id=>box.querySelector('#'+id),pick=$('apiPick'),back=$('apiBack');
+  const proof=mountProof(board,$('apiInspect'));
   const nodes=board.querySelectorAll('[data-node]');
   const clock=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'});
   const label={store:'StoreFlow',wait:'WaitingFlow',order:'OrderFlow',book:'SettlementFlow',channel:'주문 채널',screen:'POS · DID'};
@@ -409,6 +416,7 @@ function mountCallPanel(board){
     const status=failed?'기록 조회 실패':!s.connected?'연결 확인 중':busy?'조회 중':s.web?'공개 Spring Boot':'로컬 Spring Boot';
     $('apiContext').textContent=(o?Town.stores[o.shop]+' '+o.number+'번 · ':'')+(s.spring?status:'오프라인 체험');
     $('apiEmpty').hidden=!!current;$('apiBody').hidden=!current;
+    proof.update(current,o,s);
     if(!current){
       $('apiRequest').textContent=$('apiResponse').textContent=$('apiPath').textContent='';
       $('apiEmpty').textContent=!s.spring?'Spring Boot에 연결하면 호출 기록을 볼 수 있어요.':
@@ -426,6 +434,7 @@ function mountCallPanel(board){
     $('apiNote').textContent=c.note;
   }
   function select(button){
+    proof.hide();
     active=button;chosen=active?.dataset.node==='store'?'menu':'';listKey='';box.hidden=!button;
     for(const b of nodes)b.setAttribute('aria-pressed',b===button);
     if(!button)return;
@@ -446,4 +455,101 @@ function mountCallPanel(board){
     if(latest?.id!==id){chosen=active?.dataset.node==='store'?'menu':'';listKey='';box.scrollTop=0}
     latest={id,o,s,stage,trace,failed,busy};draw();
   }};
+}
+
+// 배포할 때 고정한 Java 원문과 서버가 확인한 행을 결합한다. 브라우저는 소스 경로나 SQL을 서버로 보내지 않는다.
+function mountProof(board,toggle){
+  const pane=document.createElement('section');
+  pane.id='flowProof';pane.hidden=true;pane.setAttribute('aria-label','실행 코드와 DB 기록');
+  pane.innerHTML=`
+    <div class="proofHead"><h3>실행 코드와 DB</h3><button type="button">연결도로</button></div>
+    <div class="proofScroll">
+      <p id="proofStatus" role="status"></p>
+      <div id="proofData">
+        <a id="proofLink" target="_blank" rel="noopener noreferrer"></a>
+        <div id="proofSource"></div>
+        <div class="proofTable"><strong id="proofTable"></strong><span id="proofMode"></span></div>
+        <p id="proofNote"></p><dl id="proofValues"></dl>
+      </div>
+    </div>`;
+  board.after(pane);
+  const find=selector=>pane.querySelector(selector),close=find('button'),link=find('#proofLink');
+  const small=matchMedia('(max-width:860px)');
+  const kst=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',hourCycle:'h23',year:'numeric',month:'2-digit',
+    day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3});
+  const entry=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el};
+  const fields=['shop','number','amount','qty','step','auto','channel','seat','people','status','items','accepting',
+    'revision','day','gross','fee','created_ms','start_ms','delivered_ms'];
+  let current,order,web,stamp='';
+  function hide(){
+    pane.hidden=true;toggle.setAttribute('aria-expanded','false');
+    toggle.querySelector('span').textContent='코드 · DB 보기';
+    stamp='';find('#proofValues').replaceChildren();
+  }
+  function back(){
+    hide();toggle.focus({preventScroll:true});
+    if(small.matches)toggle.scrollIntoView({block:'center'});
+  }
+  close.onclick=back;
+  toggle.onclick=()=>{
+    if(!pane.hidden){back();return}
+    pane.hidden=false;toggle.setAttribute('aria-expanded','true');toggle.querySelector('span').textContent='연결도 보기';
+    draw();close.focus({preventScroll:true});
+    if(small.matches)pane.scrollIntoView({block:'start'});
+  };
+  // 각 줄의 원본 번호와 고정 커밋 링크를 유지한다. 코드나 DB 값을 HTML로 실행하지 않는다.
+  function code(blocks){
+    const source=find('#proofSource');
+    source.replaceChildren();link.hidden=!blocks?.length;
+    if(!blocks?.length){source.textContent='이 버전의 소스 발췌가 없어요.';return}
+    link.href=blocks[0].link;link.textContent=blocks[0].method+' · GitHub 원문';
+    for(const block of blocks){
+      const indent=Math.min(...block.lines.filter(l=>l.trim()).map(l=>l.search(/\S/)));
+      block.lines.forEach((line,i)=>{
+        const n=block.first+i,el=document.createElement('div'),num=entry('a',n);
+        num.href=block.link.split('#')[0]+'#L'+n;num.target='_blank';num.rel='noopener noreferrer';
+        num.setAttribute('aria-label','GitHub에서 '+n+'행 열기');
+        el.className=n===block.highlight?'proofLine highlighted':'proofLine';
+        const java=entry('code','');
+        for(const piece of line.slice(indent).split(/(?<=[,(])/))java.append(piece,document.createElement('wbr'));
+        el.append(num,java);source.append(el);
+      });
+    }
+  }
+  function draw(){
+    if(pane.hidden)return;
+    const next=JSON.stringify([order?.shop,order?.number,current?.key,current?.stored,web]);
+    if(next===stamp)return;
+    stamp=next;find('.proofScroll').scrollTop=0;
+    const values=find('#proofValues');
+    values.replaceChildren();find('#proofData').hidden=!current;
+    find('#proofStatus').textContent=current?Town.stores[order.shop]+' '+order.number+'번 · '+current.label:
+      '선택한 주문에서 확인된 호출을 기다리고 있어요.';
+    if(!current){code(null);return}
+    const key=current.key.startsWith('step')?'advance':current.key;
+    code(window.StreetSource?.[key]);
+    const visit=['wait','call','seat','leave','occupied'].includes(key);
+    const mode=['menu','screen','sale','occupied'].includes(key)?'SELECT':['wait','order'].includes(key)?'INSERT':'UPDATE';
+    find('#proofTable').textContent=key==='menu'?'shop':key==='sale'?'street.sale':visit?'visit':'street.receipt';
+    find('#proofMode').textContent=mode+' · '+(web?'H2':'PostgreSQL');
+    let note=mode==='SELECT'?'조회한 행의 일부예요.':'같은 트랜잭션에서 변경 직후 읽은 값이에요.';
+    if(web&&mode!=='SELECT')note+=' '+(visit?'방문':'주문')+' 장부는 DynamoDB에 저장돼요.';
+    if(key==='sale')note=web?'요청 중 계산한 임시 정산 행이에요. H2는 응답 후 롤백돼요.':'정산 원장에 반영된 행이에요. net은 조회할 때 계산해요.';
+    if(key==='screen')note='현재 장부에서 읽은 주문이에요. 화면 조회로 주문은 바뀌지 않아요.';
+    if(key==='menu')note='접수 시 읽은 영업 설정이에요. 주문은 OrderFlow에서 저장해요.';
+    if(current.stored?.auto&&['order','screen'].includes(key))note+=' 자동 진행은 저장된 step을 바꾸지 않아요.';
+    find('#proofNote').textContent=current.stored?note:'이 호출은 당시의 DB 기록이 없어요. 현재 배포 소스만 표시합니다.';
+    for(const key of fields){
+      const v=current.stored?.[key];
+      if(v===undefined||v!==null&&typeof v==='object')continue;
+      const row=document.createElement('div'),ms=key.endsWith('_ms')&&Number.isFinite(v);
+      const value=entry('dd',v===null?'NULL':String(v));
+      if(ms){
+        row.className='proofTime';
+        value.append(entry('small',kst.format(v).replace(/,(?=\d{3}$)/,'.')+' KST'));
+      }
+      row.append(entry('dt',key),value);values.append(row);
+    }
+  }
+  return {hide,update(c,o,s){current=c;order=o;web=s.web;draw()}};
 }

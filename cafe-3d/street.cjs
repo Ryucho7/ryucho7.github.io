@@ -28,7 +28,7 @@ function write(cmd){
   }catch(err){sql.exec('ROLLBACK');throw err}
 }
 const mime={css:'text/css',js:'text/javascript',html:'text/html',woff2:'font/woff2'};
-const safe=['index.html','cafe.css','street.css','app.js','scene.js','shops.js','street.js','trace.js','three.js','qr.js','actors.js'];
+const safe=['index.html','cafe.css','street.css','app.js','scene.js','shops.js','street.js','trace-source.js','trace.js','three.js','qr.js','actors.js'];
 function serve(ip,n,guestOnly){
   const origin='http://'+ip+':'+n;
   const server=http.createServer(async(req,res)=>{

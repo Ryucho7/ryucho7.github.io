@@ -7,7 +7,7 @@ const root=path.resolve(__dirname,'..');
 const home='https://ryucho7.github.io';
 const entry=home+'/cafe-3d/';
 const routeUrl='https://gdwnnq5393.execute-api.ap-southeast-2.amazonaws.com/demo/v1/order';
-const files=['index.html','cafe.css','three.js','scene.js','app.js','street.js','trace.js','street.css','actors.js','shops.js','qr.js','guest.js'];
+const files=['index.html','cafe.css','three.js','scene.js','app.js','street.js','trace-source.js','trace.js','street.css','actors.js','shops.js','qr.js','guest.js'];
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
 (async()=>{

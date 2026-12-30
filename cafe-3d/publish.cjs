@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path');
 const out=process.argv[2];
 fs.mkdirSync(out,{recursive:true});
 for(const name of ['index.html','guest.html','app.js','shops.js','cloud.js','actors.js','guest.js','scene.js',
-                   'street.js','trace.js','cafe.css','street.css','three.js','three-LICENSE.txt','qr.js']){
+                   'street.js','trace-source.js','trace.js','cafe.css','street.css','three.js','three-LICENSE.txt','qr.js']){
   const src=path.join(__dirname,name);
   if(!fs.lstatSync(src).isFile())throw Error('일반 파일만 허용해요.');
   let contents=fs.readFileSync(src,'utf8');

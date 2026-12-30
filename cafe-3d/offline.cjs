@@ -5,7 +5,7 @@ const font='data:font/woff2;base64,'+fs.readFileSync('../PretendardVariable.woff
 const css=read('cafe.css').replace('../PretendardVariable.woff2',font)+read('street.css');
 let html=read('index.html').replace('<link rel="stylesheet" href="street.css">','').replace('<link rel="stylesheet" href="cafe.css">',()=>'<style>'+css+'</style>');
 let scripts='';
-for(const file of ['shops.js','qr.js','guest.js','actors.js','three.js','scene.js','street.js','trace.js','app.js']){
+for(const file of ['shops.js','qr.js','guest.js','actors.js','three.js','scene.js','street.js','trace-source.js','trace.js','app.js']){
   let src=read(file).replaceAll('</script','<\\/script');
   if(file==='app.js')src=src.replace(/const online=.*;/,"const online=false;").replace(/const endpoint=.*;/,"const endpoint='';");
   scripts+='<script>'+src+'</script>\n';
