@@ -70,6 +70,7 @@ jobs:
           publish_lesson 26단계_Saga_결제대조와_보상.html saga.html
           publish_lesson 27단계_무중단_조회전환과_자동롤백.html rollout.html
           publish_lesson 28단계_통합_성능개선_보고서와_포트폴리오.html reliability.html
+          publish_lesson 29단계_통합_기술면접_질문과_답변.html interview.html
           # 3D 화면 한 벌로 기본 주소와 기존 /cafe-3d/를 모두 제공한다.
           node cafe-3d/publish.cjs "$RUNNER_TEMP/site/cafe-3d" --home
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

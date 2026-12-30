@@ -57,6 +57,12 @@ TicketFlow를 로컬 Docker 내부망에서 10~1,000 VU로 측정했습니다. �
 
 결제와 주문, 매출 대사, 데이터 이관, 복원 성능, 배포, Redis 장애 사례 7편을 제공합니다. 문서와 표는 JavaScript 없이 읽을 수 있습니다. [정적 문서 생성 도구](tools/blog.cjs)는 지정한 OrderFlow 커밋의 글만 읽습니다. Node.js 24와 marked 17.0.5를 준비하고 이 저장소에서 `node tools/blog.cjs ../JUNE_PROJECT`를 실행해 다시 생성합니다.
 
+## 29단계 · 통합 기술 면접
+
+[기술 면접 연습실](https://ryucho7.github.io/interview.html)에서 여섯 서비스와 3D 상점가, 운영 실습에 관한 54문제와 꼬리질문을 공부할 수 있습니다. 각 답변에는 실제 코드 발췌와 해당 커밋의 행 번호가 있습니다. 모의 면접을 선택하면 답을 가리고 1분 동안 연습할 수 있습니다. 진도와 다시 보기 표시는 브라우저에 저장됩니다.
+
+처음에는 [주문 중복 방지](https://ryucho7.github.io/interview.html#q6), [좌석 선점과 결제 보상](https://ryucho7.github.io/interview.html#q28), [성능 개선 수치 해석](https://ryucho7.github.io/interview.html#q48) 순으로 연습해 보세요.
+
 ## 실행과 배포
 
 브라우저에서 `index.html`을 열면 3D 상점가로 이동합니다. `classic.html`에서는 기존 낮과 밤 전환, 마감 퀴즈, 개발 이야기를 확인합니다. 체험판은 전용 HTTPS API를 사용합니다. 실제 결제는 없습니다.
