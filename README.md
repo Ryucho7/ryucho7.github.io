@@ -63,12 +63,18 @@ TicketFlow를 로컬 Docker 내부망에서 10~1,000 VU로 측정했습니다. �
 
 처음에는 [주문 중복 방지](https://ryucho7.github.io/interview.html#q6), [좌석 선점과 결제 보상](https://ryucho7.github.io/interview.html#q28), [성능 개선 수치 해석](https://ryucho7.github.io/interview.html#q48) 순으로 연습해 보세요.
 
+## 30단계 · GitHub Actions 대기와 직접 배포
+
+[장애 상황 네 가지](https://ryucho7.github.io/direct.html) · [실행과 복구 안내](lab/direct/직접배포와_복구_가이드.md)
+
+빌드가 시작되지 않을 때 기존 홈페이지와 독립된 비상 주소를 준비할 수 있습니다. 주문·정산은 서버의 배포 잠금과 검증 문서를 재사용합니다. 실습에서는 로컬 HTTP 응답을 손상시켜 직전 버전 복구와 동시 변경 보호를 확인합니다.
+
 ## 실행과 배포
 
 브라우저에서 `index.html`을 열면 3D 상점가로 이동합니다. `classic.html`에서는 기존 낮과 밤 전환, 마감 퀴즈, 개발 이야기를 확인합니다. 체험판은 전용 HTTPS API를 사용합니다. 실제 결제는 없습니다.
 
 Pages 배포 시 `cafe-3d/publish.cjs`가 같은 3D 원본으로 기본 화면과 기존 `/cafe-3d/`를 만듭니다. `/#build` 등 기존 북마크는 2D의 해당 위치로 연결됩니다. Chrome과 Playwright가 설치된 환경에서 `node cafe-3d/tests/home.cjs`로 배포 전 검증하고, 배포 후에는 `--live`를 붙여 공개 주소를 확인합니다.
 
-`main`에 푸시하면 GitHub Actions가 배포 목록에 있는 정적 파일만 게시합니다. 새 리소스를 추가할 때는 [파일 목록](.github/workflows/pages.yml)도 갱신하세요.
+`main`에 푸시하면 GitHub Actions가 배포 목록에 있는 정적 파일만 게시합니다. 새 리소스를 추가할 때는 [파일 목록](tools/pages.sh)도 갱신하세요.
 
 카페 그림은 이 사이트의 인라인 SVG입니다. 글꼴은 [Pretendard](Pretendard-OFL.txt)와 [Instrument Sans](OFL.txt)를 각 라이선스에 따라 포함했습니다.

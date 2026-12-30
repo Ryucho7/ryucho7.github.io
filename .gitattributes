@@ -1,0 +1,4 @@
+# Git Bash와 리눅스에서 공개 목록 스크립트와 보호 표식을 같은 바이트로 검사한다.
+tools/pages.sh text eol=lf
+20*.html text eol=lf
+21*.html text eol=lf

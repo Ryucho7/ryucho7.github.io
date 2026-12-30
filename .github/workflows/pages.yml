@@ -21,58 +21,7 @@ jobs:
         with:
           persist-credentials: false
       - name: 공개할 파일만 복사
-        run: |
-          mkdir "$RUNNER_TEMP/site"
-          for file in classic.html app.js style.css font.css OFL.txt PretendardVariable.woff2 Pretendard-OFL.txt; do
-            test -s "$file" && test ! -L "$file" || exit 1
-            cp "$file" "$RUNNER_TEMP/site/"
-          done
-          test -s 통합_실습과_기술면접.html && test ! -L 통합_실습과_기술면접.html
-          cp 통합_실습과_기술면접.html "$RUNNER_TEMP/site/studio.html"
-          test -s 19단계_AWS_비용과_자동운영.html && test ! -L 19단계_AWS_비용과_자동운영.html
-          cp 19단계_AWS_비용과_자동운영.html "$RUNNER_TEMP/site/power.html"
-          # 개인 스냅숏이 섞이면 게시를 중단한다. 고정된 학습용 파일만 허용한다.
-          report=20단계_통합_모니터링.html
-          test -s "$report" && test ! -L "$report"
-          grep -Fqx 'const snapshot=/*PRIVATE_SNAPSHOT*/null' "$report"
-          cp "$report" "$RUNNER_TEMP/site/monitor.html"
-          # 시드니 실측 표가 들어간 개인용 복사본은 게시하지 않는다.
-          drill=21단계_장애_복구와_메모리_개선.html
-          test -s "$drill" && test ! -L "$drill"
-          grep -Fqx '<!-- LOCAL_METRICS -->' "$drill"
-          cp "$drill" "$RUNNER_TEMP/site/recovery.html"
-          # 로컬 합성 실험의 정적 결과만 공개한다. 브라우저는 부하를 발생시키지 않는다.
-          performance=22단계_k6_부하테스트와_성능개선.html
-          test -s "$performance" && test ! -L "$performance" || exit 1
-          cp "$performance" "$RUNNER_TEMP/site/performance.html"
-          # 로컬 실험 수치와 시간 모의 실습만 포함한 고정 문서를 배포한다.
-          cache_lab=23단계_Redis_캐싱과_장애대응.html
-          test -s "$cache_lab" && test ! -L "$cache_lab" || exit 1
-          cp "$cache_lab" "$RUNNER_TEMP/site/cache.html"
-          # 실험 실행 파일은 제외하고 공개용 HTML과 공통 화면 파일만 복사한다.
-          publish_lesson() {
-            test -s "$1" && test ! -L "$1" || exit 1
-            cp "$1" "$RUNNER_TEMP/site/$2"
-          }
-          # 공개 글과 공통 스타일만 고정 목록에서 가져오고 생성 도구와 원본은 제외한다.
-          mkdir "$RUNNER_TEMP/site/blog"
-          publish_lesson blog/index.html blog/index.html
-          publish_lesson blog/read.css blog/read.css
-          for slug in approval settings pages receipts deployment redis migration; do
-            test ! -L blog && test ! -L "blog/$slug" || exit 1
-            mkdir "$RUNNER_TEMP/site/blog/$slug"
-            publish_lesson "blog/$slug/index.html" "blog/$slug/index.html"
-          done
-          publish_lesson lab28.css lab28.css
-          publish_lesson lab28.js lab28.js
-          publish_lesson 24단계_PostgreSQL_실행계획과_인덱스.html query.html
-          publish_lesson 25단계_Kafka_대량소비와_재처리.html events.html
-          publish_lesson 26단계_Saga_결제대조와_보상.html saga.html
-          publish_lesson 27단계_무중단_조회전환과_자동롤백.html rollout.html
-          publish_lesson 28단계_통합_성능개선_보고서와_포트폴리오.html reliability.html
-          publish_lesson 29단계_통합_기술면접_질문과_답변.html interview.html
-          # 3D 화면 한 벌로 기본 주소와 기존 /cafe-3d/를 모두 제공한다.
-          node cafe-3d/publish.cjs "$RUNNER_TEMP/site/cafe-3d" --home
+        run: bash tools/pages.sh
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: ${{ runner.temp }}/site
