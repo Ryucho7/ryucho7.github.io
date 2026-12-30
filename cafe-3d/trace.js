@@ -9,11 +9,14 @@ function mountTrace(street){
   const time=ms=>ms?clock.format(ms):'';
   let pinned='',view='',choices='',ticket='',observed='',trace=null,failed=false,busy=false,epoch=0;
   const visible=()=>panel.open&&!$('debug').hidden&&!pane.hidden;
+  const map=mountFlowMap(pane);
+  panel.addEventListener('close',()=>{if(!panel.open)map.stop()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)map.stop()});
   function tabs(show){
     pane.hidden=!show;$('retryPane').hidden=show;
     $('traceTab').setAttribute('aria-pressed',show);
     $('retryTab').setAttribute('aria-pressed',!show);
-    if(show){view='';tick()}
+    if(show){view='';tick()}else map.stop();
   }
   $('traceTab').onclick=()=>tabs(true);
   $('retryTab').onclick=()=>tabs(false);
@@ -161,10 +164,147 @@ function mountTrace(street){
     picker.disabled=!orders.length;
     $('traceEmpty').hidden=!!o;$('traceSheet').hidden=!o;
     if(o)draw(o,s,stage);else empty(s);
+    map.update(ticket,o,s,stage,trace,failed,busy);
   }
   setInterval(tick,250);
   return initial=>{
+    map.reset();
     pinned=initial;choices='-';ticket='';view='';observed='';trace=null;epoch++;busy=false;failed=false;
     tabs(true);
   };
+}
+
+// 연결선은 각 프로젝트가 주고받는 업무 데이터를 나타낸다. 공개판의 내부 메서드 호출도 같은 경로로 읽는다.
+function mountFlowMap(pane){
+  const nodes={
+    channel:['주문 채널','QR · 키오스크 등','M7 2h10v20H7z M10 5h4 M11 19h2'],
+    store:['StoreFlow','영업 · 메뉴 확인','M4 11v10h16V11 M2 9l2-6h16l2 6a3 3 0 0 1-5 2 3 3 0 0 1-5 0 3 3 0 0 1-5 0 3 3 0 0 1-5-2z M9 21v-6h6v6'],
+    wait:['WaitingFlow','대기 · 착석 확인','M4 3h16M4 21h16M6 3v4l5 5-5 5v4M18 3v4l-5 5 5 5v4M9 7h6M10 18h4'],
+    order:['OrderFlow','접수 · 주문 상태','M5 2l3 2 4-2 4 2 3-2v20l-3-2-4 2-4-2-3 2z M9 9h6 M9 14h4'],
+    screen:['POS · DID','제조 · 픽업 안내','M2 4h20v13H2z M8 21h8 M12 17v4 M6 10h3l2-3 3 7 2-4h2'],
+    book:['SettlementFlow','매출 · 수수료 대조','M4 3h16v18H4z M8 7h8 M8 12h1 M12 12h1 M16 12v5 M8 17h1 M12 17h1']
+  };
+  // 선의 양 끝은 440 × 350 좌표에서 각 상자의 테두리와 만난다.
+  const routes={
+    menu:['channel','store','M170 40H270'],
+    visit:['store','wait','M305 80V96Q305 108 293 108H97Q85 108 85 120V135'],
+    order:['store','order','M355 80V135'],
+    display:['order','screen','M305 215V231Q305 243 293 243H97Q85 243 85 255V270'],
+    sale:['order','book','M355 215V270']
+  };
+  const icon=d=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+d+'"/></svg>';
+  const board=document.createElement('section');
+  board.id='flowMap';board.setAttribute('aria-label','프로젝트 연결도');
+  // 고정 도형만 HTML로 만들고 주문별 데이터는 아래에서 textContent로 갱신한다.
+  board.innerHTML=`
+    <div class="flowHead"><h3>프로젝트 연결도</h3>
+      <button type="button" id="flowReplay" disabled>${icon('M4 4v6h6 M4 10a8.5 8.5 0 1 1 1 7')}다시 재생</button>
+    </div>
+    <div class="flowGraph">
+      <svg class="flowRails" viewBox="0 0 440 350" preserveAspectRatio="none" aria-hidden="true">
+        <defs><marker id="flowArrow" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" viewBox="0 0 7 7" refX="6" refY="3.5" orient="auto-start-reverse">
+          <path d="M0 0L6 3.5 0 7z" stroke="none" fill="#a4c3b6"/></marker></defs>
+        ${Object.entries(routes).map(([id,[,,d]])=>`<g data-route="${id}">
+          <path d="${d}" marker-end="url(#flowArrow)" ${id==='visit'?'marker-start="url(#flowArrow)"':''}/>
+          <path class="parcel" d="${d}" pathLength="100" stroke-dasharray="9 110"/>
+        </g>`).join('')}
+      </svg>
+      ${Object.entries(nodes).map(([id,[name,role,d]])=>`<div data-node="${id}">${icon(d)}<strong>${name}</strong><span>${role}</span></div>`).join('')}
+    </div>
+    <div class="flowReadout"><strong></strong><span></span></div>`;
+  pane.querySelector('.traceTools').after(board);
+  const find=selector=>board.querySelector(selector);
+  const replay=find('button'),headline=find('.flowReadout strong'),detail=find('.flowReadout span');
+  const name=id=>find('[data-node="'+id+'"] strong').textContent;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let ticket='',events=[],pending=[],timer,animation,playing=false;
+  const replayLabel=replay.innerHTML;
+  function clearActive(){
+    animation?.cancel();animation=null;
+    board.querySelectorAll('.moving').forEach(el=>el.classList.remove('moving'));
+  }
+  function caption(event,prefix){
+    const [from,to]=ends(event);
+    headline.textContent=prefix+name(from)+' → '+name(to);
+    detail.textContent=event.message;
+  }
+  function stop(){
+    clearTimeout(timer);clearActive();pending=[];playing=false;
+    replay.innerHTML=replayLabel;
+    replay.disabled=!events.length;
+    if(events.length)caption(events.at(-1),'');
+  }
+  function reset(){events=[];ticket='';stop()}
+  function ends(event){
+    const pair=routes[event.route].slice(0,2);
+    return event.id==='occupied'?pair.reverse():pair;
+  }
+  function advance(){
+    clearActive();
+    if(!pending.length){stop();return}
+    const {event,prefix}=pending.shift();
+    if(!playing)replay.innerHTML=icon('M5 5l10 7-10 7z M19 5v14')+'건너뛰기';
+    playing=true;replay.disabled=false;
+    const edge=find('[data-route="'+event.route+'"]');
+    edge.classList.add('moving');
+    for(const id of ends(event))find('[data-node="'+id+'"]').classList.add('moving');
+    caption(event,prefix);
+    // 3D 일시정지와 운영체제 동작 최소화 모두 이동 대신 선과 노드만 강조한다.
+    const duration=pending.length>3?540:850;
+    if(!reduced.matches&&document.getElementById('motion').getAttribute('aria-label')!=='움직임 재생'){
+      animation=edge.querySelector('.parcel').animate(
+        [{strokeDashoffset:9,opacity:1},{strokeDashoffset:-100,opacity:1}],
+        {duration,easing:'linear',direction:event.id==='occupied'?'reverse':'normal'});
+    }
+    timer=setTimeout(advance,duration+80);
+  }
+  reduced.addEventListener('change',()=>{if(reduced.matches)animation?.cancel()});
+  function play(list,prefix){
+    pending.push(...list.map(event=>({event,prefix})));
+    if(!playing&&pending.length)advance();
+  }
+  replay.onclick=()=>playing?stop():play(events,'재생 · ');
+
+  function update(id,o,s,stage,trace,failed,busy){
+    if(id!==ticket){reset();ticket=id}
+    find('[data-node="channel"] strong').textContent=o?Town.channels[o.channel]:nodes.channel[0];
+    find('[data-node="channel"] span').textContent=o?o.number+'번 · '+MenuView.won(o.sum):nodes.channel[1];
+    const next=flowEvents(o,stage,trace);
+    // 재조회·폴링·탭 복귀 때 같은 단계가 또 움직이지 않도록 주문별 처리 이름을 비교한다.
+    const fresh=next.filter(e=>!events.some(old=>old.id===e.id));
+    const history=!events.length&&stage===3;
+    events=next;
+    const used=new Set(events.map(e=>e.route)),seen=new Set(events.flatMap(ends));
+    for(const route of Object.keys(routes))find('[data-route="'+route+'"]').classList.toggle('used',used.has(route));
+    for(const node of Object.keys(nodes))find('[data-node="'+node+'"]').classList.toggle('used',seen.has(node));
+    if(!events.length){
+      headline.textContent=!o?'주문을 기다리는 중':!s.spring?'프로젝트 구성 예시':failed?'기록 조회 실패':busy?'처리 기록 조회 중':'주문 장부만 확인됨';
+      detail.textContent=!o?'주문이 들어오면 이용한 경로를 따라 빛이 이동해요.':
+        !s.spring?'Spring Boot에 연결하면 처리 경로가 나타나요.':'확인된 기록이 있을 때만 경로를 표시해요.';
+    }
+    play(fresh,history?'기록 · ':'');
+  }
+  return {update,stop,reset};
+}
+
+// 자동 단계는 주문 시작 시각으로 계산한 화면 표시다. 정산은 서버가 같은 주문과 금액을 확인한 뒤에만 연결한다.
+function flowEvents(o,stage,trace){
+  if(!o||!trace)return [];
+  const events=[],has=action=>trace.points.some(p=>p.action===action);
+  const add=(id,route,message)=>events.push({id,route,message});
+  if(has('seat'))add('seat','visit','방문 기록 · '+o.seat+'번 테이블 착석');
+  if(has('menu'))add('menu','menu','판매 가능 확인 · 메뉴 '+o.qty+'개');
+  if(has('occupied'))add('occupied','visit',o.seat+'번 테이블 · 방문 정보 일치');
+  if(has('order')){
+    add('order','order',o.number+'번 접수 · '+MenuView.won(o.sum));
+    add('received','display',o.number+'번 · POS 주문 목록 반영');
+  }
+  for(let i=1;i<=stage;i++){
+    if(o.auto?has('order'):has('step'+i))
+      add('step'+i,'display',(o.auto?'자동 시연':'POS 직접 처리')+' · '+o.number+'번 '+Town.stages[i]);
+  }
+  if(stage===3&&trace.settlement==='confirmed'&&trace.sale)
+    add('sale','sale','모의 정산 · 수수료 '+MenuView.won(trace.sale.fee)+' · 예정 '+MenuView.won(trace.sale.net));
+  if(has('leave'))add('leave','visit',o.seat+'번 테이블 이용 종료');
+  return events;
 }
