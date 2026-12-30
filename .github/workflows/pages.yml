@@ -31,6 +31,11 @@ jobs:
           cp 통합_실습과_기술면접.html "$RUNNER_TEMP/site/studio.html"
           test -s 19단계_AWS_비용과_자동운영.html && test ! -L 19단계_AWS_비용과_자동운영.html
           cp 19단계_AWS_비용과_자동운영.html "$RUNNER_TEMP/site/power.html"
+          # 개인 스냅숏이 섞이면 게시를 중단한다. 고정된 학습용 파일만 허용한다.
+          report=20단계_통합_모니터링.html
+          test -s "$report" && test ! -L "$report"
+          grep -Fqx 'const snapshot=/*PRIVATE_SNAPSHOT*/null' "$report"
+          cp "$report" "$RUNNER_TEMP/site/monitor.html"
           node cafe-3d/publish.cjs "$RUNNER_TEMP/site/cafe-3d"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
