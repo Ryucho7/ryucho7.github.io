@@ -1,0 +1,148 @@
+# 실습 전용 서버 여섯 개를 별도 프로젝트에 띄운다. 기존 컨테이너와 저장소의 .env를 사용하지 않는다.
+name: sixflowlab
+x-db: &db
+  image: postgres:17-alpine
+  environment: &dbvars
+    POSTGRES_PASSWORD: ${LAB_TOKEN:?실습 키 필요}
+    POSTGRES_USER: lab
+    POSTGRES_DB: lab
+  tmpfs: [/var/lib/postgresql/data]
+  healthcheck:
+    test: ["CMD-SHELL","pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+    interval: 3s
+    retries: 35
+x-jvm: &app
+  image: eclipse-temurin:21-jre-alpine
+  user: "10001:10001"
+  command: ["java","-Xmx288m","-XX:ActiveProcessorCount=2","-jar","/app.jar"]
+services:
+  orders-db:
+    <<: *db
+    volumes: ["${LAB_BUILD}/order/src/main/resources/playground.sql:/docker-entrypoint-initdb.d/01-receipts.sql:ro"]
+    environment: {<<: *dbvars, POSTGRES_USER: orderflow, POSTGRES_DB: orderflow}
+  sales-db:
+    <<: *db
+    volumes: ["${LAB_BUILD}/settlement/src/main/resources/sql/cafe.sql:/docker-entrypoint-initdb.d/01-book.sql:ro"]
+    environment: {<<: *dbvars, POSTGRES_USER: settlement, POSTGRES_DB: settlement}
+  ticket-db:
+    <<: *db
+    environment: {<<: *dbvars, POSTGRES_USER: ticket, POSTGRES_DB: ticket}
+  support-db:
+    <<: *db
+    image: pgvector/pgvector:pg17
+    networks:
+      docs: {aliases: [db]}
+  pay-db:
+    <<: *db
+  delivery-db:
+    <<: *db
+    image: postgis/postgis:17-3.5
+  order-cache: {image: redis:7-alpine}
+  ticket-cache: {image: redis:7-alpine}
+  redis: {image: redis:7-alpine}
+  mongo:
+    image: mongo:8.0
+    tmpfs: [/data/db]
+  support-cache:
+    image: redis:7-alpine
+    networks:
+      docs: {aliases: [redis]}
+  support-log:
+    image: mongo:8.0
+    tmpfs: [/data/db]
+    networks:
+      docs: {aliases: [mongo]}
+  files:
+    image: sixflow-engine:lab
+    networks: [docs]
+    command: ["moto_server","-H","0.0.0.0","-p","5000"]
+  engine:
+    image: sixflow-engine:lab
+    networks: [docs]
+    depends_on:
+      support-db: {condition: service_healthy}
+      files: {condition: service_started}
+      support-log: {condition: service_started}
+      support-cache: {condition: service_started}
+    environment: {LAB_SECRET: "${LAB_TOKEN}"}
+  kafka:
+    image: apache/kafka:3.9.1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+  cafe-orders:
+    <<: *app
+    ports: ["127.0.0.1:19401:8080"]
+    depends_on:
+      orders-db: {condition: service_healthy}
+      order-cache: {condition: service_started}
+    volumes: ["${LAB_BUILD}/order.jar:/app.jar:ro"]
+    environment:
+      BIND_ADDRESS: 0.0.0.0
+      DB_URL: jdbc:postgresql://orders-db:5432/orderflow
+      DB_PASSWORD: ${LAB_TOKEN}
+      REDIS_HOST: order-cache
+      DEMO_KEY: ${LAB_DEMO}
+      ORDERFLOW_PLAYGROUND: "true"
+      CAFE_LINK_TOKEN: ${LAB_FEED}
+  sales:
+    <<: *app
+    depends_on:
+      sales-db: {condition: service_healthy}
+    ports: ["127.0.0.1:19402:18160"]
+    volumes: ["${LAB_BUILD}/settlement.jar:/app.jar:ro"]
+    environment:
+      SF_BIND: 0.0.0.0
+      SF_PASSWORD: ${LAB_TOKEN}
+      SF_JDBC: jdbc:postgresql://sales-db:5432/settlement
+      SF_ROWS: "10000"
+      SF_AUTO: "false"
+      CAFE_LINK_TOKEN: ${LAB_FEED}
+  tickets:
+    <<: *app
+    depends_on:
+      ticket-db: {condition: service_healthy}
+      ticket-cache: {condition: service_started}
+    ports: ["127.0.0.1:19403:18280"]
+    volumes: ["${LAB_BUILD}/ticket.jar:/app.jar:ro"]
+    environment:
+      BIND: 0.0.0.0
+      TICKET_PASSWORD: ${LAB_TOKEN}
+      TICKET_DB: jdbc:postgresql://ticket-db:5432/ticket
+      TICKET_REDIS: redis://ticket-cache:6379
+  support:
+    <<: *app
+    networks: [default,docs]
+    depends_on: [engine]
+    ports: ["127.0.0.1:19404:8080"]
+    volumes: ["${LAB_BUILD}/support.jar:/app.jar:ro"]
+  delivery:
+    <<: *app
+    ports: ["127.0.0.1:19405:8080"]
+    volumes: ["${LAB_BUILD}/delivery.jar:/app.jar:ro"]
+    depends_on:
+      delivery-db: {condition: service_healthy}
+      redis: {condition: service_started}
+      mongo: {condition: service_started}
+      kafka: {condition: service_started}
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://delivery-db:5432/lab
+      LAB_SECRET: ${LAB_TOKEN}
+  pay:
+    <<: *app
+    ports: ["127.0.0.1:19406:8080"]
+    volumes: ["${LAB_BUILD}/pay.jar:/app.jar:ro"]
+    depends_on:
+      pay-db: {condition: service_healthy}
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://pay-db:5432/lab
+      LAB_SECRET: ${LAB_TOKEN}
+networks:
+  docs: {internal: true}
