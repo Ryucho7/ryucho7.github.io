@@ -1,0 +1,112 @@
+<!doctype html>
+<!-- 기존 홈페이지 경로와 분리한 3D 카페다. 파일로 열 때에도 주문과 마감 연습을 제공한다. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fff7e9">
+<title>카페의 하루 3D · Ryucho7</title>
+<link rel="stylesheet" href="cafe.css">
+<link rel="stylesheet" href="street.css">
+<script defer src="shops.js"></script>
+<script defer src="qr.js"></script>
+<script defer src="guest.js"></script>
+<script defer src="actors.js"></script>
+<script defer src="three.js"></script>
+<script defer src="scene.js"></script>
+<script defer src="street.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<!-- 작은 조작부의 선 굵기와 모서리를 한 곳에서 맞춘다. -->
+<svg hidden xmlns="http://www.w3.org/2000/svg">
+ <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></symbol>
+ <symbol id="set" viewBox="0 0 24 24"><path d="M2 17h20M6 21h12M7 17a5 5 0 0110 0M12 2v6m-3-3 3 3 3-3M2 10l2 1m16 0 2-1"/></symbol>
+ <symbol id="moon" viewBox="0 0 24 24"><path d="M20.9 14a9 9 0 01-11-11 9.1 9.1 0 1011 11ZM18 2v6m-3-3h6"/></symbol>
+ <symbol id="shop" viewBox="0 0 24 24"><path d="M3 10v11h18V10M2 9l2-6h16l2 6q-2 5-5 1-2 4-5 0-2 4-5 0-3 4-5-1ZM9 21v-6h6v6"/></symbol>
+ <symbol id="cat" viewBox="0 0 24 24"><path d="M3 11 3 3l5 3q4-1 8 0l5-3v8C25 24-1 24 3 11Z"/><path d="M8 12v1m8-1v1m-5 2 1 .7 1-.7"/></symbol>
+ <symbol id="book" viewBox="0 0 24 24"><path d="M5 3h14v19l-3.5-2-3.5 2-3.5-2L5 22V3ZM9 8h6m-6 4h6m-6 4h3"/></symbol>
+ <symbol id="cup" viewBox="0 0 24 24"><path d="M3 8h14v5a6 6 0 01-6 6H9a6 6 0 01-6-6ZM17 9h2a3 3 0 010 6h-2M7 2l1 2m4-2 1 2M2 22h18"/></symbol>
+ <symbol id="code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></symbol>
+ <symbol id="x" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+ <symbol id="move" viewBox="0 0 24 24"><path d="M5 17c-7-3-2-8 7-8s14 5 7 8c-2 1-4 1-8 1m3-3-3 3 3 3M12 2v4"/></symbol>
+ <symbol id="pause" viewBox="0 0 24 24"><path d="M9 6v12m6-12v12" stroke-width="3"/></symbol>
+ <symbol id="play" viewBox="0 0 24 24"><path d="M7 5v14l12-7Z"/></symbol>
+</svg>
+<main>
+ <canvas id="world" tabindex="0" aria-label="고양이 바리스타가 있는 카페. 드래그나 방향키로 둘러보고 더하기와 빼기 키로 확대, 축소하세요."></canvas>
+ <p id="fallback" hidden role="status">3D 화면을 열 수 없어요. 아래 메뉴에서 주문과 마감을 체험할 수 있어요.</p>
+ <header>
+  <h1><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 18V5l10 5q6-2 12 0l10-5v13C46 43-6 43 4 18Z" fill="#ffac4e"/><path d="M17 10v4m6-4v4M5 21h4m22 0h4" stroke="#ad5326" stroke-width="3"/><ellipse cx="20" cy="26" rx="11" ry="6" fill="#fff0c6" stroke="none"/><path d="M13 21v2m14-2v2m-11 4q2 3 4-1 2 4 4 1"/></svg>카페의 하루</h1>
+  <div class="tools">
+   <div class="pill time" role="group" aria-label="시간대">
+    <button data-time="0" aria-pressed="true" aria-label="낮"><svg><use href="#sun"/></svg><span>낮</span></button>
+    <button data-time="1" aria-pressed="false" aria-label="노을"><svg><use href="#set"/></svg><span>노을</span></button>
+    <button data-time="2" aria-pressed="false" aria-label="밤"><svg><use href="#moon"/></svg><span>밤</span></button>
+   </div>
+   <button id="motion" class="pill" aria-label="움직임 멈추기"><svg><use href="#pause"/></svg></button>
+  </div>
+ </header>
+ <div id="streetSwitch" class="pill" role="group" aria-label="매장 선택">
+  <button id="cafeStore" aria-pressed="true">고양이 카페</button><button id="bistroStore" aria-pressed="false">토끼 식당</button>
+ </div>
+ <div class="hint" aria-hidden="true"><svg><use href="#move"/></svg>드래그로 둘러보기</div>
+ <div id="serviceDock"><button id="track" class="pill" hidden></button>
+  <button id="visit" class="pill"><svg viewBox="0 0 24 24"><path d="M4 3h16v15H4zM9 22h6M12 18v4M8 7h8m-8 4h4"/></svg><span id="visitLabel">키오스크</span></button>
+  <button id="manager" class="pill">POS · DID</button>
+ </div>
+ <nav class="pill" aria-label="카페 체험">
+  <button id="outside" aria-pressed="true"><svg><use href="#shop"/></svg>전경</button>
+  <button id="counter" aria-pressed="false"><svg><use href="#cat"/></svg>카운터</button>
+  <button id="sales" aria-haspopup="dialog"><svg><use href="#book"/></svg>마감<span> 장부</span></button>
+  <button id="order" class="primary" aria-haspopup="dialog"><svg><use href="#cup"/></svg><span id="orderName">주문하기</span></button>
+ </nav>
+ <button id="dev" class="pill" aria-haspopup="dialog" aria-label="개발자 모드"><svg><use href="#code"/></svg><span>개발자 모드</span></button>
+</main>
+<dialog id="panel" aria-labelledby="title">
+ <div class="head"><h2 id="title"></h2><button id="close" aria-label="닫기" autofocus><svg><use href="#x"/></svg></button></div>
+ <section id="ticket" hidden>
+  <button id="moreMenu" class="wide">전체 메뉴 · QR 주문 보기</button>
+  <div class="line"><strong>아메리카노</strong><b id="price"></b></div>
+  <div class="line count"><span>한 잔 3,500원</span>
+   <div class="step"><button id="minus" aria-label="한 잔 빼기">−</button><b id="cups"></b><button id="plus" aria-label="한 잔 추가">+</button></div>
+  </div>
+  <label id="fault"><input id="lose" type="checkbox" checked>첫 접수 알림이 끊긴 상황 체험하기</label>
+  <div class="slip" role="status">
+   <strong id="message"></strong><p id="explain"></p>
+   <div class="line"><span id="attempt"></span><b id="stored"></b></div>
+  </div>
+  <button id="send" class="primary wide"></button>
+  <button id="next" class="wide" hidden>새 주문 시작</button>
+  <p class="muted" id="source"></p>
+ </section>
+ <section id="ledger" hidden>
+  <div class="slip"><strong>이 화면에서 확인한 주문</strong><div class="line"><span id="salesCount"></span><b id="total"></b></div></div>
+  <p id="salesNote" class="muted"></p>
+  <button id="allSales" class="wide">두 매장 통합 장부 보기</button>
+  <h3>마감 연습</h3>
+  <p>별도 예시예요. 주문은 한 건인데 카드 전표가 두 장 나왔어요. 얼마를 매출에 더할까요?</p>
+  <div class="line"><span>주문서 1장</span><b>7,000원</b></div>
+  <div class="line"><span>카드 승인 2건</span><b>14,000원</b></div>
+  <div class="actions"><button id="accept">14,000원 반영</button><button id="hold">정산 보류</button></div>
+  <p id="answer" role="status"></p>
+  <a href="https://ryucho7.github.io/orderflow/#sales" target="_blank" rel="noopener">다른 정산 사례 보기 ↗</a>
+ </section>
+ <section id="debug" hidden>
+  <strong id="mode"></strong>
+  <p id="detail"></p>
+  <ol id="events"></ol>
+  <h3>다시 보내도 한 건인 이유</h3>
+  <p>같은 방문자의 주문 번호와 수량이 같으면 기존 접수 결과를 돌려줘요. 손님에게 알림이 갔는지와 매장에 저장됐는지는 따로 확인해요.</p>
+  <a href="https://ryucho7.github.io/#build" target="_blank" rel="noopener">기존 홈페이지에서 개발 이야기 보기 ↗</a>
+ </section>
+</dialog>
+<!-- 여러 입구가 동일한 매장 상태를 읽는다. 주문 중에는 매장과 카트를 고정한다. -->
+<dialog id="suite" aria-labelledby="shopTitle">
+ <div class="officeHead"><h2 id="shopTitle"></h2><span id="network"></span><button id="officeClose" aria-label="매장 화면 닫기"><svg><use href="#x"/></svg></button></div>
+ <div id="officeTabs" aria-label="매장 기능"></div>
+ <div id="officeMain"></div><div id="notice" role="status"></div>
+</dialog>
+<noscript>3D 카페 체험에는 자바스크립트가 필요합니다.</noscript>
+</body>
+</html>

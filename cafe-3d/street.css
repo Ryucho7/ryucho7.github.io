@@ -1,0 +1,141 @@
+/* 가게 전환과 매장 단말기는 기존 크림색 조작부, 초록색 버튼, 터치 기준을 잇는다. */
+::selection{background:#ffdc93;color:#173b2e}
+:root{scrollbar-color:#9aaea2 #fffaf0;caret-color:var(--green)}
+body[data-shop="1"]{--green:#973421;--wash:#faeada}
+#streetSwitch,#serviceDock{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
+#streetSwitch{top:max(var(--pad),env(safe-area-inset-top));padding:5px;gap:0}
+#streetSwitch button[aria-pressed=true],#officeTabs [aria-pressed=true]{color:white;background:var(--green)}
+#serviceDock{display:flex;gap:8px;bottom:calc(max(var(--pad),12px + env(safe-area-inset-bottom)) + 78px)}
+#serviceDock button{font-size:15px}
+#track{background:var(--ink);color:white}
+#track:hover{color:var(--ink)}
+#moreMenu,#allSales{color:var(--green);background:var(--wash);margin:4px 0 14px}
+#suite{width:min(865px,94vw);max-width:none;border-radius:24px;margin:auto;max-height:91dvh;padding:0;overflow:hidden}
+#suite[open]{display:flex;flex-direction:column}
+#suite::backdrop{background:#182b2b68}
+body:has(dialog[open]) :is(#serviceDock,#streetSwitch,.hint){visibility:hidden}
+.officeHead,#officeTabs,.strip,.receiptRow,.register,.controls,.checkout,.dish div,.scan{display:flex;align-items:center;gap:8px}
+.officeHead{padding:12px 22px 6px}
+#officeClose{padding:0}
+#network,.sub,.strip span,#guestNote{font-size:14px;line-height:1.45;color:#52665b}
+#network{margin-left:auto}
+#officeTabs{flex:none;padding:0 22px 10px;overflow-x:auto;border-bottom:1px solid var(--line);scrollbar-width:thin;gap:4px}
+#officeTabs button{flex:none;font-size:15px;padding:0 16px}
+#officeMain{padding:14px 24px 0;overflow:auto;min-height:310px;max-height:70dvh;overscroll-behavior:contain}
+#officeMain:after{content:'';display:block;height:12px}
+#notice:not(:empty){padding:12px 20px;background:#ffe0cf;color:#803020;font-weight:650}
+#officeMain .strip,.register{justify-content:space-between;flex-wrap:wrap;margin-bottom:10px}
+.strip>strong{font-size:20px;margin-right:auto}
+#officeMain button:not(.primary):not([data-plus]):not([data-minus]),.register select{background:var(--wash);border:none;color:var(--ink)}
+#officeMain button.toggle{background:#ffe0a2!important}
+.register{justify-content:flex-start;gap:20px}
+.register select{font:inherit;padding:10px 16px;border-radius:12px;min-height:48px}
+.receiptRow{justify-content:space-between;padding:14px 0;border-top:1px solid var(--line)}
+.receiptRow p{margin:4px 0;color:#52665b}
+.receiptRow aside{display:grid;text-align:right;gap:6px;flex:none}
+.receiptRow small{display:block}
+.controls{flex-wrap:wrap;justify-content:flex-end}
+.menuGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.dish{border-radius:16px;overflow:hidden;border:1px solid #dfd9ca;background:#fffcf5}
+.dish.chosen{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.dish>button{width:100%;padding:6px;flex-direction:column;gap:3px;border-radius:14px}
+.dish img{width:min(90%,128px);height:clamp(74px,11.5vh,118px);object-fit:contain}
+.dish span{font-weight:550;font-size:15px}
+.dish div{justify-content:center;gap:10px;font-size:16px}
+.dish div button{font-size:20px;padding:0}
+.dish b{min-width:22px;text-align:center}
+.checkout{position:sticky;bottom:0;background:var(--milk);padding:12px 0 max(10px,env(safe-area-inset-bottom));margin-top:5px}
+.checkout .primary{flex:1;min-height:54px}
+.scan{justify-content:center;gap:26px;padding:30px 0}
+.scan p{max-width:310px}
+/* 손님이 주문한 직후 매장으로 돌아갈지 QR을 계속 띄울지 직원이 선택한다. */
+.qrWatch{display:flex;align-items:center;gap:8px;min-height:48px;margin:8px 0;cursor:pointer;font-weight:650}
+.qrWatch input{width:21px;height:21px;accent-color:var(--green);margin:0}
+body[data-guest] .pickup p{margin:8px auto 24px;max-width:34ch;line-height:1.6}
+body[data-guest] .pickup strong{color:var(--green)}
+#matrix{width:min(260px,58vw);flex:none}
+#matrix svg{height:auto;width:100%;display:block;stroke:none;fill:#132b21}
+.scan a{display:flex;align-items:center;justify-content:center;min-height:48px;text-decoration:none;border-radius:30px}
+.did{background:#123832;border-radius:18px;padding:22px;color:#f8f1dc;margin-bottom:18px}
+.did>div{display:flex;align-items:center;gap:18px;padding:16px 0;border-bottom:1px solid #ffffff42}
+.did>div:last-child{border:none}
+.did h3{margin:0;flex:none;font-size:18px}
+.did strong{margin-left:auto;font-size:34px;text-align:right;font-variant-numeric:tabular-nums}
+.did>div:first-child strong{font-size:clamp(40px,7vw,72px);color:#ffdb86}
+.blank,.pickup{text-align:center;padding:38px 0;color:#476256}
+.pickup strong{font-size:34px}
+#officeMain h3{margin:12px 0 7px}
+body[data-guest],body[data-guest] main{width:auto;height:auto;position:static;overflow:visible;background:var(--milk)}
+body[data-guest]{max-width:740px;margin:auto;padding:20px 14px}
+html:has(body[data-guest]){background:var(--milk)}
+body[data-guest] h1{border-radius:0;box-shadow:none;background:none;font-size:24px}
+#guestNote{text-align:center}
+@media(max-width:1060px){
+ #streetSwitch{top:calc(max(var(--pad),env(safe-area-inset-top)) + 70px)}
+}
+@media(max-width:740px){
+ #streetSwitch{top:calc(max(14px,env(safe-area-inset-top)) + 59px);padding:3px}
+ #streetSwitch button,#serviceDock button{font-size:14px;padding:0 12px}
+ #serviceDock{bottom:max(88px,calc(88px + env(safe-area-inset-bottom)));gap:6px}
+ #dev{bottom:auto;top:calc(max(14px,env(safe-area-inset-top)) + 62px)}
+ #suite{border-radius:22px 22px 0 0;width:100%;margin:auto 0 0;max-height:94dvh}
+ .officeHead{padding:6px 12px 0 16px}
+ .officeHead h2{font-size:19px}
+ #officeTabs{padding:2px 10px 6px;gap:3px;flex-wrap:wrap}
+ #officeTabs button{padding:0 8px;font-size:14px;flex:1;white-space:nowrap}
+ #officeMain{padding:10px 13px 0;min-height:255px;max-height:72dvh}
+ .menuGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .dish>button{font-size:14px}
+ .dish img{height:70px}
+ .dish div{gap:4px}
+ .scan{flex-direction:column;gap:6px;padding:2px 0}
+ .scan h3{text-align:center}
+ .strip>strong{font-size:16px}
+ #officeMain .strip button,.receiptRow button{padding:0 10px;font-size:14px}
+ .receiptRow>div:first-child{min-width:92px}
+ .did{padding:14px}
+ .did h3{font-size:16px}
+ .did strong{font-size:25px}
+ .checkout .primary{padding:0 10px;font-size:15px}
+}
+@media(max-height:540px){
+ #streetSwitch{top:6px}
+ #serviceDock{bottom:92px}
+ #track{display:none}
+ #officeMain{min-height:0}
+}
+
+/* 가로로 짧은 화면에서는 매장 전환과 시간 버튼을 분리하고 창구와 수령대를 비운다. */
+@media(max-height:540px) and (orientation:landscape){
+ header{top:8px;left:10px;right:10px}
+ h1{font-size:16px;padding:9px 10px;gap:5px}
+ h1 svg{width:28px;height:28px}
+ .time span,.hint{display:none}
+ .time{padding:2px;gap:0}
+ .time button{padding:0}
+ .tools{gap:6px}
+ #motion{height:48px;width:48px}
+ #streetSwitch{left:44%;top:8px;padding:2px}
+ #streetSwitch button{padding:0 10px;font-size:14px}
+ #serviceDock{bottom:calc(50% - 41px);left:10px;right:10px;transform:none;justify-content:space-between;pointer-events:none}
+ #serviceDock button{pointer-events:auto;font-size:13px;padding:0 12px}
+ #dev{bottom:10px;right:10px;top:auto;margin:0}
+ nav{bottom:6px;padding:4px}
+ nav button{min-height:48px}
+}
+@media(max-height:540px) and (orientation:landscape) and (max-width:600px){
+ #streetSwitch{left:50%;top:63px}
+ #serviceDock{bottom:70px}
+ #dev{top:65px;bottom:auto}
+ h1{font-size:14px;padding:7px}
+ #visit svg{display:none}
+}
+/* Spring 연동 화면에서만 마감일과 금액을 기존 장부와 함께 보여 준다. */
+#statement{background:var(--wash);padding:12px 16px;border-radius:16px;margin-bottom:18px}
+#statement b{white-space:nowrap}
+html[data-spring] #officeTabs button{padding-inline:11px}
+@media(max-width:740px){
+ html[data-spring] #officeTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ html[data-spring] #officeTabs button{padding-inline:2px;font-size:clamp(12px,3.45vw,14px)}
+ #statement .receiptRow{align-items:start;flex-direction:column}
+}

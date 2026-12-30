@@ -1,0 +1,75 @@
+// GitHub Pages 또는 -Internet 실행본에만 포함한다. URL에는 직원 키가 들어가지 않는다.
+'use strict';
+window.StreetCloud=(()=>{
+  const endpoint='https://seaf4vsjb7.execute-api.ap-southeast-2.amazonaws.com/street/v1';
+  const relay=location.hostname==='127.0.0.1',guest=document.body.hasAttribute('data-guest');
+  const root=document.documentElement;
+  const api=body=>fetch(endpoint,{method:'POST',credentials:'omit',redirect:'error',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(8000)});
+  if(guest){
+    // QR의 조각 식별자는 GitHub의 정적 파일 요청이나 리퍼러에 포함되지 않는다.
+    const match=/^#([a-f0-9]{32})\.([01])\.([a-f0-9]{48})$/.exec(location.hash);
+    if(!match){
+      document.body.removeAttribute('data-guest');
+      document.querySelector('main').textContent='매장 화면에서 QR을 다시 찍어 주세요.';
+      return;
+    }
+    const [,room,shop,token]=match;
+    document.body.dataset.guest=shop;
+    root.dataset.spring='';
+    return {guest:data=>api({...data,room,shop:Number(shop),token,op:'guest'})};
+  }
+  const storage='street.room.v1';
+  function identity(){
+    let row;
+    try{row=JSON.parse(localStorage.getItem(storage))}catch{}
+    if(row?.until>Date.now()&&/^[a-f0-9]{64}$/.test(row.secret)&&/^[a-f0-9]{32}$/.test(row.room))return row;
+    row={room:Town.code(),secret:Town.code()+Town.code(),until:Date.now()+7195000};
+    try{localStorage.setItem(storage,JSON.stringify(row))}catch{}
+    return row;
+  }
+  const owner=identity();
+  let ready=false,expired=false;
+  const call=(op,extra={})=>api({op,room:owner.room,secret:owner.secret,relay,...extra});
+  async function read(data={}){
+    // 열어 둔 탭이 계속 방을 만들거나 기존 주문 초안이 새 장부로 넘어가지 않게 한다.
+    if(owner.until<=Date.now()||expired){expired=true;throw Error()}
+    const res=await call(!ready?'open':relay?'sync':'state',data);
+    if(res.status===410)expired=true;
+    if(!res.ok)throw Error();
+    const info=await res.json();
+    if(info.links.length!==2||!info.links.every(s=>/^https:\/\/ryucho7\.github\.io\/cafe-3d\/guest\.html#[a-f0-9]{32}\.[01]\.[a-f0-9]{48}$/.test(s)))throw Error();
+    ready=true;return info;
+  }
+  // Spring 연동에서는 외부에서 PC로 접속하지 않는다. 선택한 매장 메뉴의 판매 상태와 인터넷 주문 결과만 동기화한다.
+  let active=[],denied=new Set(),working=false;
+  const known=new Set();
+  async function bridge(db,notify){
+    if(working||document.hidden||!db.shops)return;
+    working=true;
+    try{
+      const flags=db.shops.map(s=>[s.accepting,...s.menu.map(m=>m.available)].map(Number).join('')).join('');
+      const replies=[];
+      for(const o of active){
+        const {shop,id}=o,found=db.orders.find(r=>r.shop===shop&&r.id===id&&r.channel==='qr');
+        if(found&&found.items.join()===o.items.join()){
+          const stage=Town.status(found,Date.now()+db.offset);
+          if(stage!==o.stage)replies.push({shop,id,stage,sum:found.sum,number:found.number});
+        }else if(denied.has(shop+id))replies.push({shop,id,denied:true});
+      }
+      const info=await read({flags,replies});
+      active=info.active;
+      notify(info.links);
+      for(const o of active){
+        if(o.number||known.has(o.shop+o.id))continue;
+        if(![0,1].includes(o.shop)||!/^[a-f0-9]{32}$/.test(o.id)||!Array.isArray(o.items))continue;
+        // 요청 키와 수량을 고정한다. 응답이 유실돼도 같은 화면에서는 재전송하지 않고 POS를 다시 조회한다.
+        known.add(o.shop+o.id);
+        const res=await fetch('/street/v1/event',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({type:'order',channel:'qr',id:o.id,shop:o.shop,items:o.items}),signal:AbortSignal.timeout(8000)});
+        if([400,409].includes(res.status))denied.add(o.shop+o.id);
+      }
+    }catch{notify(null)}finally{working=false}
+  }
+  return {relay,read,bridge,get expired(){return expired},event:event=>call('event',{event}),statement:()=>call('statement')};
+})();

@@ -1,0 +1,307 @@
+// 매장별 키오스크와 QR, POS, 웨이팅, 호출 전광판을 같은 체험 장부에 연결한다.
+'use strict';
+function mountStreet(cafe,view,getPeriod){
+  const $=id=>document.getElementById(id),suite=$('suite'),main=$('officeMain');
+  const cloud=window.StreetCloud,web=cloud&&!cloud.relay;
+  const server=web||document.documentElement.hasAttribute('data-server');
+  const spring=web||document.documentElement.hasAttribute('data-spring');
+  let internetLinks=[],bridgeDown=false;
+  const {won}=MenuView,{stores,menus,seated,channels,stages}=Town;
+  const sections={kiosk:'키오스크',qr:'QR 주문',pos:'POS',wait:'웨이팅',table:'테이블오더',did:'DID',sales:'마감'};
+  if(spring)sections.manage='매장 관리';
+  let shop=0,tab='kiosk',db=Town.fresh(),links=[],offset=0,mode='',seat=0,busy=false,connected=!server,stamp='';
+  let people=2,waitKey='',clockVersion=0,watchScene=true;
+  const now=()=>Date.now()+offset;
+  const step=o=>Town.status(o,now());
+  const records=()=>db.orders.filter(o=>o.shop===shop);
+  const queue=()=>db.queue.filter(w=>w.shop===shop&&!['취소','퇴장'].includes(w.status));
+  const lines=o=>o.items.map((n,i)=>n?menus[o.shop][i][0]+' × '+n:'').filter(Boolean).join(', ');
+  const channel=o=>channels[o.channel]+(o.seat?' · '+o.seat+'번 테이블':'');
+  const button=(txt,act,key='',css='')=>'<button class="'+css+'" data-act="'+act+'" data-key="'+key+'">'+txt+'</button>';
+  const note=msg=>{$('notice').textContent=msg};
+  const blank=message=>'<p class="blank">'+message+'</p>';
+  const active=()=>records().filter(o=>step(o)<3);
+  const showCode=o=>'<b>'+o.number+'번</b> '+channel(o);
+  function setDb(payload,rev){
+    if(rev<clockVersion||payload.db.revision<db.revision)return;
+    if(spring)payload.db.shops.forEach((s,i)=>MenuView.verify(i,s));
+    const changed=!!spring&&db.shops?.[shop]?.revision!==payload.db.shops[shop].revision;
+    // 첫 조회와 재시작은 기존 장부를 복원한다. 손님이 방금 접수한 QR 주문만 3D에서 따라간다.
+    const incoming=spring&&db.shops&&payload.db.orders.find(o=>o.shop===shop&&o.channel==='qr'&&o.number>db.serial[shop]);
+    if(links[shop]!==payload.links[shop])stamp='';
+    db=payload.db;links=payload.links;offset=payload.now-Date.now();clockVersion=rev;connected=true;
+    if(incoming&&!busy&&!document.hidden&&watchScene&&step(incoming)<3){
+      if(suite.open&&tab==='qr'&&!mode)suite.close();
+      if(!document.querySelector('dialog[open]')&&incoming.auto&&incoming.at<=now())cafe?.follow();
+    }
+    refresh();
+    if(changed&&suite.open&&!busy&&(mode==='cart'||tab==='kiosk'))renderCart();
+  }
+  let revision=0,reading=false;
+  async function poll(){
+    if(!server||busy||document.hidden||web&&reading)return;
+    reading=true;
+    const rev=++revision;
+    try{
+      if(web)return setDb(await cloud.read(),rev);
+      const res=await fetch('/street/v1/state',{cache:'no-store',signal:AbortSignal.timeout(5000)});
+      if(!res.ok)throw Error();
+      setDb(await res.json(),rev);
+    }catch{if(rev>=clockVersion){connected=false;refresh()}}
+    finally{reading=false}
+  }
+  // 결과가 불명확할 때는 전송하지 않고 조회한다. 손님이 직접 재시도해도 초안의 번호와 수량을 유지한다.
+  async function dispatch(cmd){
+    const c={shop,id:Town.code(),...cmd};
+    if(!server){const result=Town.apply(db,c);refresh();return result}
+    const rev=++revision;
+    let res;
+    try{
+      res=web?await cloud.event(c):await fetch('/street/v1/event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(c),signal:AbortSignal.timeout(8000)});
+      const data=await res.json();
+      if(!res.ok)throw Object.assign(Error(data.error||'요청을 확인해 주세요.'),{known:true,status:res.status,rejected:spring&&[400,409].includes(res.status)});
+      setDb(data,rev);return data.result;
+    }catch(e){
+      if(e.known)throw e;
+      throw Error('결과를 확인하지 못했어요. 같은 번호로 확인해 주세요.');
+    }
+  }
+  function refresh(){
+    const rows=records();
+    const sig=[db.revision,shop,connected,...rows.map(o=>step(o)),...rows.map(o=>o.at<=now())].join('/');
+    if(stamp===sig)return;
+    stamp=sig;cafe?.events(rows,now(),db.queue.filter(w=>w.shop===1&&w.status==="이용 중").map(w=>w.seat));
+    const current=rows.find(o=>step(o)<3)||rows.findLast(o=>now()-o.at<15000);
+    $('track').hidden=!current&&connected;
+    $('track').textContent=!connected?'연결 확인 중':current?current.number+'번 · '+stages[step(current)]:'';
+    $('network').textContent=cloud?.expired?'체험 종료 · 새로고침해 주세요':!server?'오프라인 체험':connected?(web?'온라인 체험':spring?'Spring Boot 연결':'로컬 서버 연결'):'연결 끊김 · 마지막 조회';
+    if(suite.open&&!busy&&!mode&&tab!=='kiosk')render();
+  }
+  function pick(index){
+    if(busy)return;
+    shop=index;seat=0;waitKey='';people=2;
+    $('cafeStore').setAttribute('aria-pressed',!index);
+    $('bistroStore').setAttribute('aria-pressed',!!index);
+    $('visitLabel').textContent=index?'웨이팅':'키오스크';
+    $('orderName').textContent=index?'메뉴 주문':$('orderName').dataset.cafe||'주문하기';
+    document.body.dataset.shop=index;
+    view(false);cafe?.store(index);cafe?.time(getPeriod());stamp='';refresh();
+  }
+  $('cafeStore').onclick=()=>pick(0);$('bistroStore').onclick=()=>pick(1);
+  function open(name,sub=''){
+    if(busy)return;
+    mode=sub;tab=name;note('');
+    if(!suite.open)suite.showModal();
+    render();main.scrollTop=0;
+    const link=$('officeTabs').querySelector('[aria-pressed="true"]');
+    if(link)link.scrollIntoView({block:'nearest',inline:'nearest'});
+  }
+  $('visit').onclick=()=>open(shop?'wait':'kiosk');
+  $('manager').onclick=()=>open('pos');
+  $('track').onclick=()=>open('did');
+  $('officeClose').onclick=()=>suite.close();
+  suite.oncancel=e=>{if(busy)e.preventDefault()};
+  $('world').addEventListener('pos',()=>open('pos'));
+  for(const name of ['wait','kiosk','did','table'])$('world').addEventListener(name,()=>open(name));
+  function render(){
+    $('shopTitle').textContent=stores[shop];
+    $('officeTabs').innerHTML=Object.entries(sections).map(([key,txt])=>
+      '<button data-tab="'+key+'" aria-pressed="'+(key===tab)+'">'+txt+'</button>').join('');
+    suite.dataset.tab=tab;
+    if(mode==='cart'||tab==='kiosk')return renderCart();
+    if(tab==='qr')return renderQR();
+    if(tab==='pos')return renderPos();
+    if(tab==='wait')return renderWait();
+    if(tab==='table')return renderTable();
+    if(tab==='did')return renderBoard();
+    if(tab==='sales')return renderSales();
+    if(tab==='manage')return renderShop();
+  }
+  $('officeTabs').onclick=e=>{if(e.target.dataset.tab)open(e.target.dataset.tab)};
+  const drafts=new Map();
+  function renderCart(){
+    const guest=tab==='table'?seated(db,shop,seat):null;
+    if(tab==='table'&&!guest){mode='';return renderTable()}
+    const key=[shop,tab,guest?.id].join('/');
+    if(!drafts.has(key))drafts.set(key,{id:Town.code(),items:menus[shop].map(()=>0),locked:false});
+    const d=drafts.get(key);
+    if(spring&&!db.shops)return void(main.innerHTML=blank('매장 설정을 확인하고 있어요.'));
+    main.innerHTML='<div class="strip"><strong>'+(guest?seat+'번 테이블':tab==='qr'?'휴대폰 주문':tab==='pos'?'직원 주문':'메뉴 선택')+
+      '</strong><span>최대 10개 · 실제 결제 없음</span>'+(tab==='kiosk'?'':button('돌아가기','back'))+'</div>'+
+      MenuView.menu(shop,d.items);
+    MenuView.bind(main,shop,d.items,async()=>{
+      if(busy)throw Error();
+      lock(true);
+      try{
+        await dispatch({type:'order',id:d.id,channel:tab,items:d.items.slice(),seat:guest?.seat||0,visit:guest?.id||''});
+        drafts.delete(key);
+        suite.close();view(false);
+        const ordered=records().find(o=>o.id===d.id);
+        if(ordered?.auto&&ordered.at<=now())cafe?.follow();
+        stamp='';refresh();
+      }catch(e){
+        note(e.message);
+        d.locked=d.locked||!e.rejected;throw e;
+      }finally{lock(false)}
+    },d.locked,db.shops?.[shop]);
+  }
+  function renderQR(){
+    if(cloud?.expired){main.innerHTML=blank('체험 시간이 끝났어요. 새로고침하면 새 QR을 받을 수 있어요.');return}
+    const address=cloud?.relay?internetLinks[shop]:links[shop],remote=address&&!address.startsWith('http://127.');
+    const internet=address?.startsWith('https://');
+    main.innerHTML='<div class="scan"><div id="matrix"></div><div><h3>휴대폰에서 주문하기</h3><p>'+
+      (bridgeDown?'인터넷 주문 연결을 다시 확인하고 있어요.':internet?'LTE·5G나 다른 Wi-Fi에서도 주문할 수 있어요. 휴대폰 카메라로 QR을 찍어 주세요.'+(cloud?.relay?' 이 창을 열어 두세요.':''):remote?'PC와 같은 공유기의 Wi-Fi에 연결한 뒤 휴대폰 카메라로 QR을 찍어 주세요.':address?'현재 이 PC에서만 연결돼요. 새 창에서 손님 화면을 열고 이 창의 POS와 비교해 보세요.':spring?'매장의 QR 주소를 확인하고 있어요.':'파일 체험에서는 이 화면에서 QR 주문을 연습할 수 있어요. 실제 코드는 로컬 서버에서 발급해요.')+
+      '</p>'+(remote&&spring?'<label class="qrWatch"><input id="watchScene" type="checkbox" '+(watchScene?'checked':'')+'>주문이 들어오면 3D 매장 보기</label>':'')+
+      (address?'<a class="wide primary" target="_blank" rel="noopener" href="'+address+'">손님 화면 새 창으로 열기</a>':'')+
+      button('이 화면에서 주문','cart','','wide')+'</div></div>';
+    if($('watchScene'))$('watchScene').onchange=e=>{watchScene=e.target.checked};
+    if(address){
+      const qr=qrcode(0,'M');qr.addData(address);qr.make();
+      $('matrix').innerHTML=qr.createSvgTag({cellSize:5,margin:20,scalable:true});
+    }else $('matrix').remove();
+  }
+  function renderPos(){
+    const rows=records().slice().reverse(),auto=db.auto[shop];
+    const entry=o=>'<div class="receiptRow"><div>'+showCode(o)+'<p>'+lines(o)+'</p><b>'+won(o.sum)+'</b></div><aside><strong>'+stages[step(o)]+'</strong>'+
+      (!o.auto&&o.step<3?button(['제조 시작','호출하기','전달 완료'][o.step],'advance',o.id,'primary'):o.auto&&step(o)<3?'<small>자동 진행</small>':'')+'</aside></div>';
+    main.innerHTML='<div class="strip"><strong>진행 중 '+active().length+'건</strong>'+button(auto?'자동 진행 켜짐':'직접 처리 중','mode',auto?'0':'1','toggle')+
+      button('직원 주문','cart','','primary')+'</div><p class="sub">진행 방식은 다음 주문부터 적용돼요. 주문 번호는 DID와 같아요.</p>'+
+      (rows.length?rows.filter(o=>step(o)<3).reverse().map(entry).join('')+rows.filter(o=>step(o)===3).slice(0,15).map(entry).join(''):blank('주문을 기다리고 있어요. 키오스크나 직원 주문으로 시작하세요.'));
+  }
+  function renderWait(){
+    const q=queue(),free=[1,2,3].filter(n=>!seated(db,shop,n));
+    const next=q.find(w=>w.status==='대기');
+    main.innerHTML='<div class="strip"><strong>대기 '+q.filter(w=>w.status==='대기').length+'팀</strong><span>빈 테이블 '+free.length+'개</span>'+button('테이블 보기','tables')+'</div>'+
+      '<div class="register"><label>인원 <select id="people">'+[1,2,3,4].map(n=>'<option '+(n===people?'selected':'')+' value="'+n+'">'+n+'명</option>').join('')+'</select></label>'+
+      button('대기 등록','wait','','primary')+'</div>'+
+      (q.length?q.map(w=>'<div class="receiptRow"><div><b>대기 '+w.number+'번 · '+w.people+'명</b><p>'+w.status+(w.seat?' · '+w.seat+'번 테이블':'')+'</p></div><div class="controls">'+
+        (w===next?button('호출','call',w.id,'primary'):'')+
+        (w.status==='호출'?free.map(n=>button(n+'번 착석','seat',w.id+':'+n,'primary')).join(''):'')+
+        (w.seat?button('메뉴 주문','table',w.seat):button('취소','cancel',w.id))+'</div></div>').join(''):blank('인원을 선택하고 대기 등록을 눌러 주세요.'));
+    $('people').onchange=e=>{people=+e.target.value};
+  }
+  function renderTable(){
+    main.innerHTML='<div class="strip"><strong>테이블오더</strong>'+button('대기 등록 · 착석','waiting')+'</div>'+
+      [1,2,3].map(n=>{
+        const w=seated(db,shop,n);
+        const orders=w?records().filter(o=>o.visit===w.id):[];
+        return '<div class="receiptRow"><div><strong>'+n+'번 테이블</strong><p>'+
+          (w?w.people+'명 · '+orders.length+'건 · '+won(orders.reduce((s,o)=>s+o.sum,0)):'빈자리')+'</p>'+
+          orders.map(o=>'<small>'+o.number+'번 · '+lines(o)+' · '+stages[step(o)]+'</small>').join('')+'</div>'+
+          (w?'<div class="controls">'+button('메뉴 주문','table',n,'primary')+button('퇴장','leave',w.id)+'</div>':'')+'</div>';
+      }).join('');
+  }
+  function renderBoard(){
+    const rows=active();
+    const column=(title,codes)=>'<div><h3>'+title+'</h3><strong>'+ (codes.join('　')||'—')+'</strong></div>';
+    main.innerHTML='<div class="did">'+column('준비 완료',rows.filter(o=>step(o)===2).map(o=>o.number))+
+      column('준비 중',rows.filter(o=>step(o)<2).map(o=>o.number))+column('입장할 대기 번호',queue().filter(w=>w.status==='호출').map(w=>w.number))+'</div>'+
+      '<div class="strip"><span>호출된 번호만 준비 완료에 표시해요.</span>'+button('POS 보기','pos')+'</div>';
+  }
+  // 매장 설정을 바꿔도 이미 접수한 주문은 그대로 처리한다.
+  function renderShop(){
+    const s=db.shops?.[shop];
+    if(!s){main.innerHTML=blank('매장 정보를 확인하고 있어요.');return}
+    main.innerHTML='<div class="strip"><strong>'+(s.accepting?'신규 주문 접수 중':'신규 주문 중지')+'</strong>'+
+      button(s.accepting?'접수 중지':'접수 재개','accepting',s.accepting?'0':'1','primary')+'</div>'+
+      '<p class="sub">기존 주문과 다른 가게에는 영향을 주지 않아요.</p>'+
+      s.menu.map((m,i)=>'<div class="receiptRow"><div><b>'+menus[shop][i][0]+'</b><p>'+won(m.price)+' · '+(m.available?'판매 중':'품절')+'</p></div>'+
+        button(m.available?'품절 설정':'판매 재개','available',i+':'+(m.available?'0':'1'))+'</div>').join('');
+  }
+  async function statement(el){
+    try{
+      const res=web?await cloud.statement():await fetch('/street/v1/statement',{cache:'no-store',signal:AbortSignal.timeout(6500)});
+      if(!res.ok)throw Error();
+      const lines=await res.json();
+      if(!el.isConnected)return;
+      el.innerHTML='<h3>정산 예정액</h3><p class="sub">'+(web?'온라인 체험':'SettlementFlow')+' · 한국시간 전달일 기준 · 모의 수수료 3%</p>';
+      if(!lines.length)el.append('아직 전달 완료된 주문이 없어요.');
+      for(const r of lines){
+        const row=document.createElement('div');row.className='receiptRow';
+        const label=document.createElement('span'),amount=document.createElement('b');
+        label.textContent=r.day+' · '+stores[r.shop]+' '+r.count+'건 · 수수료 '+won(r.fee);
+        amount.textContent=won(r.net);
+        row.append(label,amount);el.append(row);
+      }
+    }catch{
+      if(el.isConnected)el.innerHTML='정산 금액을 확인하지 못했어요. '+button('다시 조회','reload');
+    }
+  }
+  function renderSales(){
+    main.innerHTML=(spring?'<section id="statement" aria-live="polite">정산 내역 조회 중…</section>':'')+'<div class="strip"><strong>두 매장 주문 장부</strong><span>이번 장부 누적 · 모의 금액</span></div>'+
+      stores.map((s,i)=>{
+        const rows=db.orders.filter(o=>o.shop===i);
+        const sum=items=>won(items.reduce((a,o)=>a+o.sum,0));
+        return '<h3>'+s+'</h3><div class="line"><strong>접수 '+rows.length+'건</strong><b>'+sum(rows)+'</b></div>'+
+          Object.entries(channels).map(([key,title])=>{
+            const found=rows.filter(o=>o.channel===key);
+            return '<div class="line"><span>'+title+' '+found.length+'건</span><span>'+sum(found)+'</span></div>';
+          }).join('')+'<div class="line"><strong>전달 완료</strong><b>'+sum(rows.filter(o=>step(o)===3))+'</b></div>';
+      }).join('')+'<p class="sub">기존 공개 API의 주문과 정산 연습 예시는 합산하지 않아요.</p>';
+    if(spring)statement($('statement'));
+  }
+  function lock(value){
+    busy=value;$('officeClose').disabled=value;$('officeTabs').inert=value;
+    main.inert=value;
+  }
+  main.addEventListener('click',async e=>{
+    const a=e.target.closest('[data-act]');if(busy||!a)return;
+    const {act,key}=a.dataset;
+    if(act==='reload')return renderSales();
+    if(act==='cart')return open(tab,'cart');
+    if(act==='back')return open(tab);
+    if(act==='tables')return open('table');
+    if(act==='waiting')return open('wait');
+    if(act==='pos')return open('pos');
+    if(act==='table'){seat=+key;return open('table','cart')}
+    lock(true);note('');
+    try{
+      const [id,n]=key.split(':');
+      if(act==='accepting')await dispatch({type:act,enabled:key==='1'});
+      else if(act==='available')await dispatch({type:act,slot:+id,enabled:n==='1'});
+      else if(act==='mode')await dispatch({type:'mode',auto:key==='1'});
+      else if(act==='wait'){
+        waitKey||=Town.code();await dispatch({type:'wait',people,id:waitKey});waitKey='';
+      }else if(act==='advance'){
+        const row=records().find(o=>o.id===key);await dispatch({type:act,id,step:row.step});
+      }else await dispatch({type:act,id,seat:+n});
+      if(act==='seat'){seat=+n;tab='table'}
+    }catch(err){note(err.message)}
+    finally{lock(false);render()}
+  });
+  // 이 체험의 카운터 주문도 로컬 매장 POS에 한 건만 반영한다.
+  async function counter(id,cups){
+    const result=await dispatch({type:'order',shop:0,id,items:[cups,0,0,0,0,0],channel:'counter'});
+    return result.created;
+  }
+  // PC 바로가기에는 매장과 화면만 넣고 손님용 키는 실행 중인 서버에서 읽는다.
+  if(spring){
+    const query=new URLSearchParams(location.search);
+    const page=query.has('qr')?'qr':'pos',store=query.get(page);
+    if(store==='cafe'||store==='bistro'){
+      if(store==='bistro')pick(1);
+      open(page);
+    }
+  }
+  refresh();poll();setInterval(refresh,300);
+  if(server){
+    // 알림에는 주문 정보가 없다. 끊김·복귀와 커밋 후 응답 유실도 주기적 원장 조회로 보완한다.
+    let live=false,last=0;
+    if(cloud?.relay){
+      setInterval(()=>cloud.bridge({...db,offset},urls=>{
+        if(bridgeDown===!urls&&internetLinks[0]===urls?.[0])return;
+        bridgeDown=!urls;internetLinks=urls||[];
+        if(suite.open&&tab==='qr'&&!mode)renderQR();
+      }),1100);
+    }
+    if(web)document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+    if(spring&&!web&&window.EventSource){
+      const events=new EventSource('/street/v1/updates');
+      events.onmessage=()=>{live=true;last=Date.now();poll()};
+      events.onerror=()=>{live=false};
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+    }
+    setInterval(()=>{if(!live||Date.now()-last>=4000){last=Date.now();poll()}},1100);
+  }
+  return {open,counter,shop:()=>shop};
+}

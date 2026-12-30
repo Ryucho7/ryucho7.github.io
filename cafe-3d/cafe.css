@@ -1,0 +1,115 @@
+/* 카페 화면만 채우는 조작부. 모달 바깥으로 실제 주문이나 마감 버튼이 밀려나지 않게 한다. */
+@font-face{font-family:Pretendard;src:url('../PretendardVariable.woff2') format('woff2');font-weight:100 900;font-display:swap}
+:root{--ink:#183e35;--green:#08614e;--milk:#fffaf0;--paper:#fffaf0f7;--wash:#e7eee2;--line:#d7dccf;--shadow:0 3px 4px #4727171a,0 8px 27px #3f271f29;--pad:clamp(16px,2.3vw,34px);font:16px/1.48 Pretendard,system-ui,sans-serif;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+*{box-sizing:border-box}
+body,h1,h2,h3,p{margin:0}
+[hidden]{display:none!important}
+body,main,#world{width:100%;height:100%;position:fixed;inset:0;overflow:hidden}
+body{background:linear-gradient(#79cbea,#f7efcc 47%,#e9bb91)}
+body[data-time="1"]{background:linear-gradient(#ec927e,#ffdb8d 50%,#b78188)}
+body[data-time="2"]{background:linear-gradient(#18224b,#85679a 50%,#453457)}
+main{background:inherit}
+#world{cursor:grab;touch-action:none}
+#world:active{cursor:grabbing}
+#fallback{position:absolute;top:40%;padding:20px;background:var(--milk);left:50%;transform:translateX(-50%);border-radius:20px;width:min(360px,88vw)}
+svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+button,a,input{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button,.pill,h1,.hint,.step,.tools,.actions{display:flex;align-items:center;justify-content:center;gap:8px}
+button{line-height:1.2;font-weight:700;letter-spacing:-.02em;padding:0 16px;min-width:48px;min-height:48px;background:transparent;border:0;border-radius:32px;transition:background .16s,transform .16s}
+button:disabled{opacity:.52;cursor:default}
+button:active:enabled{transform:scale(.965)}
+:focus-visible{outline:3px solid #1466df;outline-offset:2px}
+canvas:focus-visible{outline-offset:-4px}
+header{position:absolute;top:max(var(--pad),env(safe-area-inset-top));left:var(--pad);right:var(--pad);display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+.tools,.pill,h1{pointer-events:auto}
+.pill,h1,.hint{border-radius:40px;background:var(--paper);box-shadow:var(--shadow)}
+h1{font-size:22px;letter-spacing:-.055em;font-weight:850;gap:10px;padding:10px 22px 10px 15px}
+h1 svg{width:36px;height:36px;stroke-width:2.4}
+.time,nav{padding:6px;gap:4px}
+.time button{font-size:15px;padding:0 14px;gap:7px}
+.time svg{width:20px;height:20px}
+.time [aria-pressed=true]{background:#ffe5ac;color:#753d14}
+body[data-time="1"] .time [aria-pressed=true]{background:#ffcfad;color:#763318}
+body[data-time="2"] .time [aria-pressed=true]{background:#353756;color:white}
+#motion{width:56px;height:56px}
+nav,.hint,#dev{position:absolute;bottom:max(var(--pad),calc(12px + env(safe-area-inset-bottom)))}
+nav{left:50%;transform:translateX(-50%);padding:8px;white-space:nowrap}
+nav button{min-height:52px;padding:0 19px}
+nav [aria-pressed=true]{background:#dceade}
+#sales span{margin-left:-4px}
+.primary{background:var(--green);color:white;font-weight:750;padding:0 24px}
+#dev{right:var(--pad);font-size:15px;height:52px;margin-bottom:8px}
+.hint{left:var(--pad);font-size:14px;font-weight:650;padding:0 16px;height:46px;margin-bottom:11px;pointer-events:none;transition:opacity .35s}
+@media(hover:hover){
+ button:enabled:hover:not([aria-pressed=true]){background:#e6eddf}
+ button.primary:enabled:hover{background:#094839}
+}
+dialog{color:var(--ink);border:0;border-radius:28px;background:var(--milk);box-shadow:var(--shadow);margin:auto var(--pad) auto auto;padding:0 24px 24px;width:min(385px,calc(100% - 32px));max-height:calc(100dvh - 36px);overscroll-behavior:contain}
+dialog::backdrop{background:linear-gradient(90deg,transparent 35%,#151e1929)}
+body:has(dialog[open]) header,body:has(dialog[open]) nav,body:has(dialog[open]) #dev{visibility:hidden}
+.head,.line{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.head{padding:14px 0 10px;position:sticky;top:0;background:var(--milk);z-index:1}
+h2{font-size:23px;letter-spacing:-.05em}
+#close{padding:0;margin-right:-9px}
+.line{margin:8px 0}
+.line b{font-variant-numeric:tabular-nums}
+.count{color:#54685f;font-size:15px}
+.step{border:1px solid var(--line);border-radius:32px;color:var(--ink)}
+.step b{min-width:32px;text-align:center}
+.step button{font-size:23px;padding:0}
+label{display:flex;align-items:center;font-size:15px;gap:8px;min-height:48px;cursor:pointer;font-weight:650}
+input{accent-color:var(--green);width:20px;height:20px;margin:0}
+.slip{background:var(--wash);padding:18px;border-radius:17px;margin:8px 0 16px}
+.slip p,p,ol{margin:8px 0 14px;font-size:15px;line-height:1.53}
+.slip .line{border-top:1px dashed #b4c3b5;padding-top:12px;margin:12px 0 0;font-size:15px}
+.wide{width:100%;min-height:54px}
+#next{margin-top:6px}
+.muted{font-size:13px;color:#56665d;margin:12px 0 0}
+h3{font-size:19px;margin:20px 0 6px}
+.actions{margin-top:18px}
+.actions button{background:var(--wash);flex:1;padding:0 6px;font-size:15px}
+#answer:not(:empty){color:var(--green);font-weight:650}
+a{font-size:15px;text-underline-offset:4px;font-weight:650;display:inline-block;padding:13px 0}
+ol{background:var(--wash);padding:16px 16px 16px 36px;border-radius:16px}
+ol li+li{margin-top:7px}
+/* 좁은 화면은 고양이 얼굴과 앞발 아래에 영수증을 붙인다. */
+@media(max-width:970px){
+ .hint,#dev span{display:none}
+ #dev{width:52px}
+}
+@media(max-width:740px){
+ :root{--pad:12px}
+ header{top:max(14px,env(safe-area-inset-top))}
+ h1{font-size:18px;padding:10px 10px;gap:6px}
+ h1 svg{width:30px;height:30px}
+ .time{padding:2px;gap:0}
+ .tools{gap:6px}
+ .time span{display:none}
+ #motion,#dev{height:48px;width:48px;padding:0}
+ nav{width:calc(100% - 24px);max-width:436px;padding:6px;gap:2px;border-radius:29px}
+ nav button{padding:0;flex:1;flex-direction:column;gap:4px;font-size:13px;min-height:54px}
+ #order{flex:1.6;padding:0 8px;flex-direction:row;gap:5px;font-size:15px}
+ #sales span{display:none}
+ #dev{bottom:max(82px,calc(82px + env(safe-area-inset-bottom)));margin:0}
+ dialog{max-height:65dvh;padding:0 20px max(20px,env(safe-area-inset-bottom));margin:auto auto 0;width:100%;max-width:100%;border-radius:24px 24px 0 0}
+ dialog::backdrop{background:linear-gradient(transparent 30%,#151e1921)}
+ .head{padding:6px 0 2px}
+ .slip{padding:13px 15px;margin:4px 0 12px}
+ .line{margin:4px 0}
+ .slip p{margin:4px 0 8px}
+ .slip .line{padding-top:8px;margin-top:8px}
+ body:has(dialog[open]) header{display:none}
+}
+@media(max-width:380px){
+ h1{font-size:15px;padding:10px 5px;gap:4px}
+ h1 svg{width:24px}
+ #order{font-size:14px}
+ #order svg{display:none}
+ .tools{gap:2px}
+ :root{--pad:6px}
+}
+@media(max-height:510px){
+ dialog{max-height:96dvh}
+ header{top:8px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
