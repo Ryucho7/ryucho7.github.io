@@ -104,3 +104,11 @@ details p{color:var(--sub);font-size:18px;margin:14px 0}
  header.bar nav{width:100%;justify-content:space-between;gap:6px}
  header.bar a{white-space:nowrap}
 }
+
+/* 세 체험을 기존 카페의 그림과 색으로 소개한다. */
+.more{padding-top:84px;scroll-margin-top:14px}.more>p{margin:16px 0 32px;color:var(--sub);font-size:19px}
+.labs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+.labs article{display:flex;flex-direction:column;align-items:flex-start}.labs svg{width:100%;fill:none;stroke:var(--ink);stroke-linecap:round;stroke-linejoin:round;stroke-width:3}.labs svg>rect:first-child{stroke:none}
+.labs h3{font-size:clamp(22px,2vw,27px);margin:22px 0 12px}.labs p{font-size:17px;color:var(--sub);padding-bottom:12px}.labs .link{margin-top:auto}
+.more .lab-note{font-size:15px;margin-bottom:0}.more+section{margin-top:20px}
+@media(max-width:780px){.labs{grid-template-columns:1fr;gap:36px}.labs svg{max-height:224px}.more{padding-top:36px}.more>p{font-size:17px}header.bar{flex-wrap:wrap;justify-content:center;gap:0}header.bar nav{width:100%;justify-content:space-between;gap:4px}header.bar nav a{font-size:clamp(12px,3.65vw,16px)}}

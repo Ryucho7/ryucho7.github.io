@@ -6,10 +6,10 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2236%22%20height%3D%2236%22%20viewBox%3D%220%200%2040%2040%22%20aria-hidden%3D%22true%22%3E%3Cpath%20fill%3D%22%23f7ac50%22%20stroke%3D%22%23193c36%22%20stroke-width%3D%222.6%22%20stroke-linejoin%3D%22round%22%20d%3D%22M3%2018%204%204l10%206q6-2%2012%200L36%204l1%2014q4%2018-17%2018T3%2018Z%22%2F%3E%3Cpath%20d%3D%22M12%2020v2m16-2v2m-12%205q3%202%204-1%201%203%204%201%22%20fill%3D%22none%22%20stroke%3D%22%23193c36%22%20stroke-linecap%3D%22round%22%20stroke-width%3D%222.6%22%2F%3E%3C%2Fsvg%3E">
 <link rel="stylesheet" href="font.css"><link rel="stylesheet" href="style.css">
 <title>Ryucho7 · 카페의 하루</title>
-<meta name="description" content="주문 한 건이 매장에 도착하고 하루 매출로 정리되기까지. 백엔드 개발자 Ryucho7의 두 가지 카페 체험입니다.">
+<meta name="description" content="주문 한 건이 매장에 도착하고 하루 매출로 정리되기까지. 백엔드 개발자 Ryucho7의 주문·정산·예매·고객 상담·배달·지갑 실습을 체험하세요.">
 <script src="app.js" defer></script></head>
 <body id="top">
-<header class="wrap bar"><a class="brand" href="#top"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path fill="#f7ac50" stroke="#193c36" stroke-width="2.6" stroke-linejoin="round" d="M3 18 4 4l10 6q6-2 12 0L36 4l1 14q4 18-17 18T3 18Z"/><path d="M12 20v2m16-2v2m-12 5q3 2 4-1 1 3 4 1" fill="none" stroke="#193c36" stroke-linecap="round" stroke-width="2.6"/></svg>Ryucho7</a><nav aria-label="홈페이지"><a href="#stories">체험하기</a><a href="#ticketflow">공연 예매</a><a href="#build">개발 이야기</a><a href="#me">소개</a></nav></header>
+<header class="wrap bar"><a class="brand" href="#top"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path fill="#f7ac50" stroke="#193c36" stroke-width="2.6" stroke-linejoin="round" d="M3 18 4 4l10 6q6-2 12 0L36 4l1 14q4 18-17 18T3 18Z"/><path d="M12 20v2m16-2v2m-12 5q3 2 4-1 1 3 4 1" fill="none" stroke="#193c36" stroke-linecap="round" stroke-width="2.6"/></svg>Ryucho7</a><nav aria-label="홈페이지"><a href="#stories">체험하기</a><a href="#ticketflow">공연 예매</a><a href="#more">새 체험</a><a href="#build">개발 이야기</a><a href="#me">소개</a></nav></header>
 <main>
 <!-- 간판과 안내 문구, 이동할 체험 주소를 한 쌍으로 바꾼다. -->
 <section class="cover wrap">
@@ -105,10 +105,41 @@
 <text x="32" y="103" font-size="38">새벽의 정원</text><text x="32" y="146" font-size="17">재즈 공연　·　입장권</text>
 <text x="294" y="101" font-size="41">B3</text><text x="304" y="134" font-size="15">좌석</text></g></g></svg>
 </section>
+<!-- 기존 주문과 예매 API에 접근하지 않는 세 가지 독립 실습이다. -->
+<section class="wrap more" id="more">
+<h2>커피 한 잔을 따라가 볼까요?</h2>
+<p>가게에서 생긴 문제를 풀고, 배달을 지켜보고, 포인트가 어디로 갔는지 확인해 보세요.</p>
+<div class="labs">
+<article><svg viewBox="0 0 320 184" aria-hidden="true"><rect width="320" height="184" rx="22" fill="#dfecfa"/>
+<g transform="rotate(-9 155 92)"><rect x="69" y="26" width="140" height="137" rx="12" fill="#5786b2"/><rect x="82" y="19" width="140" height="136" rx="12" fill="#fffdf0"/>
+<path d="M105 46h83M105 66h59M105 86h43M105 106h53" stroke="#5584aa" stroke-width="7"/></g>
+<path d="M236 119l30 30" stroke-width="15"/><circle cx="208" cy="95" r="41" fill="#f8bc58"/><path d="M196 81q1-11 14-11 14 2 13 13-1 7-10 11-6 3-6 10M207 116v1" stroke-width="6"/></svg>
+<h3>영수증이 안 나와요</h3><p>가상 매뉴얼에 질문하세요. 답과 함께 어떤 문서에서 찾았는지 보여드려요.</p>
+<a class="link" href="https://ryucho7.github.io/supportflow/">가게 도우미에게 묻기</a></article>
+<article><svg viewBox="0 0 320 184" aria-hidden="true"><rect width="320" height="184" rx="22" fill="#dbedd4"/>
+<path d="M0 43h320M0 143h320M61 0v184M254 0v184" stroke="white" stroke-width="22"/>
+<path d="M61 43v100h193V43" stroke="#25775c" stroke-width="6" stroke-dasharray="10 10"/>
+<circle cx="61" cy="43" r="12" fill="#ffb94b"/><path d="M254 66q-44-52 0-53 44 1 0 53Z" fill="#e97854"/><circle cx="254" cy="33" r="7" fill="white"/>
+<g transform="translate(160 90)"><circle cx="-36" cy="39" r="18" fill="#fffdf0"/><circle cx="44" cy="39" r="18" fill="#fffdf0"/><path d="M-55 27q6-19 34-16l12 16h18l17-31-8-9h17l14 43H-55Z" fill="#f9b247"/><rect x="-64" y="-22" width="49" height="35" rx="5" fill="#f18b57"/><circle cx="1" cy="-29" r="18" fill="#fbd8af"/><path d="M-19-30a20 20 0 0 1 40-1Z" fill="#ffbd45"/><path d="M-18 15q-2-35 18-26l21 9-3 10L3 6l-5 11Z" fill="#367d65"/></g></svg>
+<h3>우리 커피는 어디쯤?</h3><p>배달지를 고르면 기사님이 출발해요. 24초 동안 지도 위 경로를 따라가 보세요.</p>
+<a class="link" href="https://ryucho7.github.io/deliveryflow/">배달 시작하기</a></article>
+<article><svg viewBox="0 0 320 184" aria-hidden="true"><rect width="320" height="184" rx="22" fill="#ffebc9"/>
+<g transform="rotate(-7 155 89)"><rect x="73" y="46" width="162" height="105" rx="16" fill="#29624e"/><rect x="90" y="33" width="116" height="65" rx="6" fill="#86ce94"/><rect x="104" y="46" width="88" height="40" rx="4" fill="#cae6a7"/><path d="M73 58q6 10 22 10h137q9 0 9 10v66q0 12-12 12H88q-15 0-15-16Z" fill="#5084b3"/><rect x="182" y="92" width="69" height="37" rx="9" fill="#fff3ca"/><circle cx="200" cy="111" r="6" fill="#f8bb51"/></g>
+<circle cx="230" cy="43" r="29" fill="#ffc356"/><path d="M224 58V29h9q19 7 0 17h-9" stroke-width="5"/>
+<path d="M47 74v24M35 86h24M270 115v18M261 124h18"/></svg>
+<h3>남은 포인트는 얼마일까요?</h3><p>가상 포인트로 커피 값을 내고 일부를 환불해 보세요. 양쪽 잔액을 비교할 수 있어요.</p>
+<a class="link" href="https://ryucho7.github.io/payflow/">가상 지갑 열기</a></article>
+</div>
+<p class="lab-note">세 체험은 현재 탭에서만 작동합니다. 실제 주문·결제나 유료 AI 호출은 없습니다.</p>
+</section>
 <section class="wrap care"><h2>제가 만드는 건<br>가게 뒤편의 프로그램입니다.</h2><p>손님에게는 커피 두 잔이 제때 나오는 일이고, 사장님에게는 오늘 번 돈을 정확히 아는 일이죠. 저는 주문이 어디까지 전달됐는지 기록하고 금액이 맞지 않는 거래를 찾아내는 코드를 작성했습니다.</p></section>
 <section id="build" class="inside wrap">
 <h2>개발 이야기</h2>
 <p>각 항목을 열면 설계 이유와 실제 구현 코드를 볼 수 있어요.</p>
+<details id="lab-tech"><summary>SupportFlow · DeliveryFlow · PayFlow <span>검색, 이동 경로, 포인트 원장</span></summary>
+<div><h3>브라우저에서 체험한 기능을 서버에서는 어떻게 구현했을까요?</h3>
+<p>각 프로젝트의 React 화면은 공개판에서 합성 자료를 사용합니다. 로컬 실행 시 전용 Spring Boot 서버에 연결합니다. 고객 상담은 FastAPI와 pgvector가 문서 근거를 찾고, 배달은 Redis GEO와 PostGIS가 경로를 계산합니다. 포인트 원장은 한 거래를 출금·입금으로 나눠 잔액과 대조합니다.</p>
+<div class="sources"><a href="https://ryucho7.github.io/supportflow/guide.html">고객 상담 25단계</a><a href="https://ryucho7.github.io/deliveryflow/guide.html">배달 12단계</a><a href="https://ryucho7.github.io/payflow/guide.html">지갑 12단계</a></div></div></details>
 <details id="ticket-tech"><summary>TicketFlow <span>동시 예매와 결제 복구</span></summary>
 <div><h3>같은 좌석을 여러 명이 고르면 어떻게 될까요?</h3>
 <p>Redis에서 순서를 정하고 PostgreSQL에서 좌석을 같은 순서로 잠급니다. 로컬에서 12명이 동시에 같은 두 좌석을 선점했을 때 한 건만 성공했습니다.</p>
@@ -133,7 +164,7 @@
 <p>서버 오류나 요청 오류 급증 등 네 가지 경보가 울리거나 정상으로 돌아오면 SNS가 이메일을 보냅니다. 정산 화면에서는 같은 마감 자료를 60초 동안 재사용해 1쪽에서 3쪽까지 갔다가 돌아올 때 조회 요청을 11회에서 3회로 줄였습니다.</p>
 <div class="sources"><a href="https://github.com/Ryucho7/orderflow/tree/feature/14-gradle/infra/aws">AWS 실습 코드</a><a href="https://github.com/Ryucho7/orderflow/tree/feature/14-gradle/src/main/java/io/github/ryucho7/orderflow/playground">체험 API 코드</a><a href="https://github.com/Ryucho7/orderflow/blob/main/.github/workflows/pages.yml">자동 배포 설정</a></div></div></details>
 </section>
-<section id="me" class="wrap about"><h2>Ryucho7</h2><div><p>주문과 결제 시스템을 만드는 백엔드 개발자입니다. 일상에서 겪을 수 있는 문제를 두 개인 프로젝트로 재현하고, 실패한 뒤에도 올바르게 처리되는지 테스트했습니다.</p>
-<div class="sources"><a href="https://github.com/Ryucho7">GitHub 프로필</a><a href="https://github.com/Ryucho7/orderflow">OrderFlow</a><a href="https://github.com/Ryucho7/settlementflow">SettlementFlow</a></div></div></section>
+<section id="me" class="wrap about"><h2>Ryucho7</h2><div><p>주문과 결제 시스템을 만드는 백엔드 개발자입니다. 일상에서 겪을 수 있는 문제를 여섯 개의 개인 프로젝트로 재현하고, 실패한 뒤에도 올바르게 처리되는지 테스트했습니다.</p>
+<div class="sources"><a href="https://github.com/Ryucho7">GitHub 프로필</a><a href="https://github.com/Ryucho7/orderflow">OrderFlow</a><a href="https://github.com/Ryucho7/settlementflow">SettlementFlow</a><a href="https://github.com/Ryucho7/ticketflow">TicketFlow</a><a href="https://github.com/Ryucho7/supportflow">SupportFlow</a><a href="https://github.com/Ryucho7/deliveryflow">DeliveryFlow</a><a href="https://github.com/Ryucho7/payflow">PayFlow</a></div></div></section>
 </main><footer class="wrap bar"><span>© Ryucho7</span><a href="#top">맨 위로</a></footer>
 </body></html>
