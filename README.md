@@ -41,6 +41,12 @@
 
 TicketFlow를 로컬 Docker 내부망에서 10~1,000 VU로 측정했습니다. 한 좌석에 40명이 선점을 시도하는 실습도 별도로 다룹니다. 페이지는 측정 결과만 표시합니다.
 
+## 23단계 · Redis 캐싱과 장애 대응
+
+[중단 전후 측정표](https://ryucho7.github.io/cache.html) · [소스 비교와 캐시 수명 실습](https://ryucho7.github.io/cache.html#source) · [실행 명령](https://ryucho7.github.io/cache.html#run)
+
+공연별 잔여석 요약에 캐시를 적용하고 로컬 Redis를 중지·복구했습니다. 공개 페이지에서는 실험 결과와 시간에 따른 좌석 상태 예시를 확인할 수 있습니다.
+
 ## 실행과 배포
 
 브라우저에서 `index.html`을 열어 낮과 밤 전환, 마감 퀴즈, 개발 이야기를 확인합니다. 체험 링크는 GitHub Pages의 공개 데모로 연결됩니다. 체험판은 전용 HTTPS API를 사용합니다. 실제 결제는 없습니다.

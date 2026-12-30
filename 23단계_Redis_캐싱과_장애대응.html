@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>23단계 · Redis 캐싱과 장애 대응 | Ryucho7</title>
+<link rel="stylesheet" href="font.css">
+<style>
+@font-face{font-family:Read;src:url('PretendardVariable.woff2') format('woff2');font-display:swap}
+*{box-sizing:border-box}body{margin:0;background:#f6f8f5;color:#153c34;font:17px/1.65 Read,"Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+body,button,select{font-family:Read,"Malgun Gothic",sans-serif}
+h1,h2,h3,p{margin:0}h1,h2,h3{letter-spacing:-.03em;line-height:1.3}h1{font-size:clamp(30px,4vw,46px);margin:8px 0 15px}h2{font-size:clamp(24px,3vw,32px);margin:10px 0 18px}h3{font-size:20px;margin-bottom:10px}a{color:#155449;text-underline-offset:4px}
+.wrap,main,footer{width:min(1100px,92%);margin:auto}
+.row,nav,header .wrap,.actions,footer,.readout{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap}.row,header .wrap,footer,.readout{justify-content:space-between}
+header{background:#113e36;color:white}header .wrap{min-height:68px}header a{color:white;text-decoration:none;display:inline-flex;align-items:center;min-height:48px}header a:hover{text-decoration:underline}.brand{font-size:21px;font-weight:750}nav{font-size:16px}
+button,select{font:inherit;color:inherit;border:1px solid #9aada6;min-height:48px;padding:8px 16px;border-radius:10px;cursor:pointer;background:white}button:hover{background:#e6f0e8}button:disabled{opacity:.6;cursor:default}.primary{background:#15634e;color:white;border-color:#15634e;font-weight:700}.primary:hover{background:#14483d}:focus-visible{outline:3px solid #d27723;outline-offset:3px}
+.intro{padding:44px 0 26px}.kicker{color:#26624f;font-weight:700;font-size:16px}.intro p{font-size:19px;max-width:64ch;color:#465e55}
+.lab,.compare{display:grid;grid-template-columns:1.15fr 1fr;gap:22px}.lab{border:1px solid #d3e0d9;border-radius:18px;background:white;overflow:hidden;grid-template-columns:.91fr 1.1fr;gap:0}
+.control{padding:28px}.sub,small{font-size:15px;color:#50685f}.sub{margin-top:12px}
+.console{background:#143e37;color:white;padding:28px}.console h3{font-size:18px;margin:0}.console .row>span{color:#c9e3d4;font-size:15px}.readout{padding:14px 0 19px;margin-bottom:8px;border-bottom:1px solid #4b6c61}.readout span{display:block;color:#d5e6de;font-size:14px}.readout b{font-size:26px;color:#fcdda1}
+article{padding:38px 0;border-bottom:1px solid #ccd9d0}article p,li{max-width:80ch}article p+p{margin-top:12px}.compare{grid-template-columns:1fr 1fr;margin:20px 0}.compare>div{min-width:0;background:#fff;border:1px solid #d7e3dc;border-radius:14px;padding:22px}
+pre{white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;margin:12px 0 16px;background:#163b35;color:#e7fff2;padding:16px;border-radius:9px;font:14px/1.65 Consolas,monospace}.note{background:#fff1dc;border-left:4px solid #b7632a;padding:15px 18px;margin-top:18px}.compare a,.links a,footer a,summary{display:inline-flex;align-items:center;min-height:48px;cursor:pointer}details{border-bottom:1px solid #cfddd5;padding:8px 0}summary{font-weight:730;display:list-item;padding:10px 0}ul,ol{padding-left:25px}li{margin-bottom:10px}
+table{width:100%;border-collapse:collapse;text-align:right;margin:20px 0}th,td{padding:12px 14px;border-bottom:1px solid #d5dfd8}th{background:#e1eee6}td:first-child,th:first-child{text-align:left}td:not(:first-child){white-space:nowrap}td:last-child{font-weight:720;color:#155c44}
+.bar{height:14px;background:#e2ebe4;margin:6px 0 16px;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:#247c62}.bar .before{background:#ba733e}
+footer{padding:18px 0 44px}.links{display:flex;gap:12px 24px;flex-wrap:wrap}.links a{font-size:16px}
+@media(max-width:850px){.lab,.compare{grid-template-columns:minmax(0,1fr)}.advice,.log{min-height:0}.console,.control,.compare>div{padding:20px}.entry{gap:8px}.intro{padding:28px 0 22px}.actions button{padding:8px 12px}}
+@media(max-width:560px){body{font-size:16px}.intro p{font-size:17px}.entry{grid-template-columns:43px 61px 1fr;font-size:14px}.console,.control,.compare>div{padding:16px}nav{gap:8px 14px}header .wrap{gap:0}nav a{font-size:15px}.control select{padding:9px 6px}.actions{display:grid;grid-template-columns:1fr 1fr}.primary{grid-column:1/-1}.actions button{padding-inline:8px}.readout b{font-size:21px}th,td{padding:10px 4px;font-size:14px}article{padding:27px 0}pre{font-size:13px;padding:13px}.row{gap:6px}}
+@media print{header,footer,.actions,select,.control label,.links{display:none}body{background:white;font-size:11pt}.lab,.compare{display:block}.compare>div,.console,table,pre{break-inside:avoid}.console,.console *,.entry b,pre{color:#153c34!important;background:white}.log,.advice{min-height:0}article{padding:14px 0}}
+
+.lab{grid-template-columns:.98fr 1.08fr}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:15px 0 24px}
+.choices button{padding:8px 4px;font-weight:700}button[aria-pressed=true]{background:#135846;color:#fff}
+#delta{font-size:clamp(24px,3vw,31px);margin:0 0 8px}#meaning{min-height:58px}
+.console .bar{height:10px;background:#35574f;margin:5px 0 10px}.console .bar i{background:#97e2be}.console .bar .before{background:#fac788}
+.stat+.stat{margin-top:22px}.stat h3{margin:0 0 6px}.stat .row{font-size:15px}.stat b{font-size:17px}
+.readout{border-bottom:0;padding-bottom:0;border-top:1px solid #4b6c61;margin:18px 0 0}.readout b{font-size:21px}
+caption{text-align:left;font-size:16px;margin:6px 0;color:#3f5d55}
+.frame{overflow-x:auto}tr.active{background:#fff0da}
+.trace{margin:20px 0 0;padding:18px;border-left:4px solid #15634e;background:#e2eee7}
+.trace strong{display:block}code{font-size:.92em}small a{display:inline-block;padding-block:10px}
+@media(max-width:850px){.lab{grid-template-columns:minmax(0,1fr)}#meaning{min-height:0}}
+@media(max-width:540px){th,td{font-size:13px;padding-inline:3px}.console .row>span{font-size:14px}.stat b{font-size:16px}.readout{gap:8px}.readout b{font-size:18px}header .wrap{padding-top:6px}}
+@media print{.choices,.bar{display:none}h2,h3{break-after:avoid}.frame{overflow:visible}}
+@media(max-width:380px){#results>.frame td{white-space:normal}#results>.frame table{table-layout:fixed}#results>.frame th:first-child{width:46px}#results>.frame td span{display:block}}
+
+.choices{margin-bottom:18px}.choices button{font-size:16px}
+#meaning{min-height:84px}#delta{font-size:25px}.hint{font-size:15px;color:#4c6058;margin-top:16px}
+.signal{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.signal strong{color:#fff;font-size:20px}.signal small{color:#b7dccd}
+.path{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
+.path>div{border-top:2px solid #a6d5c8;padding:10px 0;color:#cae9dd}
+.path b{display:block;font-size:24px;color:#fff}.path .off{border-color:#ffbf87;color:#ffd9b5}
+.path .off b{color:#ffce9c}.scale{display:flex;justify-content:space-between;gap:8px;color:#d3ede3;font-size:15px}
+.console .bar{height:14px;margin:8px 0 18px}.console .bar i{background:#ffce9c}
+.console .readout{gap:8px;justify-content:space-between;flex-wrap:wrap}
+.console p{font-size:15px;color:#deefe8}#results th,#results td{padding:12px 8px}
+article h3{margin-top:20px}.compare h3{margin-top:0}.trace{margin-bottom:12px}
+@media(max-width:520px){.path{gap:8px}.path>div{font-size:14px}.path b{font-size:21px}#results th,#results td{font-size:13px;padding:10px 3px}#results table{table-layout:auto}#meaning{min-height:0}#results>.frame th:first-child{width:auto}.readout b{font-size:17px}}
+@media print{.path>div,.console .signal strong,.signal small,.console .path b,.scale{color:#153c34}.choices{display:none}}
+.sim{margin-top:24px;border-radius:16px;background:#fff;border:1px solid #c8dbd0;padding:24px}.sim h3{margin-top:0}.sim label{display:flex;justify-content:space-between;margin-top:16px;font-weight:700}.sim input{display:block;width:100%;height:48px;accent-color:#135846;margin:0}.moment{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:16px 0;border-bottom:1px solid #cfddd5}.moment strong{display:block;font-size:22px}#why{margin:16px 0 8px}output{font-weight:750}#results th,#results td{white-space:nowrap}
+@media(max-width:540px){.sim{padding:16px}.moment{font-size:14px}.moment strong{font-size:18px}.scale{font-size:14px}.sim label{font-size:15px}}
+</style></head>
+<body>
+<header><div class="wrap"><a class="brand" href="./">Ryucho7 · 운영 실습</a><nav aria-label="학습 이동"><a href="./performance.html">22단계</a><a href="#results">측정표</a><a href="#source">소스 비교</a><a href="#run">직접 실행</a></nav></div></header>
+<main><section class="intro"><span class="kicker">23단계 &nbsp; / &nbsp; TicketFlow · Redis 캐싱과 장애 대응</span>
+<h1>Redis가 멈춰도 빈자리를 볼 수 있을까요?</h1>
+<p>예매 화면에서 빈자리 수를 보는 일과 내 자리를 확보하는 일은 다릅니다. Redis를 중단한 뒤 가상 관객 500명이 잔여석을 조회하게 했습니다. 같은 상태에서 선점도 한 번 시도했습니다.</p></section>
+<section class="lab" aria-label="Redis 장애 실측 기록"><div class="control">
+<h3 id="choose">실험 구간 선택</h3><div class="choices" role="group" aria-labelledby="choose">
+<button type="button" data-phase="direct" aria-pressed="false">① 캐시 끄기</button>
+<button type="button" data-phase="healthy" aria-pressed="false">② 캐시 켜기</button>
+<button type="button" data-phase="offline" aria-pressed="true">③ Redis 중단</button>
+<button type="button" data-phase="recovered" aria-pressed="false">④ Redis 복구</button>
+</div>
+<div aria-live="polite" aria-atomic="true"><h2 id="delta"></h2><p id="meaning"></p></div>
+<p class="hint">로컬 Docker 실측 · 2026.12.30 한국시간<br>저장된 기록을 재생합니다. 버튼을 눌러도 실제 서버에는 영향을 주지 않습니다.</p></div>
+<div class="console" id="chart"></div></section>
+<noscript>실험 결과는 아래 표에서 확인할 수 있습니다.</noscript>
+<article id="results"><span class="kicker">01 &nbsp; / &nbsp; 500명으로 비교한 네 구간</span>
+<h2>Redis를 끄자 DB 집계가 4회에서 40회로 늘었습니다</h2>
+<p>Redis가 동작할 때는 3초, 멈췄을 때는 앱 메모리에서 약 0.25초 동안 같은 결과를 썼습니다. 장애 중에도 39,500건 모두를 DB로 보내지 않고 40번의 집계로 응답했습니다.</p>
+<div class="frame" role="region" tabindex="0" aria-label="구간별 요약 요청과 SQL 횟수"><table>
+<caption>각 12초 실측 · p95는 요청 100건 중 약 95건이 끝나는 시간입니다.</caption><thead><tr><th>구간</th><th>요청</th><th>집계 SQL</th><th>p95 (ms)</th></tr></thead>
+<tbody><tr data-row="direct"><th scope="row">캐시 끔</th><td>36,183</td><td>36,183</td><td>48.85</td></tr>
+<tr data-row="healthy"><th scope="row">캐시 켬</th><td>38,357</td><td>4</td><td>3.81</td></tr>
+<tr data-row="offline"><th scope="row">중단</th><td>39,500</td><td>40</td><td>4.36</td></tr>
+<tr data-row="recovered"><th scope="row">복구</th><td>38,984</td><td>4</td><td>2.61</td></tr></tbody></table></div>
+<div class="trace"><strong>총 153,024건 · HTTP 실패 0건 · 요약 응답 불일치 0건</strong>
+캐시를 켠 구간에서 38,357건 중 38,311건은 앱 메모리, 42건은 Redis, 4건은 DB가 처리했습니다. Redis에서 읽을 때 이미 만료된 값 1건을 제외하고 원본을 다시 집계했습니다.</div>
+<p><b>Redis가 중단됐는데 오류가 0건인 이유</b> · 앱이 Redis 작업 오류 6건을 감지하고 34번은 연결 시도를 건너뛰었습니다. DB로 대체할 수 있었기 때문에 사용자에게 반환한 요약 응답은 정상입니다. 별도의 선점 거부는 이 집계에서 제외했습니다.</p>
+<details><summary>구간별 응답 출처와 지연 시간 자세히 보기</summary>
+<div class="frame" tabindex="0" role="region" aria-label="측정 상세"><table><caption>구간별 출처 합계는 요청 수와 같습니다. 좁은 화면에서는 표를 옆으로 밀어 보세요.</caption><thead><tr><th>구간</th><th>앱 메모리</th><th>Redis</th><th>DB</th><th>건/초</th><th>중앙값 (ms)</th><th>p99 (ms)</th><th>최대 (ms)</th></tr></thead>
+<tbody><tr><th scope="row">캐시 끔</th><td>0</td><td>0</td><td>36,183</td><td>2981.5</td><td>1.54</td><td>55.59</td><td>326.40</td></tr>
+<tr><th scope="row">캐시 켬</th><td>38,311</td><td>42</td><td>4</td><td>3165.5</td><td>1.01</td><td>21.94</td><td>211.01</td></tr>
+<tr><th scope="row">중단</th><td>39,460</td><td>0</td><td>40</td><td>3256.9</td><td>0.96</td><td>7.91</td><td>125.33</td></tr>
+<tr><th scope="row">복구</th><td>38,936</td><td>44</td><td>4</td><td>3209.6</td><td>0.88</td><td>4.90</td><td>207.86</td></tr></tbody></table></div>
+<p>구간마다 한 번씩 실행해 각 결과를 기록했습니다. 복구 후 응답 시간이 더 짧은 데에는 앱 예열이나 PC 부하도 영향을 줄 수 있습니다. 두 캐시를 함께 적용했으므로 전체 차이를 Redis만의 효과로 보기는 어렵습니다.</p>
+<div class="links"><a href="https://github.com/Ryucho7/ticketflow/blob/0eeacf9baff896c66b7f9fbd76d3c7e97b5429a2/ops/cache23/results.json">측정 원자료 보기</a></div></details></article>
+<article id="source"><span class="kicker">02 &nbsp; / &nbsp; 캐시 대상 고르기</span>
+<h2>‘46석 남음’과 ‘C3을 선점했습니다’의 차이</h2>
+<p>어떤 공연을 볼지 고를 때는 몇 초 전 집계도 도움이 됩니다. 반면 내가 누른 C3을 다른 사람이 이미 가져갔다면 선점 요청은 실패해야 합니다. 그래서 두 화면이 읽는 정보를 분리했습니다.</p>
+<div class="compare">
+<div><h3>22단계 · 한 공연의 좌석표</h3><pre>// GET /api/seats?show=dawn
+owner(request);
+Concert concert=Concert.of(show);
+return seatMap.view(concert);</pre>
+<p>방문 키와 공연 ID를 검사하고 매번 DB에서 좌석 48개의 이름·상태·가격을 읽습니다. 이 경로에는 캐시를 추가하지 않았습니다. 선점 시에는 별도 잠금과 트랜잭션으로 다시 확인합니다.</p>
+<div class="links"><a href="https://github.com/Ryucho7/ticketflow/blob/b4df9acf403957cf8002b4e505e1a948d9be6198/src/main/java/io/github/ryucho7/ticketflow/TicketApi.java">기존 컨트롤러</a><a href="https://github.com/Ryucho7/ticketflow/blob/b4df9acf403957cf8002b4e505e1a948d9be6198/src/main/java/io/github/ryucho7/ticketflow/SeatMap.java">기존 좌석 SQL</a></div></div>
+<div><h3>23단계 · 세 공연의 빈자리 요약</h3><pre>// GET /api/availability
+TicketApi.owner(request);
+return ResponseEntity.ok()
+    .cacheControl(CacheControl.noStore())
+    .body(cache.read(this::load));</pre>
+<p>각 공연의 ID, 빈자리 수, 전체 좌석 수와 집계 시각만 응답합니다. <code>this::load</code>는 필요할 때만 DB를 읽는 함수입니다. 방문 키 검사는 캐시 조회보다 먼저 합니다.</p>
+<div class="links"><a href="https://github.com/Ryucho7/ticketflow/blob/0eeacf9baff896c66b7f9fbd76d3c7e97b5429a2/src/main/java/io/github/ryucho7/ticketflow/AvailabilityApi.java">새 요약 API</a><a href="https://github.com/Ryucho7/ticketflow/blob/0eeacf9baff896c66b7f9fbd76d3c7e97b5429a2/src/main/java/io/github/ryucho7/ticketflow/AvailabilityCache.java">캐시 처리</a></div></div></div>
+<p><b>왜 no-store를 붙이나요?</b> 서버는 검증한 요약만 잠시 공유합니다. 브라우저가 그 응답을 또 저장해 오래된 숫자를 보여 주지 않도록 HTTP 응답에는 저장 금지를 설정했습니다. 이 경로는 Spring 앱에만 추가했고 공개 AWS 중계 경로는 유지했습니다.</p>
+<h3>캐시가 비어 있을 때 읽는 원본</h3>
+<pre>-- PostgreSQL · 공연별로 한 행씩, 세 공연을 한 번에 집계
+select concert, count(*) filter (
+    where expires is null or expires &lt;= statement_timestamp()
+) as free_seats, count(*) as total_seats
+from seat group by concert order by concert</pre>
+<p>좌석에 만료 시각이 없거나 이미 지났으면 빈자리입니다. 만료 정리 작업이 조금 늦어도 이 조건은 그대로 작동합니다. 합성 데이터에서 A1이 선점 상태이고 F8이 결제 완료인 새벽의 정원은 48석 중 46석이 남습니다.</p>
+<details><summary>요약 응답 예시와 필드 읽기</summary>
+<pre>{
+  "sampledAtMs": 1798599600000,
+  "shows": [
+    {"show":"dawn","free":46,"total":48},
+    {"show":"moon","free":48,"total":48},
+    {"show":"wave","free":48,"total":48}
+  ]
+}</pre>
+<p><code>sampledAtMs</code>는 집계를 시작한 시점을 나타내는 유닉스 시간(밀리초)입니다. 예시의 <code>dawn</code> 공연에서 전체 좌석인 total은 48, 빈자리인 free는 46입니다. 누가 어떤 좌석을 예약했는지는 포함하지 않습니다.</p></details>
+</article>
+<article><span class="kicker">03 &nbsp; / &nbsp; 읽는 순서 따라가기</span>
+<h2>첫 조회의 결과를 언제까지 다시 쓸까요?</h2>
+<ol>
+<li><b>앱 메모리에서 확인합니다.</b> 250ms 이내에 같은 요청이 몰리면 네트워크를 거치지 않고 같은 집계를 돌려줍니다. 이 부분을 L1이라고 부릅니다.</li>
+<li><b>Redis에서 확인합니다.</b> L1이 만료되면 <code>tf:summary:v1:all</code> 키를 확인합니다. 이 공유 캐시가 L2입니다. 방문자나 예약 번호가 키와 값에 들어가지 않습니다.</li>
+<li><b>둘 다 비었으면 DB에서 집계합니다.</b> 성공한 결과만 Redis와 메모리에 잠시 남깁니다. 요청이 들어올 때 필요한 값을 채우는 방식을 <a href="https://redis.io/docs/latest/develop/use-cases/cache-aside/">Cache-Aside</a>라고 합니다.</li>
+</ol>
+<pre>// AvailabilityCache.read에서 갱신 경로만 발췌
+if (fresh(hit)) return localHit(hit);
+synchronized (this) {
+    if (fresh(local)) return localHit(local);
+    // 먼저 들어온 요청이 Redis 또는 DB에서 값을 채운다.
+    // 기다리던 요청은 잠금을 얻은 뒤 한 번 더 확인한다.
+    …
+}</pre>
+<p>캐시가 동시에 만료될 때 모두 DB로 달려가는 현상을 캐시 스탬피드라고 합니다. 이 예제는 세 공연 전체가 하나의 키라서 앱 한 대 안에서 갱신을 한 번으로 합칩니다. 앱이 여러 대면 각 앱이 한 번씩 읽을 수 있습니다.</p>
+<pre>// L2에서 가져온 값의 원래 만료 시각을 넘기지 않는다.
+long until = Math.min(System.currentTimeMillis() + LOCAL_MS,
+                      value.sampledAtMs() + TTL_MS);</pre>
+<p>TTL은 값을 보관하는 시간입니다. 집계하고 2.9초가 지난 값을 Redis에서 읽었다면 메모리에도 최대 0.1초만 더 둡니다. 앱의 집계 시작 시각을 기준으로 재사용을 제한하므로 DB 처리와 네트워크 시간에 따라 화면에 도착한 값은 더 오래됐을 수 있습니다. 여러 서버에서는 시계 동기화도 필요합니다.</p>
+<section class="sim" aria-labelledby="simTitle"><h3 id="simTitle">직접 확인하기 · C3을 누른 뒤의 3초</h3>
+<p>첫 조회 100ms 뒤 다른 관객이 C3을 선점했다고 가정해 보세요. 시간을 움직여 같은 순간의 요약과 실제 좌석표를 비교해 보세요.</p>
+<label for="time">첫 조회 후 경과 시간 <output for="time" id="elapsed">0.30초</output></label>
+<input id="time" type="range" min="0" max="3500" step="50" value="300">
+<div class="frame"><div class="moment" aria-live="polite"><div>공연 요약<strong id="free">46석</strong></div><div>실제 C3<strong id="seat">선점 중</strong></div><div>요약 출처<strong id="from">Redis</strong></div></div></div>
+<p id="why"></p><small>위 숫자는 시간 개념을 위한 예시입니다. 0초에 한 번 읽고 선택한 시각에 다시 요청하는 상황이며 실제 예약은 발생하지 않습니다.</small></section>
+</article>
+<article id="outage"><span class="kicker">04 &nbsp; / &nbsp; Redis 중단과 복구</span>
+<h2>조회는 계속하고, 새 선점은 멈춥니다</h2>
+<div class="compare"><div><h3>계속 제공할 수 있는 정보</h3>
+<pre>// 읽기 또는 저장 작업의 대기 상한은 각각 80ms
+bucket.getAsync().get(WAIT_MS, TimeUnit.MILLISECONDS);
+
+// 시간 초과 등 연결 오류가 나면 2초간 건너뛴다.
+retryAt = System.nanoTime()
+    + TimeUnit.MILLISECONDS.toNanos(RETRY_MS);</pre>
+<p>Redis 연결이 끊기면 DB에서 집계하고 앱 메모리에 250ms 동안만 둡니다. 오류 직후 2초간은 Redis를 다시 부르지 않습니다. 다음 갱신 요청이 연결을 다시 확인합니다. 80ms는 Redis 작업별 대기 상한입니다. 전체 요청의 응답 시간을 보장하지 않습니다.</p></div>
+<div><h3>확인 없이 진행하면 위험한 작업</h3>
+<pre>// Gate.hold의 기존 입장 검사 유지
+if (enter(owner, show.id()) != 0)
+    throw new ResponseStatusException(TOO_MANY_REQUESTS);
+
+// TicketApi의 기존 Redis 오류 처리
+@ResponseStatus(SERVICE_UNAVAILABLE)</pre>
+<p>Redis가 입장 순번과 잠금을 확인하지 못하면 503을 반환합니다. 정상 대기열에서 아직 순서가 안 된 경우는 429입니다. 이번 실험은 선점 전에 Redis를 중지했습니다. 처리 도중 오류가 났다면 기존 예약부터 조회하고 새 번호로 무작정 재시도하지 않습니다.</p>
+<div class="links"><a href="https://github.com/Ryucho7/ticketflow/blob/0eeacf9baff896c66b7f9fbd76d3c7e97b5429a2/src/main/java/io/github/ryucho7/ticketflow/Gate.java">선점과 잠금</a><a href="https://github.com/Ryucho7/ticketflow/blob/0eeacf9baff896c66b7f9fbd76d3c7e97b5429a2/src/main/java/io/github/ryucho7/ticketflow/Reservations.java">DB 최종 판정</a></div>
+</div></div>
+<p><b>중단 중 별도 검증</b> · 기존 좌석표는 HTTP 200으로 48석을 반환했고 새 선점은 HTTP 503으로 중단됐습니다. DB의 예약과 배정 좌석은 실험 전과 같은 2건씩, 신규 이벤트와 모의 결제는 0건이었습니다.</p>
+<div class="note"><b>장애 실습 범위</b> · 이미 켜진 앱에서 Redis를 중단하고 다시 시작했습니다. Redis 없이 앱을 처음 기동하거나 대기열과 잠금 데이터를 유실한 경우는 별도 문제입니다. DB 조회도 실패하면 오류를 전파합니다. 만료된 숫자나 임의의 0석을 보여 주지 않습니다.</div>
+</article>
+<article id="run"><span class="kicker">05 &nbsp; / &nbsp; 직접 재현하기</span>
+<h2>로컬 Docker에서 Redis 한 대만 멈춰 보기</h2>
+<p>JDK 21, Python 3.10 이상, Linux 컨테이너가 실행되는 로컬 Docker 환경을 준비합니다. 23단계 커밋 기준으로 TicketFlow 루트에서 실행하세요. D 드라이브가 없다면 첫 줄의 결과 폴더를 바꾸세요.</p>
+<pre># TicketFlow의 23단계 소스에서 실행한다. 새 결과 경로를 매번 만든다.
+$work = Join-Path "D:/UnionPOS-Data/FlowLabs" ("cache-" + [guid]::NewGuid())
+foreach ($img in 'postgres:17-alpine','redis:7-alpine','eclipse-temurin:21-jre-alpine','grafana/k6:1.0.0') {
+    docker pull $img
+    if ($LASTEXITCODE) { throw '이미지 준비 실패' }
+}
+.\gradlew.bat --no-daemon test bootJar
+if ($LASTEXITCODE) { throw '테스트 또는 빌드 실패' }
+python ops/cache23/bench.py build/libs/ticketflow.jar $work
+if ($LASTEXITCODE) { throw '실험 실패. 부분 결과는 비교에서 제외하세요.' }
+Get-ChildItem $work</pre>
+<ol><li><b>집계 조건 고정</b> · 22단계와 같은 합성 좌석을 사용합니다. 이번에는 새 요약 API 하나를 같은 JAR로 실행하고 <code>TICKET_SUMMARYCACHE=false</code>와 <code>true</code>로 비교합니다. 22단계의 좌석표 성능과 직접 비교하지 않습니다.</li>
+<li><b>트래픽 재현</b> · 전용 내부망에서 앱마다 50명으로 6초 예열한 뒤 각 구간을 500명으로 12초 측정합니다. 한 번 응답을 검증하면 150ms 쉽니다. 캐시를 켠 앱은 재시작하지 않고 Redis만 중지했다가 복구합니다. 복구 후 6초간 예열하고 측정합니다.</li>
+<li><b>세 곳에서 대조</b> · k6의 응답 수와 앱 지표의 메모리·Redis·DB 처리 합계가 일치해야 합니다. PostgreSQL의 <code>pg_stat_statements</code>로 실제 집계 SQL 실행 수까지 맞춥니다. 선점 시도는 별도 검사로 분리합니다.</li>
+<li><b>정리</b> · 실험이 만든 컨테이너와 내부망만 종료합니다. 결과 폴더의 네 구간 JSON과 선점 검사 결과 <code>guard.json</code>을 확인하세요. 도중에 실패했다면 부분 기록으로 결론을 내리지 마세요.</li></ol>
+<div class="links"><a href="https://github.com/Ryucho7/ticketflow/blob/0eeacf9baff896c66b7f9fbd76d3c7e97b5429a2/ops/cache23/bench.py">실험 자동화</a><a href="https://github.com/Ryucho7/ticketflow/blob/0eeacf9baff896c66b7f9fbd76d3c7e97b5429a2/ops/cache23/summary.js">조회 스크립트</a><a href="https://github.com/Ryucho7/ticketflow/blob/0eeacf9baff896c66b7f9fbd76d3c7e97b5429a2/ops/cache23/hold.js">중단 중 선점 검사</a><a href="https://github.com/Ryucho7/ticketflow/blob/0eeacf9baff896c66b7f9fbd76d3c7e97b5429a2/src/test/java/io/github/ryucho7/ticketflow/TicketTest.java">Java 테스트 15개</a></div>
+<details><summary>동일한 조건으로 측정하려면</summary>
+<p>앱은 CPU 2개와 메모리 768MiB, PostgreSQL 17은 CPU 1개와 512MiB, Redis 7은 CPU 0.5개와 128MiB입니다. k6 1.0.0은 CPU 4개와 1,600MiB로 제한했습니다. 한 PC 안에서 부하 발생기와 서버가 자원을 공유합니다. 이 측정은 앱 한 대의 단기 실험이며 컨테이너의 기동 순서와 예열에도 영향을 받습니다.</p></details>
+<details><summary>운영 중에는 어떤 지표를 보면 좋을까요?</summary>
+<p><code>ticket_summary_cache_total</code>에서 local·redis·db는 최종 응답 출처입니다. error는 캐시 연결 오류, bypass는 재시도 대기, miss는 키 없음, expired는 읽을 때 이미 오래된 집계, invalid는 형식이나 값의 이상입니다. 같은 요청에서 error와 db가 함께 늘 수 있습니다. DB 호출 증가와 캐시 오류를 함께 보면 원인을 구분하는 데 도움이 됩니다.</p></details>
+<p class="note">실습용 AWS 자원을 새로 만들지 않았습니다. 공개 웹페이지는 고정된 실험 데이터만 읽고, 부하와 중단은 로컬 Docker에서만 발생합니다. 기존 AWS 서비스의 평상시 사용량은 계속 발생할 수 있습니다.</p>
+</article>
+<article><span class="kicker">06 &nbsp; / &nbsp; 면접 준비</span><h2>이 설계를 어떻게 설명할까요?</h2>
+<details><summary>Redis를 붙여서 DB 호출이 줄었다고 말할 수 있나요?</summary><p>이번 비교는 메모리와 Redis를 함께 켠 결과입니다. 대부분의 요청은 짧은 로컬 캐시가 처리했습니다. Redis는 앱 메모리가 만료된 뒤 집계를 다시 사용하게 했습니다. Redis만의 효과를 정량화하려면 메모리만 켠 대조군을 추가해야 합니다.</p></details>
+<details><summary>왜 선점 직후 캐시를 지우지 않았나요?</summary><p>참고용 집계에는 짧은 지연을 허용했습니다. 선점·취소·결제와 시간 만료마다 모든 앱의 메모리까지 무효화하면 별도 동기화가 필요합니다. 즉시 반영이 중요한 좌석표와 유효성 검사는 원본 DB를 사용합니다.</p></details>
+<details><summary>Redis가 복구되면 재시작해야 하나요?</summary><p>이번 실험에서는 앱을 그대로 둔 채 Redis만 다시 시작했습니다. 재시도 대기가 지난 다음 요청이 Redis를 확인했고, 저장과 재사용이 모두 다시 기록됐습니다. 실제 대기열 데이터가 보존됐는지는 이 검사 범위에 포함되지 않습니다.</p></details>
+</article></main>
+<footer><a href="./performance.html">← 22단계 k6 부하 테스트</a><a href="https://github.com/Ryucho7/ticketflow/compare/b4df9ac...0eeacf9baff896c66b7f9fbd76d3c7e97b5429a2">전체 코드 비교</a><a href="#">맨 위로 ↑</a></footer>
+<script>
+// 공개 페이지에서는 측정 기록만 읽는다. 네트워크·Redis·선점 API로 요청을 보내지 않는다.
+const samples={"direct":{"requests":36183,"completed":36183,"valid":36183,"invalid":0,"failures":0,"rps":2981.5152032295914,"median":1.541559,"p95":48.854503000000015,"p99":55.587550820000004,"max":326.404651,"stage":"direct","sql_calls":36183,"cache":{"db":36183},"kst":"2026-12-30T15:31:58+09:00"},"healthy":{"requests":38357,"completed":38357,"valid":38357,"invalid":0,"failures":0,"rps":3165.4862787002307,"median":1.00794,"p95":3.8053701999999996,"p99":21.942672560000002,"max":211.014952,"stage":"healthy","sql_calls":4,"cache":{"db":4,"expired":1,"local":38311,"miss":3,"redis":42,"store":4},"kst":"2026-12-30T15:32:27+09:00"},"offline":{"requests":39500,"completed":39500,"valid":39500,"invalid":0,"failures":0,"rps":3256.913239807529,"median":0.956538,"p95":4.358807999999997,"p99":7.9132340100000045,"max":125.32566,"stage":"offline","sql_calls":40,"cache":{"bypass":34,"db":40,"error":6,"expired":0,"local":39460,"miss":0,"redis":0,"store":0},"kst":"2026-12-30T15:32:41+09:00"},"recovered":{"requests":38984,"completed":38984,"valid":38984,"invalid":0,"failures":0,"rps":3209.6497470866148,"median":0.8780844999999999,"p95":2.607467999999999,"p99":4.903629829999999,"max":207.861984,"stage":"recovered","sql_calls":4,"cache":{"bypass":0,"db":4,"error":0,"expired":0,"local":38936,"miss":4,"redis":44,"store":4},"kst":"2026-12-30T15:33:01+09:00"}};
+const names={direct:'캐시 끔',healthy:'캐시 켬',offline:'Redis 중단',recovered:'Redis 복구'};
+const fmt=n=>n.toLocaleString('ko-KR');
+const el=id=>document.getElementById(id);
+const explanation={
+  direct:'요청할 때마다 세 공연의 빈자리 수를 다시 계산했습니다. 비교를 위한 기준 구간입니다.',
+  healthy:'앱이 250ms 동안 결과를 공유합니다. 메모리에서 만료된 후에도 Redis에 유효한 값이 남아 있으면 DB를 읽지 않습니다.',
+  offline:'요약은 앱 메모리와 DB가 처리했습니다. 별도 선점 시도는 잠금을 확인할 수 없어 503으로 멈췄습니다.',
+  recovered:'앱 재시작 없이 Redis에서 다시 읽고 쓸 수 있었습니다. DB 집계 횟수도 정상 구간과 비교해 보세요.'
+};
+function draw(phase) {
+  const record=samples[phase], c=record.cache;
+  document.querySelectorAll('[data-phase]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.phase===phase)));
+  document.querySelectorAll('[data-row]').forEach(r=>r.classList.toggle('active',r.dataset.row===phase));
+  el('delta').textContent=names[phase]+' · DB '+fmt(c.db)+'회';
+  el('meaning').textContent=explanation[phase];
+  const percent=100*c.db/record.requests;
+  const info=phase==='offline'?'Redis 오류 '+c.error+'회 · 우회 '+c.bypass+'회 · HTTP 실패 0건':
+    phase==='direct'?'캐싱을 끄고 동일한 요약 API 호출':'Redis 저장 '+c.store+'회 · 형식 오류 '+(c.invalid||0)+'건';
+  el('chart').innerHTML=
+    '<div class="signal"><strong>'+names[phase]+'</strong><small>12초간 '+fmt(record.requests)+'건</small></div>'+
+    '<div class="path"><div>앱 메모리<b>'+fmt(c.local||0)+'</b></div><div class="'+(phase==='offline'?'off':'')+'">Redis<b>'+fmt(c.redis||0)+'</b></div><div>DB 집계<b>'+fmt(c.db)+'</b></div></div>'+
+    '<div class="scale"><span>DB가 처리한 비율</span><b>'+percent.toFixed(3)+'%</b></div>'+
+    '<div class="bar" aria-hidden="true"><i style="width:'+percent+'%"></i></div>'+
+    '<p>'+info+'</p><div class="readout"><div><span>초당 요청</span><b>'+fmt(Math.round(record.rps))+'건</b></div>'+
+    '<div><span>p95</span><b>'+record.p95.toFixed(2)+'ms</b></div><div><span>p99</span><b>'+record.p99.toFixed(2)+'ms</b></div></div>';
+}
+document.querySelectorAll('[data-phase]').forEach(b=>b.addEventListener('click',()=>draw(b.dataset.phase)));
+draw('offline');
+
+// 첫 조회 후 선택한 시각에 한 번만 다시 조회한다고 가정한다.
+function simulate(){
+  const t=Number(el('time').value);
+  el('elapsed').textContent=(t/1000).toFixed(2)+'초';
+  el('time').setAttribute('aria-valuetext',el('elapsed').textContent);
+  el('free').textContent=t<3000?'46석':'45석';
+  el('seat').textContent=t<100?'빈자리':'선점 중';
+  el('from').textContent=t===0||t>=3000?'DB':t<250?'앱 메모리':'Redis';
+  el('why').textContent=t<100?'아직 다른 관객이 선점하기 전입니다.':t<3000?
+    'C3은 이미 선점됐지만 요약은 아직 46석입니다. 선점 가능 여부는 DB에서 다시 확인합니다.':
+    '첫 집계의 수명이 끝나 DB에서 다시 읽었습니다. C3 한 자리가 빠져 45석이 됩니다.';
+}
+el('time').addEventListener('input',simulate);
+simulate();
+if(location.protocol==='file:'){
+  document.querySelector('a.brand').href='./index.html';
+  document.querySelectorAll('a[href="./performance.html"]').forEach(link=>link.href='./22단계_k6_부하테스트와_성능개선.html');
+}
+</script></body></html>

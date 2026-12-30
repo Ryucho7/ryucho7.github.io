@@ -45,6 +45,10 @@ jobs:
           performance=22단계_k6_부하테스트와_성능개선.html
           test -s "$performance" && test ! -L "$performance" || exit 1
           cp "$performance" "$RUNNER_TEMP/site/performance.html"
+          # 로컬 실험 수치와 시간 모의 실습만 포함한 고정 문서를 배포한다.
+          cache_lab=23단계_Redis_캐싱과_장애대응.html
+          test -s "$cache_lab" && test ! -L "$cache_lab" || exit 1
+          cp "$cache_lab" "$RUNNER_TEMP/site/cache.html"
           node cafe-3d/publish.cjs "$RUNNER_TEMP/site/cafe-3d"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
