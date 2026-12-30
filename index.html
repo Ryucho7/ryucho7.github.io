@@ -69,7 +69,7 @@
 </section>
 <div class="paper" id="stories">
 <section class="wrap briefing"><h2>카페의 하루</h2>
-<p>낮에는 손님이 되어 커피를 주문하고, 밤에는 사장님이 되어 하루 매출을 맞춰 보세요. 두 체험은 따로 해볼 수 있어요.</p></section>
+<p>낮에는 손님이 되어 커피를 주문하고, 밤에는 사장님이 되어 하루 매출을 맞춰 보세요. 주문 후 같은 페이지에서 ‘내 정산’을 누르면 내가 판 커피의 정산액이 보여요.</p></section>
 <section class="wrap story">
 <div><span>손님으로 시작하기</span><h2>두 번 눌러도<br> 주문은 한 번만</h2><p>같은 번호로 주문서를 다시 보내 보세요. 손님이 누른 횟수와 가게에 들어온 주문 수를 나란히 확인할 수 있어요.</p>
 <a class="link" href="https://ryucho7.github.io/orderflow/#order">주문 체험하기</a></div>
@@ -107,7 +107,7 @@
 <div class="sources"><a href="https://github.com/Ryucho7/settlementflow/blob/main/src/main/resources/sql/match.sql">판정 SQL</a><a href="https://github.com/Ryucho7/settlementflow/blob/main/src/main/java/io/github/ryucho7/settlement/ClosingJob.java">배치 코드</a><a href="https://github.com/Ryucho7/settlementflow/blob/main/src/test/java/io/github/ryucho7/settlement/ClosingTest.java">복구 테스트</a></div></div></details>
 <details id="infra-tech"><summary>AWS · GitHub Actions <span>배포 구조</span></summary><div>
 <h3>카페에서 보낸 주문은 어디로 갈까요?</h3>
-<p>체험판에서 커피를 고르면 시드니의 Spring Boot 서버가 수량과 임의 번호를 별도 장부에 기록합니다. 주문은 30분 뒤 만료되고 실제 결제는 일어나지 않습니다. 정산은 별도로 준비한 가상 매장 자료를 조회합니다.</p>
+<p>체험판에서 커피를 고르면 시드니의 Spring Boot 서버가 수량과 임의 번호를 별도 장부에 기록합니다. ‘내 정산’에서는 SettlementFlow가 이 주문을 가져와 환불과 체험 수수료 3%를 빼고 계산합니다. 마감 뒤 환불하면 재정산에서 차액만 반영합니다. 주문은 30분 뒤 만료되고 실제 결제는 일어나지 않습니다. 1월 장부는 별도의 가상 매장 자료입니다.</p>
 <p>GitHub Pages가 화면을 제공하고 API Gateway와 Lambda가 체험에 필요한 요청만 전달합니다. 공개 체험은 새 앱이 준비된 뒤 요청을 전환하고, CloudWatch에서 오류와 응답 시간을 확인합니다.</p>
 <p>서버 오류나 요청 오류 급증 등 네 가지 경보가 울리거나 정상으로 돌아오면 SNS가 이메일을 보냅니다. 정산 화면에서는 같은 마감 자료를 60초 동안 재사용해 1쪽에서 3쪽까지 갔다가 돌아올 때 조회 요청을 11회에서 3회로 줄였습니다.</p>
 <div class="sources"><a href="https://github.com/Ryucho7/orderflow/tree/feature/14-gradle/infra/aws">AWS 실습 코드</a><a href="https://github.com/Ryucho7/orderflow/tree/feature/14-gradle/src/main/java/io/github/ryucho7/orderflow/playground">체험 API 코드</a><a href="https://github.com/Ryucho7/orderflow/blob/main/.github/workflows/pages.yml">자동 배포 설정</a></div></div></details>
