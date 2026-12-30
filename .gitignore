@@ -1,0 +1,10 @@
+# 로컬 미리보기와 인증 자료는 올리지 않는다.
+.taste-skill/
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.log
+node_modules/
+.DS_Store

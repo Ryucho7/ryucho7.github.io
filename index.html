@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src data: 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2236%22%20height%3D%2236%22%20viewBox%3D%220%200%2040%2040%22%20aria-hidden%3D%22true%22%3E%3Cpath%20fill%3D%22%23f7ac50%22%20stroke%3D%22%23193c36%22%20stroke-width%3D%222.6%22%20stroke-linejoin%3D%22round%22%20d%3D%22M3%2018%204%204l10%206q6-2%2012%200L36%204l1%2014q4%2018-17%2018T3%2018Z%22%2F%3E%3Cpath%20d%3D%22M12%2020v2m16-2v2m-12%205q3%202%204-1%201%203%204%201%22%20fill%3D%22none%22%20stroke%3D%22%23193c36%22%20stroke-linecap%3D%22round%22%20stroke-width%3D%222.6%22%2F%3E%3C%2Fsvg%3E">
+<link rel="preload" href="PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="font.css"><link rel="stylesheet" href="style.css">
+<title>Ryucho7 · 카페의 하루</title>
+<meta name="description" content="주문 한 건이 매장에 도착하고 하루 매출로 정리되기까지. 백엔드 개발자 Ryucho7의 두 가지 카페 체험입니다.">
+<script src="app.js" defer></script></head>
+<body id="top">
+<header class="wrap bar"><a class="brand" href="#top"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path fill="#f7ac50" stroke="#193c36" stroke-width="2.6" stroke-linejoin="round" d="M3 18 4 4l10 6q6-2 12 0L36 4l1 14q4 18-17 18T3 18Z"/><path d="M12 20v2m16-2v2m-12 5q3 2 4-1 1 3 4 1" fill="none" stroke="#193c36" stroke-linecap="round" stroke-width="2.6"/></svg>Ryucho7</a><nav aria-label="홈페이지"><a href="#stories">체험하기</a><a href="#build">개발 이야기</a><a href="#me">소개</a></nav></header>
+<main>
+<!-- 간판과 안내 문구, 이동할 체험 주소를 한 쌍으로 바꾼다. -->
+<section class="cover wrap">
+<div class="picture"><svg class="scene" viewBox="0 0 600 528" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<!-- 낮과 밤에 가게는 그대로 두고 창의 빛과 간판을 바꾼다. -->
+<defs>
+ <clipPath id="sky"><path d="M28 474V275a272 243 0 0 1 544 0v199Z"/></clipPath>
+ <path id="leaf" d="M0 0Q-20 -61 4 -87Q32 -57 0 0" fill="#328462" stroke="#243d36" stroke-width="3"/>
+ <path id="shine" d="M0 -17Q1 0 14 0Q1 0 0 17Q-1 0 -14 0Q-1 0 0 -17" fill="#fff7cb"/>
+</defs>
+<g clip-path="url(#sky)">
+<path fill="var(--sky,#ffcf69)" d="M0 0H600V500H0Z"/>
+<g fill="#fff8da"><circle cx="427" cy="115" r="54"/><circle class="shade" cx="449" cy="94" r="49" fill="var(--sky,#ffcf69)"/>
+<path class="cloud" d="M11 147q25 -48 67 -29q36 -79 91 -9q30 -9 58 38Z M482 201q10 -30 46 -27q31 -52 75 -8v35Z"/></g>
+<use href="#shine" x="240" y="86"/><use href="#shine" x="324" y="113"/><use href="#shine" x="537" y="259"/><use href="#shine" x="60" y="277"/>
+<path fill="var(--ground,#eda855)" d="M0 375q145 -112 232 -10t173 9q94 -99 195 -57v169H0Z"/></g>
+<ellipse cx="299" cy="476" rx="292" ry="15" fill="#172d26" opacity=".13"/>
+<g stroke="#263d37" stroke-width="4" stroke-linejoin="round">
+<rect x="104" y="161" width="389" height="314" rx="8" fill="#21836b"/>
+<rect x="124" y="192" width="349" height="214" fill="var(--window,#15453e)"/>
+<path stroke="#ffffff" opacity=".12" d="M130 383L283 230M134 351L255 230M358 365l87 -87" stroke-width="10"/>
+<g fill="#ffdd85"><path d="M188 189v79M414 189v76"/><circle cx="188" cy="268" r="14"/><circle cx="414" cy="268" r="14"/></g>
+<path fill="#ef7751" d="M152 265h72q-35 -66 -72 0M378 265h72q-35 -66 -72 0"/>
+<path fill="#f8be7e" d="M88 393H509V418H88Z"/><path d="M105 428H490" stroke-width="8" opacity=".22"/>
+<g fill="none" stroke="#0b5f50"><path d="M134 430v42"/><path d="M164 430v42"/><path d="M194 430v42"/><path d="M224 430v42"/><path d="M254 430v42"/><path d="M284 430v42"/><path d="M314 430v42"/><path d="M344 430v42"/><path d="M374 430v42"/><path d="M404 430v42"/><path d="M434 430v42"/><path d="M464 430v42"/></g>
+<g transform="translate(290 345) scale(.86)"><!-- 앞발과 눈은 주문 상태를 알려 주는 그림의 일부다. -->
+<g id="cat" stroke="#263d37" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+ <path fill="#f79b4b" d="M-86 66Q-109 38 -93 -12L-86 -83Q-84 -96 -72 -87L-30 -54Q0 -61 32 -54L75 -85Q86 -91 87 -76L93 -7Q109 45 77 67Z"/>
+ <path fill="#fead91" stroke="none" d="M-77 -40L-73 -69L-50 -48ZM53 -47L75 -67L78 -37Z"/>
+ <path fill="#bf5a2d" stroke="none" d="M-9 -55Q0 0 9 -55L-9 -55M-40 -50Q-18 -7 -24 -54ZM25 -54Q18 -7 42 -49ZM-95 7Q-40 19 -97 22ZM97 7Q40 19 98 22Z"/>
+ <path fill="#fff6df" stroke="none" d="M-79 63Q-75 31 -47 32Q-21 32 -14 14Q0 -3 14 14Q21 32 47 32Q75 31 79 63Z"/>
+ <g fill="#f68667" stroke="none"><ellipse cx="-60" cy="22" rx="12" ry="6"/><ellipse cx="60" cy="22" rx="12" ry="6"/></g>
+ <g class="eyes" fill="#263d37"><ellipse cx="-38" cy="6" rx="4" ry="7"/><ellipse cx="38" cy="6" rx="4" ry="7"/></g>
+ <path fill="#263d37" d="M-4 17L0 20L4 17Z"/><path fill="none" d="M0 19Q-8 34 -16 24M0 19Q8 34 16 24M-72 32L-109 26M-72 42L-106 48M72 32L109 26M72 42L106 48"/>
+ <g fill="#fff5de"><rect x="-70" y="48" width="52" height="34" rx="16"/><rect x="18" y="48" width="52" height="34" rx="16"/></g>
+ <path fill="none" stroke-width="3" d="M-52 80v-9m15 9v-9m72 9v-9m16 9v-9"/>
+</g></g>
+<g transform="translate(419 360) scale(.56)"><g id="mug" stroke="#253d36" stroke-width="4" stroke-linejoin="round"><ellipse fill="#f7e5bc" cx="0" cy="55" rx="77" ry="10"/>
+<path d="M47 0Q90 -5 74 22Q68 34 41 34" stroke-width="11" fill="none"/><path d="M47 0Q90 -5 74 22Q68 34 41 34" stroke-width="4" stroke="#fffaf0" fill="none"/>
+<path fill="#fffaf0" d="M-56 -9H56Q53 56 15 56H-15Q-53 56 -56 -9Z"/><ellipse fill="#80402b" cy="-9" rx="56" ry="10"/><path d="M0 39C-37 17 -8 9 0 23C8 9 37 17 0 39" fill="#ee633c" stroke="none"/>
+<path class="steam" d="M-17 -34c-16 -22 15 -20 0 -42M8 -32c-16 -22 15 -20 0 -42" fill="none" stroke-linecap="round" stroke="var(--steam,#fff7da)" stroke-width="6"/></g></g>
+<path d="M78 196L110 138H490L522 196V214H78Z" fill="#fff2d2"/>
+<path d="M110 138H152.22222222222223L127.33333333333334 196v12a24.6667 22 0 0 1 -49.3334 0v-12Z" fill="#f36b46" stroke-width="3"/><path d="M152.22222222222223 138H194.44444444444446L176.66666666666669 196v12a24.6667 22 0 0 1 -49.3334 0v-12Z" fill="#fff2d2" stroke-width="3"/><path d="M194.44444444444446 138H236.66666666666669L226 196v12a24.6667 22 0 0 1 -49.3334 0v-12Z" fill="#f36b46" stroke-width="3"/><path d="M236.66666666666669 138H278.8888888888889L275.33333333333337 196v12a24.6667 22 0 0 1 -49.3334 0v-12Z" fill="#fff2d2" stroke-width="3"/><path d="M278.8888888888889 138H321.1111111111111L324.66666666666663 196v12a24.6667 22 0 0 1 -49.3334 0v-12Z" fill="#f36b46" stroke-width="3"/><path d="M321.1111111111111 138H363.33333333333337L374 196v12a24.6667 22 0 0 1 -49.3334 0v-12Z" fill="#fff2d2" stroke-width="3"/><path d="M363.33333333333337 138H405.55555555555554L423.3333333333333 196v12a24.6667 22 0 0 1 -49.3334 0v-12Z" fill="#f36b46" stroke-width="3"/><path d="M405.55555555555554 138H447.77777777777777L472.6666666666667 196v12a24.6667 22 0 0 1 -49.3334 0v-12Z" fill="#fff2d2" stroke-width="3"/><path d="M447.77777777777777 138H490L522 196v12a24.6667 22 0 0 1 -49.3334 0v-12Z" fill="#f36b46" stroke-width="3"/>
+<path d="M79 196h442" stroke-width="3"/>
+<g transform="translate(457 417) rotate(6)"><rect x="-39" y="-6" width="104" height="55" fill="#fff6db" rx="8"/>
+<text x="13" y="30" text-anchor="middle" font-size="22" font-weight="850" fill="#25463d" stroke="none" id="sign">OPEN</text></g>
+<g transform="translate(78 407)"><use href="#leaf" transform="rotate(-47)"/><use href="#leaf" transform="scale(1 1.3)"/><use href="#leaf" transform="rotate(47)"/><use href="#leaf" transform="rotate(-78) scale(.65)"/><path fill="#f47a50" d="M-35 0H35L24 65H-24Z"/><rect fill="#ff9a65" x="-42" y="-3" width="84" height="18" rx="4"/></g>
+</g></svg>
+<div class="switch" role="group" aria-label="시간대에 맞는 체험 선택"><button aria-pressed="true" data-mode="day">낮 영업</button><button aria-pressed="false" data-mode="night">밤 마감</button></div></div>
+<div class="intro">
+<p class="by">백엔드 개발자 Ryucho7의 포트폴리오</p>
+<div aria-live="polite"><h1 id="title">커피를 시켰는데<br>답이 없다면?</h1>
+<p id="lead">결제는 됐는데 주문 확인이 오지 않아요. 다시 누르면 커피도 두 배로 나올까요?</p></div>
+<a class="ts-button" id="start" href="https://ryucho7.github.io/orderflow/#order">커피 주문해 보기</a>
+<small>가상 카페라서 실제 결제는 없어요.</small>
+</div>
+</section>
+<div class="paper" id="stories">
+<section class="wrap briefing"><h2>카페의 하루</h2>
+<p>낮에는 손님이 되어 커피를 주문하고, 밤에는 사장님이 되어 하루 매출을 맞춰 보세요. 두 체험은 따로 해볼 수 있어요.</p></section>
+<section class="wrap story">
+<div><span>손님으로 시작하기</span><h2>두 번 눌러도<br> 주문은 한 번만</h2><p>같은 번호로 주문서를 다시 보내 보세요. 손님이 누른 횟수와 가게에 들어온 주문 수를 나란히 확인할 수 있어요.</p>
+<a class="link" href="https://ryucho7.github.io/orderflow/#order">주문 체험하기</a></div>
+<div class="tray" aria-hidden="true">
+<svg viewBox="0 0 440 260"><ellipse cx="214" cy="198" rx="174" ry="25" fill="#176453"/>
+<g transform="translate(279 115) scale(1.1)"><g id="second-cup" stroke="#253d36" stroke-width="4" stroke-linejoin="round"><ellipse fill="#f7e5bc" cx="0" cy="55" rx="77" ry="10"/>
+<path d="M47 0Q90 -5 74 22Q68 34 41 34" stroke-width="11" fill="none"/><path d="M47 0Q90 -5 74 22Q68 34 41 34" stroke-width="4" stroke="#fffaf0" fill="none"/>
+<path fill="#fffaf0" d="M-56 -9H56Q53 56 15 56H-15Q-53 56 -56 -9Z"/><ellipse fill="#80402b" cy="-9" rx="56" ry="10"/><path d="M0 39C-37 17 -8 9 0 23C8 9 37 17 0 39" fill="#ee633c" stroke="none"/>
+<path class="steam" d="M-17 -34c-16 -22 15 -20 0 -42M8 -32c-16 -22 15 -20 0 -42" fill="none" stroke-linecap="round" stroke="var(--steam,#fff7da)" stroke-width="6"/></g></g>
+<g transform="translate(136 145) scale(1.24)"><use href="#second-cup"/></g></svg></div></section>
+<section class="wrap story closing">
+<div><span>사장님으로 마감하기</span><h2>영수증 한 장이<br> 더 있는 이유</h2><p>주문은 하나인데 카드 승인이 두 번 찍혔어요. 오늘 매출에 더하기 전에 어느 기록이 잘못됐는지 찾아보세요.</p>
+<a class="link" href="https://ryucho7.github.io/orderflow/#sales">정산 체험하기</a></div>
+<div class="pad"><div class="slip"><b>마감 연습</b><p>주문서 한 장 <strong>7,000원</strong></p><p>카드 승인 두 건 <strong>14,000원</strong></p><em>확인이 필요해요</em></div></div>
+</section></div>
+<section class="wrap quiz">
+<div><span>사장님의 마감 퀴즈</span><h2>7천 원만 남았으니<br> 맞는 걸까요?</h2></div>
+<div><p>주문서에는 1만 원 결제에 3천 원 환불, 카드 내역에는 1만 2천 원 결제에 5천 원 환불이 적혀 있어요. 이대로 마감해도 될까요?</p><div class="answers"><button id="sum">그대로 마감</button><button id="check">다시 확인</button></div><p id="answer" role="status"></p></div>
+</section>
+<section class="wrap care"><h2>제가 만드는 건<br>가게 뒤편의 프로그램입니다.</h2><p>손님에게는 커피 두 잔이 제때 나오는 일이고, 사장님에게는 오늘 번 돈을 정확히 아는 일이죠. 저는 주문이 어디까지 전달됐는지 기록하고 금액이 맞지 않는 거래를 찾아내는 코드를 작성했습니다.</p></section>
+<section id="build" class="inside wrap">
+<h2>개발 이야기</h2>
+<p>각 항목을 열면 설계 이유와 실제 구현 코드를 볼 수 있어요.</p>
+<details id="order-tech"><summary>OrderFlow <span>주문 중복 방지</span></summary>
+<div><h3>결제 승인과 매장 접수를 따로 기록합니다.</h3>
+<p>결제 후 매장이 주문을 저장해도 응답이 끊기면 서버에서는 접수 여부를 알 수 없습니다. 이때 결제는 PAID로 두고, 전달 상태만 PENDING으로 유지합니다. 같은 주문 ID로 다시 전달해 응답을 받으면 ACKED로 바꿉니다.</p>
+<p>이 방식은 수신 측이 주문 ID로 중복을 걸러낼 때만 안전합니다. 이 보장이 없는 매장에서는 원래 주문의 접수 여부를 확인하기 전까지 재전송을 보류해야 합니다.</p>
+<div class="sources"><a href="https://github.com/Ryucho7/orderflow/blob/main/src/main/java/io/github/ryucho7/orderflow/adapter/pos/SimulatedPos.java">모의 POS 코드</a><a href="https://github.com/Ryucho7/orderflow/blob/main/src/main/java/io/github/ryucho7/orderflow/delivery/application/DeliveryWorker.java">전송 처리 코드</a><a href="https://github.com/Ryucho7/orderflow/tree/feature/14-gradle">Gradle 버전</a></div></div></details>
+<details id="sales-tech"><summary>SettlementFlow <span>정산 대사와 재시작</span></summary>
+<div><h3>양쪽 장부에 한쪽 기록만 있는 경우도 찾습니다.</h3>
+<p>PostgreSQL에서 승인·환불을 먼저 집계한 뒤 주문과 FULL JOIN으로 비교합니다. 가상 주문 100만 건과 결제 이벤트 104만 건을 대조해 주문 없는 결제 1만 건을 포함한 101만 건을 판정했습니다. 그중 5만 건은 보류했습니다.</p>
+<p>Spring Batch는 ID 25,000개 구간마다 결과와 마지막 ID를 함께 저장합니다. 실패 후에는 완료된 구간을 건너뛰고, 집계와 마감이 끝나기 전에는 조회 API가 503을 반환합니다.</p>
+<div class="sources"><a href="https://github.com/Ryucho7/settlementflow/blob/main/src/main/resources/sql/match.sql">판정 SQL</a><a href="https://github.com/Ryucho7/settlementflow/blob/main/src/main/java/io/github/ryucho7/settlement/ClosingJob.java">배치 코드</a><a href="https://github.com/Ryucho7/settlementflow/blob/main/src/test/java/io/github/ryucho7/settlement/ClosingTest.java">복구 테스트</a></div></div></details>
+<details id="infra-tech"><summary>AWS · GitHub Actions <span>배포 구조</span></summary><div>
+<h3>공개 화면과 서버 실습 환경을 분리했습니다.</h3>
+<p>이 사이트와 주문 체험은 GitHub Pages에서 실행됩니다. 정산 화면은 AWS 실습에서 만든 합성 데이터의 집계와 보류 내역을 읽습니다. 체험 중 입력한 내용은 서버로 보내지 않으며, 주문 체험도 정산 통계에 더해지지 않습니다.</p>
+<p>별도 AWS 실습에서는 시드니 리전의 EC2에 두 앱을 배포하고 Systems Manager로 접속했습니다. 체험판은 GitHub Actions가 지정된 정적 파일만 묶어 배포합니다.</p>
+<div class="sources"><a href="https://github.com/Ryucho7/orderflow/tree/feature/14-gradle/infra/aws">AWS 실습 코드</a><a href="https://github.com/Ryucho7/orderflow/blob/main/.github/workflows/pages.yml">자동 배포 설정</a></div></div></details>
+</section>
+<section id="me" class="wrap about"><h2>Ryucho7</h2><div><p>주문과 결제 시스템을 만드는 백엔드 개발자입니다. 일상에서 겪을 수 있는 문제를 두 개인 프로젝트로 재현하고, 실패한 뒤에도 올바르게 처리되는지 테스트했습니다.</p>
+<div class="sources"><a href="https://github.com/Ryucho7">GitHub 프로필</a><a href="https://github.com/Ryucho7/orderflow">OrderFlow</a><a href="https://github.com/Ryucho7/settlementflow">SettlementFlow</a></div></div></section>
+</main><footer class="wrap bar"><span>© Ryucho7</span><a href="#top">맨 위로</a></footer>
+</body></html>
