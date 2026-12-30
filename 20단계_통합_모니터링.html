@@ -45,6 +45,7 @@ svg.chart{width:100%;display:block;overflow:visible;touch-action:pan-y;cursor:cr
 </section>
 <div class="split"><section class="panel box"><h3>서버 자원</h3><div id="host"></div></section>
 <section class="panel box"><h3>요청 처리 내역</h3><div id="lambda"></div></section></div>
+<section class="panel box cost" id="recovery"><div class="flex"><h3>통합 서버 · 자동 복구 이력</h3><a href="https://ryucho7.github.io/recovery.html">21단계 장애 실습</a></div><p id="watchSummary"></p><div id="watchRows"></div><p class="footnote">조회 시점의 최신 이력 최대 8건입니다. 위의 기간 필터와 별도로 표시하며, HTTP 응답은 거래 완료를 의미하지 않습니다.</p></section>
 <section class="panel box cost"><h3>계정 예산과 서버 비용</h3><dl id="cost"></dl><p id="costNote" class="footnote"></p></section>
 </div></div></section>
 <section class="study" id="study" hidden>
@@ -226,6 +227,18 @@ function render(reset=false){
   b.innerHTML='<span class="row"><strong>'+names[k][0]+'</strong><i class="dot '+s[0]+'"></i></span><small>'+val(r.req,'건')+' · '+s[1]+'</small>'
  })
  $('project').textContent=names[current][0]
+ // 21단계에서는 복구 요청과 실제 응답 확인을 별도 사건으로 보여 준다.
+ $('recovery').hidden=current!=='outing'
+ if(current==='outing'){
+  const watch=data.real?a.os?.watch:{at:data.at,healthy:7,events:[[data.at-720,'support','silent'],[data.at-600,'support','requested'],[data.at-480,'support','recovered']]}
+  const events={silent:'무응답 감지',attempt:'시도 기록',requested:'재시작 요청',deferred:'재확인 후 보류',uncertain:'결과 미확정',recovered:'두 번 응답 확인',hold:'보호 조건으로 보류',cooldown:'재시작 대기',limit:'시도 한도 도달','http-error':'HTTP 오류 점검'}
+  $('watchSummary').textContent=watch?(data.real?'최근 검사 ':'학습용 예시 ')+when(watch.at,true)+' KST · '+watch.healthy+'/7 응답'+(data.at-watch.at>180?' · 오래된 검사':''):'검사 기록이 없습니다. 서버와 수집 상태를 확인하세요.'
+  $('watchRows').replaceChildren()
+  if(watch&&!watch.events.length)$('watchRows').textContent='저장된 장애·복구 이력 없음'
+  for(const [ts,app,kind] of [...(watch?.events||[])].reverse()){
+   const row=document.createElement('p');row.className='pair';row.textContent=when(ts,true)+' · '+app+' · '+events[kind];$('watchRows').append(row)
+  }
+ }
  $('scope').textContent=names[current][1]
  $('state').textContent=({running:'EC2 실행 중',stopped:'EC2 중지',serverless:'서버리스',pending:'시작 중',stopping:'중지 중'})[a.state]||'상태 미확인'
  $('issue').className='callout '+tag[0]

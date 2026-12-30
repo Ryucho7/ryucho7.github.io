@@ -15,5 +15,6 @@ with tarfile.open(base/'services.tgz','w:gz',compresslevel=1) as out:
         out.add(base/(name+'.jar'),arcname=name+'.jar')
     for sql in ('order/src/main/resources/playground.sql','settlement/src/main/resources/sql/cafe.sql'):
         out.add(base/sql,arcname=sql)
-    for file in ['journey.py','hub.py','infra/launch.py','infra/start.sh']:
+    for file in ['journey.py','hub.py','infra/launch.py','infra/start.sh',
+                 'infra/jvm.py','infra/watch.py','infra/install-watch.sh']:
         out.add(here/file,arcname=Path(file).name)

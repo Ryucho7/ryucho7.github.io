@@ -15,6 +15,13 @@ def targets():
 
 
 class MonitorTests(TestCase):
+    def test_watch_record_only_accepts_known_labels(self):
+        plain='2048000 512000\n1000 200 800'
+        self.assertEqual(m.summary(plain),m.memory(plain))
+        self.assertEqual(m.summary(plain+'\nWATCH incomplete'),m.memory(plain))
+        item=m.summary(plain+'\nWATCH [12,7,[[5,"pay","recovered"],[4,"other","unknown"]]]')
+        self.assertEqual(item['watch']['events'],[[5,'pay','recovered']])
+
     def test_os_formula(self):
         self.assertEqual(m.memory('2048000 512000\n1000 200 800')['mem'],75)
         self.assertEqual(m.memory('2048000 512000\n1000 200 800')['disk'],20)

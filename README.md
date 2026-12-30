@@ -29,6 +29,12 @@
 
 공개 화면에는 가상 지표만 표시합니다. 통합 체험에서 가장 느린 구간을 고르고 5xx와 CPU를 대조해 보세요. 개인용 조회 도구는 CloudWatch 지표와 실행 중인 서버의 메모리 및 디스크 요약을 Git 밖의 별도 파일에 저장합니다.
 
+## 21단계 · 장애 대응과 메모리 개선
+
+[장애 상황 6가지 체험](https://ryucho7.github.io/recovery.html) · [이전 코드 비교](https://ryucho7.github.io/recovery.html#source) · [메모리 실험](https://ryucho7.github.io/recovery.html#memory)
+
+통합 서버에서 매분 로컬 HTTP 응답을 확인합니다. 공통 장애나 최근 미확정 거래가 있으면 재시작을 보류합니다. 로컬 Docker 모의 서버에서만 장애를 주입했고, 개인 모니터링 화면은 통합 서버의 최근 복구 이력을 읽습니다.
+
 ## 실행과 배포
 
 브라우저에서 `index.html`을 열어 낮과 밤 전환, 마감 퀴즈, 개발 이야기를 확인합니다. 체험 링크는 GitHub Pages의 공개 데모로 연결됩니다. 체험판은 전용 HTTPS API를 사용합니다. 실제 결제는 없습니다.

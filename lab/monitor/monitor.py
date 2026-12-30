@@ -37,7 +37,31 @@ METRICS = {
 }
 # SSM에 전달하는 고정된 읽기 명령이다. 주문, 환경 변수, 로그나 토큰은 읽지 않는다.
 READ = """awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} END{if(t>0&&a>0) print t,a;else exit 1}' /proc/meminfo
-df -Pk / | awk 'NR==2 {print $2,$3,$4}'"""
+df -Pk / | awk 'NR==2 {print $2,$3,$4}'
+if test -r /var/lib/outing-watch/state.json; then
+python3 -I -B - <<'PY'
+import json
+s=json.load(open('/var/lib/outing-watch/state.json'))
+print('WATCH',json.dumps([s['last'],sum(d['probe']=='reply' for d in s['slots'].values()),s['events'][-8:]]))
+PY
+fi"""
+
+
+def summary(text):
+    """기존 메모리 응답을 유지한다. 21단계 활동의 고정 이름과 시각만 허용한다."""
+    body,_,tail=text.partition('WATCH ')
+    result=memory(body)
+    if tail:
+        try:
+            latest,healthy,events=json.loads(tail)
+            apps={'outing','cafe-orders','sales','tickets','support','delivery','pay'}
+            kinds={'silent','attempt','requested','deferred','uncertain','recovered','hold','cooldown','limit','http-error'}
+            if type(latest)==int and type(healthy)==int and 0<=healthy<=7:
+                result['watch']={'at':latest,'healthy':healthy,'events':[
+                    [ts,app,kind] for ts,app,kind in events[-8:] if type(ts)==int and app in apps and kind in kinds]}
+        except (TypeError,ValueError,IndexError):
+            pass
+    return result
 
 
 def connect():
@@ -145,7 +169,7 @@ def os_samples(ssm,running):
     for row in rows:
         if row['Status']=='Success' and row['InstanceId'] in running:
             try:
-                values[running[row['InstanceId']]]=memory(row['CommandPlugins'][0]['Output'])
+                values[running[row['InstanceId']]]=summary(row['CommandPlugins'][0]['Output'])
             except (ValueError,KeyError,IndexError):
                 continue
     return values

@@ -25,3 +25,5 @@ WantedBy=multi-user.target
 EOF
 systemctl daemon-reload
 systemctl enable --now outing
+# EC2가 켜져 있을 때만 로컬 HTTP 무응답을 감시한다.
+bash install-watch.sh

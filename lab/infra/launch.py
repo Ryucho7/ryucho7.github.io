@@ -1,6 +1,7 @@
 """첫 부팅 전용. 전용 호스트의 Docker 서비스만 구동한다. 암호는 EC2에서 생성한다."""
 import os, json, subprocess as sp, secrets, time, pathlib
 from pathlib import Path
+from jvm import command
 os.chdir('/opt/outing/releases')
 os.umask(0o077)
 services=json.loads(Path('stack.json').read_text())['services']
@@ -40,8 +41,8 @@ for name in ['orders-db','sales-db','ticket-db','support-db','delivery-db','pay-
         env['KAFKA_LOG_RETENTION_HOURS']='12'
         env['KAFKA_NUM_PARTITIONS']='1'
     if cmd and cmd[0]=='java':
-        cmd=['java','-Xms32m','-Xmx144m','-Xss512k','-XX:+UseSerialGC','-XX:ActiveProcessorCount=2',
-             '-XX:ReservedCodeCacheSize=48m','-XX:MaxDirectMemorySize=48m','-jar','/app.jar']
+        # 기존 서버 교체와 다음 설치에서 같은 설정을 사용한다.
+        cmd=command()
         env['SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE']='1'
         env['SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE']='4'
         env['SERVER_TOMCAT_THREADS_MAX']='15'

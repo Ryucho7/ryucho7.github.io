@@ -36,6 +36,11 @@ jobs:
           test -s "$report" && test ! -L "$report"
           grep -Fqx 'const snapshot=/*PRIVATE_SNAPSHOT*/null' "$report"
           cp "$report" "$RUNNER_TEMP/site/monitor.html"
+          # 시드니 실측 표가 들어간 개인용 복사본은 게시하지 않는다.
+          drill=21단계_장애_복구와_메모리_개선.html
+          test -s "$drill" && test ! -L "$drill"
+          grep -Fqx '<!-- LOCAL_METRICS -->' "$drill"
+          cp "$drill" "$RUNNER_TEMP/site/recovery.html"
           node cafe-3d/publish.cjs "$RUNNER_TEMP/site/cafe-3d"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
