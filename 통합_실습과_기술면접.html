@@ -26,6 +26,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 44px;margin-top:44px!impo
 </style></head><body><header class="wrap bar"><a class="brand" href="https://ryucho7.github.io/">Ryucho7 · 카페의 하루</a><nav aria-label="실습 목록"><a href="#play">통합 체험</a><a href="#study">소스 비교</a><a href="#interview">기술 면접</a></nav></header>
 <main class="wrap"><section id="play">
 <div class="intro"><div class="row" style="margin-bottom:10px"><span id="mode" class="stamp">브라우저 모의 체험</span><a class="switch" id="switch" hidden href="?live=1#play">시드니 서버로 체험하기</a></div><h1>재즈 공연에 가는 날</h1><p>공연장에 커피를 주문했는데 한 잔이 빠졌어요. 예매부터 환불까지 따라가며 지갑과 가게 장부가 어떻게 달라지는지 확인하세요.</p></div>
+<div class="callout" id="hours" hidden>실제 서버는 평일 09:00~19:00(한국시간)에 운영합니다. <span id="availability"></span> <a href="./studio.html#play">모의 체험 열기</a></div>
 <div class="grid"><div class="card art">
 <svg viewBox="0 0 600 194" role="img" aria-label="재즈 공연 입장권과 커피 두 잔"><rect width="600" height="194" fill="#173f36"/>
 <g stroke="#ffd78b" fill="none" stroke-width="3"><path d="M36 30v26m-13-13h26M340 144v20m-10-10h20M554 39v24m-12-12h24"/><path d="M54 126v-34l23-7v30M508 42V15l20-5v26"/><g fill="#ffd78b"><ellipse cx="47" cy="126" rx="7" ry="5"/><ellipse cx="70" cy="115" rx="7" ry="5"/><ellipse cx="501" cy="42" rx="7" ry="5"/><ellipse cx="521" cy="36" rx="7" ry="5"/></g></g>
@@ -212,10 +213,10 @@ CREATE TABLE IF NOT EXISTS cafe.closure (</pre></div>
 <div class="tools"><button id="start" class="primary">60초 연습 시작</button><button id="show">답변과 꼬리 질문</button><b id="time">60초</b></div></div>
 <div class="tools"><input type="search" id="query" aria-label="질문 검색" placeholder="멱등성, 환불, 장애, Redis 등 검색"><select id="group" aria-label="분야"><option value="">전체 분야</option></select><button id="todo" aria-pressed="false">복습할 문제만</button></div>
 <p id="matches"></p><div id="questions"></div></section></main>
-<footer class="wrap row"><a href="https://ryucho7.github.io/">포트폴리오로</a><button id="print">소스 비교와 면접 답변 인쇄</button></footer>
+<footer class="wrap row"><a href="https://ryucho7.github.io/">포트폴리오로</a><a href="https://ryucho7.github.io/power.html">19단계 · AWS 비용과 자동 운영</a><button id="print">소스 비교와 면접 답변 인쇄</button></footer>
 
 <script>
-// GitHub Pages와 파일 미리보기는 모의 계산만 한다. 실제 API 모드에서는 허용된 고정 주소만 호출한다.
+// 기본 체험은 모의 계산만 한다. 실제 API 모드에서는 허용된 고정 주소만 호출한다.
 const online=location.origin==='https://ryucho7.github.io'
 const cloud=online&&new URLSearchParams(location.search).get('live')==='1'
 const local=cloud||location.origin==='http://127.0.0.1:19400'
@@ -313,7 +314,21 @@ $('reset').onclick=()=>{
  if(local&&!confirm('다른 실습 공간을 열까요? 기존 주문이나 예매는 자동 취소되지 않습니다.'))return
  state=fresh();token=identity();store(demo,state);$('hint').textContent='';$('summary').textContent='';render()
 }
-render();if(local)run('status')
+// 안내 시간과 실제 서버 상태를 구분한다. 주말에 직접 켠 경우에도 사용자가 조회로 확인할 수 있다.
+function regularHours(){
+ const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',weekday:'short',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date())
+ const part=k=>parts.find(p=>p.type===k).value
+ return !['Sat','Sun'].includes(part('weekday'))&&Number(part('hour'))>=9&&Number(part('hour'))<19
+}
+function updateHours(){
+ $('hours').hidden=!cloud
+ if(cloud)$('availability').textContent=regularHours()?'시작 직후에는 준비에 몇 분 걸릴 수 있어요.':'지금은 정규 운영 시간 밖입니다. 주말에 직접 서버를 켰다면 상태를 조회하세요.'
+}
+updateHours()
+if(cloud)setInterval(updateHours,60000)
+// 휴무 시간에 새 거래로 시작하지 않는다. 이전 거래가 있을 수 있어 조회를 먼저 제안한다.
+if(cloud&&!regularHours())unknown=true
+render();if(local&&!unknown)run('status')
 if(cloud){
  $('scope').textContent+=' 가상 거래와 임의 방문 키를 시드니 서버에서 처리합니다. 실제 결제나 유료 AI 요청은 발생하지 않습니다.'
 }

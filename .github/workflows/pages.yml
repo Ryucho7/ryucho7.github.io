@@ -29,6 +29,8 @@ jobs:
           done
           test -s 통합_실습과_기술면접.html && test ! -L 통합_실습과_기술면접.html
           cp 통합_실습과_기술면접.html "$RUNNER_TEMP/site/studio.html"
+          test -s 19단계_AWS_비용과_자동운영.html && test ! -L 19단계_AWS_비용과_자동운영.html
+          cp 19단계_AWS_비용과_자동운영.html "$RUNNER_TEMP/site/power.html"
           node cafe-3d/publish.cjs "$RUNNER_TEMP/site/cafe-3d"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

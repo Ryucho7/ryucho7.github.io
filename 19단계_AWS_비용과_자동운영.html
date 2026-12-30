@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>19단계 · 서버를 쉬게 하는 시간 | Ryucho7</title>
+<style>
+@font-face{font-family:Read;src:url('./PretendardVariable.woff2') format('woff2');font-display:swap}
+*{box-sizing:border-box}body{margin:0;background:#faf9f2;color:#183e37;font:17px/1.7 Read,"Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+a{color:#155d4d;text-underline-offset:4px}a:hover{text-decoration-thickness:2px}input,button{font:inherit;color:inherit}button{cursor:pointer}input[type=range]{accent-color:#206657;width:100%;min-height:48px}button,select{border-radius:10px;border:1px solid #718f80;background:#fff;padding:8px 15px;min-height:48px}button:hover{background:#f8e5bc}
+:focus-visible{outline:3px solid #bf4b12;outline-offset:4px}
+main,header,footer{width:min(1060px,92%);margin:auto}header,nav,.flex,.links{display:flex;align-items:center;gap:10px 22px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #b7cabe;padding:14px 0}header a,nav a,.links a{min-height:48px;display:inline-flex;align-items:center}header>a{font-size:22px;font-weight:800;text-decoration:none}nav a{font-size:16px}
+.hero{padding:56px 0 44px;display:grid;grid-template-columns:1.05fr 1fr;gap:44px;align-items:center}h1,h2,h3,p{margin:0}p+p{margin-top:14px}h1,h2,h3{line-height:1.25;text-wrap:balance;letter-spacing:-.035em}h1{font-size:clamp(34px,4.6vw,56px);margin:14px 0 22px}h2{font-size:clamp(25px,3vw,34px);margin:10px 0 18px}h3{font-size:21px;margin-bottom:12px}.tag{font-weight:750;color:#994423;font-size:16px}.hero p{font-size:19px;max-width:36em}
+.board{background:#163e36;padding:28px 30px;border-radius:20px;color:#fff9eb}.board b{font-size:28px;color:#ffda92}.board small{color:#d6e7db}.flex{justify-content:space-between}.marks{display:grid;grid-template-columns:9fr 10fr 5fr;font-size:13px;margin-top:22px}.marks span:last-child{display:flex;justify-content:space-between}.band{height:26px;background:repeating-linear-gradient(120deg,#31574f 0 6px,#45685c 6px 8px);border-radius:5px;overflow:hidden;margin:4px 0 12px}.band i{display:block;background:#ffc375;margin-left:37.5%;width:41.66667%;height:100%}.board p{font-size:16px;margin:12px 0 0;color:#f8e6bd}
+section{padding:38px 0;border-top:1px solid #bdcec0;scroll-margin-top:16px}.calc,.code{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:22px}.calc{background:#fff;border:1px solid #cbdacb;padding:28px;border-radius:18px;gap:40px}.receipt{padding-left:28px;border-left:1px dashed #96b4a2}.receipt .flex{padding:7px 0}.receipt .total{border-top:2px solid #29584a;margin-top:12px;padding-top:14px;font-size:23px;font-weight:750}label{font-weight:650}.line{height:12px;margin:4px 0 14px;background:#e5ece4;border-radius:4px;overflow:hidden}.line div{height:100%;background:#256a59}#oldbar{background:#c4784a}small,.sub{color:#49645a;font-size:15px;line-height:1.55}.sub{margin:14px 0 0}.code>div,.calc>div{min-width:0}pre{margin:0 0 14px;padding:18px;background:#143831;color:#ffefc8;border-radius:12px;font:14px/1.65 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}code{overflow-wrap:anywhere}ul,ol{padding-left:23px}li{margin-bottom:10px}section>p,li{max-width:76ch}.box{margin-top:24px;padding:16px 22px;border-left:4px solid #ba713b;background:#fff1d8}.quiz{padding:20px 0;border-top:1px dashed #b5cbbd}.quiz summary{font-weight:730;cursor:pointer;min-height:48px}.quiz p{max-width:74ch}footer{padding:24px 0 56px;border-top:1px solid #a9c3b1}footer p{font-size:15px}
+@media(max-width:760px){.hero,.calc,.code{grid-template-columns:minmax(0,1fr);gap:22px}.hero{padding:32px 0}.calc,.board{padding:20px}.receipt{padding:18px 0 0;border:0;border-top:1px dashed #96b4a2}nav{gap:6px 16px}header{gap:0}section{padding:28px 0}body{font-size:16px}.hero p{font-size:17px}.board b{font-size:23px}.flex{gap:6px}pre{font-size:13px;padding:14px}}
+@media print{header,button,input,.links{display:none!important}body{font-size:11pt;background:white}.hero,.calc,.code,pre,.quiz{break-inside:avoid}.board,pre,.board b,.board small,.board p{background:white;color:#143831}.hero,section{padding:18px 0}h1{font-size:28pt}}
+</style></head>
+<body>
+<header><a href="https://ryucho7.github.io/">Ryucho7 · 운영 실습</a><nav aria-label="학습 순서"><a href="#cost">비용 계산</a><a href="#code">소스 비교</a><a href="#weekend">주말 실습</a><a href="#checks">검증</a></nav></header>
+<main>
+<div class="hero"><div><span class="tag">19단계 &nbsp; / &nbsp; AWS 비용 최적화</span>
+<h1>카페가 문을 닫으면<br>서버도 쉬어요.</h1>
+<p>포트폴리오를 보는 시간에만 서버 세 대를 켭니다. 밤과 주말에도 홈페이지에서 모의 주문과 면접 연습을 할 수 있어요.</p></div>
+<div class="board" aria-label="한국시간 평일 9시부터 19시까지 운영, 주말은 신청 시에만 가동">
+<div class="flex"><strong>월요일 — 금요일</strong><small>한국시간</small></div>
+<b>09:00 — 19:00</b>
+<div class="marks"><span>00시</span><span>09시</span><span>19시 <span>24시</span></span></div>
+<div class="band"><i></i></div>
+<div class="flex"><span>토요일 · 일요일</span><strong>기본 휴무</strong></div><div class="band"></div>
+<p>주말에는 작업할 시간을 정하고 직접 켤 수 있습니다. 종료 시각이 되면 자동으로 꺼집니다.</p></div></div>
+<section id="cost"><span class="tag">01 &nbsp; 비용을 결정하는 두 가지</span>
+<h2>서버를 꺼도 디스크 비용은 남습니다</h2>
+<p>기존 카페와 예매 서버에 각각 24GB, 통합 서버에 30GB가 연결돼 있습니다. 총 78GB의 디스크는 계속 보관하고 서버와 자동 할당 공인 IPv4를 쓰는 시간만 줄입니다.</p>
+<div class="calc"><div>
+<label class="flex" for="count">서버 대수 <output id="nv"></output></label><input type="range" id="count" min="3" max="7" value="3">
+<label class="flex" for="hours">평일 하루 가동 시간 <output id="hv"></output></label><input type="range" id="hours" min="1" max="24" value="10">
+<label class="flex" for="extra">주말 추가 시간 · 매주 합계 <output id="ev"></output></label><input type="range" id="extra" min="0" max="16" value="0">
+<button id="reset">기본값으로</button>
+<p class="sub">비교용 계산기입니다. 슬라이더로 AWS가 변경되지 않습니다. 추가 서버는 대당 24GB로 가정합니다.</p></div>
+<div class="receipt" aria-live="polite">
+<h3>6개월 예상 기본 비용</h3>
+<div class="flex"><span>매일 24시간</span><b id="old"></b></div><div class="line"><div id="oldbar"></div></div>
+<div class="flex"><span>선택한 시간</span><b id="new"></b></div><div class="line"><div id="newbar"></div></div>
+<div class="flex"><span>EC2 + 공인 IPv4</span><span id="server"></span></div><div class="flex"><span>gp3 디스크</span><span id="disk"></span></div>
+<div class="flex total"><span>월평균</span><span id="month"></span></div>
+<p id="room" class="sub"></p></div></div>
+<p class="sub">시드니 Linux t3.small 한 시간 $0.0264 + 공인 IPv4 $0.005, gp3 월 GB당 $0.096. 2026년 12월 30일 기준으로 평일 130일과 주말 26회, 디스크 6개월을 사용합니다. 상시 가동은 월 730시간 기준입니다. 예시 한도 $200, 별도 예비금 $15를 가정합니다. 실제 사용료와 크레딧은 달라질 수 있습니다.</p>
+<div class="box"><b>직접 해 보기</b> &nbsp; 서버를 네 대로 바꿔 보세요. 추가 서버도 평일 내내 켜면 예시 한도를 넘습니다. 실제 자동화 대상은 기존 세 대로 제한했습니다.</div>
+</section>
+<section id="code"><span class="tag">02 &nbsp; 기존 소스와 비교</span>
+<h2>서버를 만드는 코드에 운영 시간을 더하기</h2>
+<p>기존 CloudFormation은 인스턴스와 디스크를 생성합니다. 언제 꺼야 하는지 결정할 코드는 별도의 스택에 두었습니다. 주문·정산·예매 API의 요청과 응답은 그대로 사용합니다.</p>
+<div class="code"><div><h3>기존 · 서버의 사양</h3><pre># six.yaml 설정 중 일부
+Type: AWS::EC2::Instance
+InstanceType: t3.small
+AssociatePublicIpAddress: true
+VolumeSize: 30</pre>
+<p>방문자가 없어도 EC2가 실행 중인 시간은 계속 쌓입니다. 공인 IP는 다시 시작할 때 바뀔 수 있습니다. 기존 중계 함수는 사설 IP를 사용합니다.</p>
+<div class="links"><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/4169bc6/lab/infra/six.yaml">기존 six.yaml</a></div></div>
+<div><h3>추가 · 가동 조건</h3><pre># deploy.py
+OPEN = 9
+HOURS = 10
+
+# power.py의 시간 판정
+inside = now.weekday()&lt;5 and (
+    now.hour-start
+) % 24 &lt; hours</pre>
+<p>파이썬에서 월요일은 0, 일요일은 6입니다. 금요일 18시에는 18 − 9가 9여서 열려 있고 19시에는 10이 되어 닫힙니다. 공휴일도 월~금이면 가동합니다.</p>
+<div class="links"><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/lab/power/deploy.py">deploy.py</a><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/lab/power/power.py">power.py</a></div></div></div>
+</section>
+<section><span class="tag">03 &nbsp; 예약부터 중지까지</span>
+<h2>매일 깨우는 것은 작은 함수 한 개입니다</h2>
+<ol>
+<li><b>EventBridge Scheduler</b>가 다음 실행 시각을 저장합니다. 한국시간 09:00은 같은 날 UTC 00:00, 19:00은 UTC 10:00입니다. 매일 시작·중지 조건을 검사합니다.</li>
+<li><b>Lambda</b>가 예약 발송 시각과 현재 한국시간을 비교합니다. 5분 이상 늦은 요청은 넘깁니다. 토·일요일에는 정기 시작을 건너뜁니다.</li>
+<li><b>시작 전</b>에 무료 플랜과 잔액을 조회합니다. 남은 평일의 가동비, 매일 발생할 디스크 비용과 예비금 $15를 합산합니다. 금액이 부족하거나 조회에 실패하면 시작하지 않습니다.</li>
+<li><b>중지할 때</b>는 잔액을 읽을 필요가 없습니다. 실행 중인 서버에 정상 종료를 요청합니다. 매시 10분에 보조 점검을 하며 운영 시간 밖에 계속 실행 중인 서버만 중지합니다.</li>
+<li><b>재시작할 때</b>는 기존 디스크를 연결한 채 Docker가 컨테이너를 다시 시작합니다. EC2의 running 표시와 실제 주문 API 준비 완료는 서로 다른 단계입니다.</li>
+</ol>
+<div class="code"><div><h3>기존 · 애플리케이션 재시작</h3><pre># launch.py에서 Docker에 주던 옵션
+--restart unless-stopped</pre>
+<p>컨테이너를 다시 띄우는 옵션입니다. 꺼진 EC2 자체를 켜는 기능은 없습니다.</p></div>
+<div><h3>추가 · EC2 전원 전환</h3><pre># power.py의 핵심 흐름을 줄인 예
+if state == 'stopped' and can_start:
+    ec2.start_instances(InstanceIds=[host])
+if state == 'running' and must_stop:
+    ec2.stop_instances(InstanceIds=[host])</pre><p>상태를 비교한 뒤에만 요청합니다. 강제 중지나 삭제는 하지 않습니다. 외부 체험 API에는 전원 권한을 주지 않았습니다.</p></div></div>
+<div class="box">중지 직전에 결제 응답을 받지 못했다면 다시 결제하지 마세요. 같은 탭의 상태 조회와 원장 대조를 먼저 사용합니다. 기간이 만료된 가상 주문은 자동으로 복구되지 않을 수 있습니다.</div></section>
+<section id="weekend"><span class="tag">04 &nbsp; 나만의 주말 실습</span><h2>종료 시각부터 예약하고 켭니다</h2>
+<p>예를 들어 토요일 오후 2시에 2시간을 신청합니다. 먼저 오후 4시 종료 예약을 만들고, AWS에 저장된 시각과 대상이 맞을 때만 시작합니다. PC를 꺼도 AWS의 종료 예약은 남습니다. 세 대를 주말에 2시간 더 쓰면 약 $0.19가 추가됩니다.</p>
+<ol><li>개인 PC에서 주말 실행 도구를 열고 1~8시간을 고릅니다. AWS 로그인이 필요합니다. 일요일 자정을 넘는 신청은 거절합니다.</li>
+<li>같은 시간에 또 실행하면 기존 종료 시각과 서버 상태만 보여 줍니다. 시간이 늘어나거나 새 서버가 생기지 않습니다.</li>
+<li>콘솔에서 서버만 켜면 보조 점검이 다시 끌 수 있으므로 주말 실행 도구를 사용하세요. 기동 후 <a href="https://ryucho7.github.io/studio.html?live=1#play">통합 체험</a>에서 ‘현재 상태 조회’를 누릅니다. 준비가 늦어지면 잠시 후 다시 조회하세요. 운영 시간 밖에 자동으로 주문을 전송하지 않습니다.</li></ol>
+<div class="links"><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/lab/power/weekend.py">주말 작업 소스 보기</a><a href="https://ryucho7.github.io/studio.html#play">24시간 모의 체험</a></div>
+</section>
+<section id="checks"><span class="tag">05 &nbsp; 운영 확인과 면접 연습</span><h2>어떤 기록을 보면 될까요?</h2>
+<ul><li>시드니의 EventBridge Scheduler에서 <b>ryucho7-power19</b> 그룹을 선택합니다. start, stop, guard 예약과 주말 신청 시 weekend-close 예약을 확인합니다.</li>
+<li>CloudWatch의 <b>/aws/lambda/ryucho7-power19</b> 로그에서 action, budget, accepted를 확인합니다. accepted는 전원 요청 수락 수입니다. EC2 상태와 실제 API 응답은 따로 확인합니다.</li>
+<li>AWS 청구 화면에서 잔액과 만료일을 함께 확인합니다. CPU 초과 사용, 로그, API, 네트워크 등은 계산기에서 제외했습니다. 이 안전장치는 계정 전체의 지출 한도를 강제하지 않습니다.</li></ul>
+<details class="quiz"><summary>왜 서버를 삭제하지 않고 중지하나요?</summary><p>연결된 EBS 데이터를 보존하고 기존 인스턴스 ID로 재개할 수 있습니다. 중지 중에도 디스크 비용은 남습니다. 메모리에만 있는 데이터나 만료 시간이 지난 실습 기록까지 보장하지는 않습니다.</p></details>
+<details class="quiz"><summary>왜 예산 API 장애 때 시작과 중지를 다르게 처리하나요?</summary><p>시작은 추가 비용을 발생시키므로 잔액을 모르면 보류합니다. 중지는 추가 비용을 줄이는 작업이라 잔액 조회 장애와 분리합니다.</p></details>
+<details class="quiz"><summary>네 번째 프로젝트를 추가하려면 어디를 바꾸나요?</summary><p>실제 서버 종류와 볼륨을 확인한 뒤 비용 계산, 스택 목록, 대상 수 검사, IAM 권한과 회귀 테스트를 함께 변경합니다. 새 EC2를 발견했다는 이유만으로 자동 제어하지 않습니다.</p></details>
+<div class="links"><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/lab/power/test_power.py">테스트 코드</a><a href="https://ryucho7.github.io/studio.html#interview">기술 면접 24문제</a><button id="print">인쇄하기</button></div></section>
+</main>
+<footer><p>공식 자료</p><div class="links"><a href="https://docs.aws.amazon.com/scheduler/latest/UserGuide/schedule-types.html">예약 시각</a><a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/Stop_Start.html">EC2 중지와 시작</a><a href="https://aws.amazon.com/free/free-tier-faqs/">무료 플랜</a><a href="https://aws.amazon.com/ec2/pricing/on-demand/">EC2 요금</a><a href="https://aws.amazon.com/ebs/pricing/">EBS 요금</a><a href="https://aws.amazon.com/vpc/pricing/">공인 IPv4 요금</a></div></footer>
+<script>
+// 입력은 이 문서 안에서만 계산한다. 시뮬레이션은 실제 AWS 예약이나 인스턴스를 변경하지 않는다.
+const $=id=>document.getElementById(id),money=v=>'$'+v.toFixed(2)
+function show(){
+ const n=+$('count').value,h=+$('hours').value,extra=+$('extra').value
+ const disk=(78+(n-3)*24)*.096*6,server=n*.0314*(130*h+26*extra)
+ const prev=n*.0314*730*6+disk,total=server+disk,rest=200-total
+ const info={nv:n+'대',hv:h+'시간',ev:extra+'시간',old:money(prev),new:money(total),server:money(server),disk:money(disk),month:money(total/6)}
+ for(const [k,v] of Object.entries(info))$(k).textContent=v
+ $('oldbar').style.width='100%'
+ $('newbar').style.width=(100*total/prev)+'%'
+ $('room').textContent=rest<0?'예시 한도보다 '+money(-rest)+' 많습니다.':rest<15?'예비금 $15를 확보하려면 '+money(15-rest)+'를 더 줄여야 합니다.':'기본 비용을 뺀 여유는 '+money(rest)+'입니다. 예비금 $15를 따로 두면 '+money(rest-15)+' 남습니다.'
+}
+document.querySelectorAll('input').forEach(input=>input.oninput=show)
+$('reset').onclick=()=>{for(const e of document.querySelectorAll('input'))e.value=e.defaultValue;show()}
+$('print').onclick=()=>window.print()
+let opened=[]
+addEventListener('beforeprint',()=>{opened=[...document.querySelectorAll('details:not([open])')];opened.forEach(d=>d.open=true)})
+addEventListener('afterprint',()=>opened.forEach(d=>d.open=false))
+show()
+</script></body></html>
