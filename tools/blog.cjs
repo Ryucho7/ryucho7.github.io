@@ -6,12 +6,14 @@ const path = require('node:path');
 const {marked} = require('marked');
 const repo = process.argv[2];
 if (!repo) throw Error('OrderFlow 저장소 경로가 필요합니다.');
-const revision = '0cd6ed4351af3e4393c31118ae73894f10cc1c42';
+// 기존 글은 발행 당시의 코드 링크를 유지한다. 새 글은 추가한 커밋에서 직접 읽는다.
+const revision = '65844a7dfb9fa8565123f4b19b6149dc0b9a44c1';
+const firstEdition = '0cd6ed4351af3e4393c31118ae73894f10cc1c42';
 const root = path.resolve(__dirname, '..');
 const git = (...args) => execFileSync('git', ['-C', repo, '-c', 'core.quotepath=false', ...args], {encoding:'utf8'});
 const paths = new Set(git('ls-tree','-r','--name-only',revision).trim().split('\n'));
 const folder = 'docs/운영에서_배운_백엔드/';
-const source = p => 'https://github.com/Ryucho7/orderflow/blob/'+revision+'/'+p.split('/').map(encodeURIComponent).join('/');
+const source = (p,ref) => 'https://github.com/Ryucho7/orderflow/blob/'+ref+'/'+p.split('/').map(encodeURIComponent).join('/');
 const esc = s => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const links = [
   ['approval','결제와 주문','결제는 승인됐는데, 매장에는 왜 주문이 없을까?', '권한이 만료된 브라우저는 계속 거절하면서, 이미 승인된 주문 한 건만 복구했다.'],
@@ -20,15 +22,16 @@ const links = [
   ['receipts','매출 대사','매출 전표 5,254건 중 한 건을 끝까지 보내지 않은 이유','결제 금액이 맞는 전표도 외부 전송을 보류해야 하는 경우가 있다.'],
   ['deployment','Docker와 AWS','서버 13대에 배포하다 한 대가 멈췄다. Docker로 옮기면 무엇이 달라질까?', '기존 서버의 원복과 재개, AWS의 후보 전환, Nginx에서 진행 중인 요청을 비교했다.'],
   ['redis','Redis 장애','Redis가 PONG을 보내는데도 주문에 실패할 수 있을까?', '읽기는 되지만 쓰기가 거절되는 Redis에서 같은 주문을 두 번 요청했다.'],
-  ['migration','데이터 이전','매장 DB를 옮긴 직후 응답이 끊겼다. 같은 복사를 다시 실행해도 될까?', '포인트 1점 차이부터 불확실한 커밋, 전표 5만 건의 적재 비용까지 확인했다.']
+  ['migration','데이터 이전','매장 DB를 옮긴 직후 응답이 끊겼다. 같은 복사를 다시 실행해도 될까?', '포인트 1점 차이부터 불확실한 커밋, 전표 5만 건의 적재 비용까지 확인했다.'],
+  ['actions','GitHub Actions','5시간을 기다린 배포가 28초 만에 끝났다','블로그 배포는 취소됐는데 글은 전부 공개됐다. 실행 기록을 따라가며 재시도와 복구를 멈출 조건을 실험했다.',revision]
 ];
-const posts = links.map(([slug,topic,headline,summary],i)=>{
-  const prefix = i ? folder+['','02','03','04','05','07','08'][i]+'_' : 'docs/결제는_승인';
+const posts = links.map(([slug,topic,headline,summary,ref=firstEdition],i)=>{
+  const prefix = i ? folder+['','02','03','04','05','07','08','09'][i]+'_' : 'docs/결제는_승인';
   const matches = [...paths].filter(p=>p.startsWith(prefix)&&p.endsWith('.md'));
   if (matches.length!==1) throw Error(prefix);
-  const file = matches[0], raw = git('show',revision+':'+file).replaceAll('\r','').trim();
+  const file = matches[0], raw = git('show',ref+':'+file).replaceAll('\r','').trim();
   const [first,...rest]=raw.split('\n');
-  return {slug,topic,headline,summary,file,title:first.slice(2),raw:rest.join('\n').trim(),i};
+  return {slug,topic,headline,summary,file,ref,title:first.slice(2),raw:rest.join('\n').trim(),i};
 });
 const brand="<svg width=\"36\" height=\"36\" viewBox=\"0 0 40 40\" aria-hidden=\"true\"><path fill=\"#f7ac50\" stroke=\"#193c36\" stroke-width=\"2.6\" stroke-linejoin=\"round\" d=\"M3 18 4 4l10 6q6-2 12 0L36 4l1 14q4 18-17 18T3 18Z\"/><path d=\"M12 20v2m16-2v2m-12 5q3 2 4-1 1 3 4 1\" fill=\"none\" stroke=\"#193c36\" stroke-linecap=\"round\" stroke-width=\"2.6\"/></svg>";
 const arrow='<svg class="arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>';
@@ -60,19 +63,23 @@ function diagram(slug){
 }
 // 상대 문서 경로를 공개 글 또는 원본 커밋으로 해석하고 누락이 있으면 생성을 멈춘다.
 function resolve(post,href) {
+  // 30단계 공개 실습은 Pages와 비상 배포본에서 모두 같은 사이트 안으로 연결한다.
+  if(href==='https://ryucho7.github.io/direct.html') return '../../direct.html';
+  if(href==='https://www.githubstatus.com/incidents/7tc25rmr251l'||
+     href==='https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#concurrency') return href;
   if(href.startsWith('#')||href.startsWith('https://github.com/')) return href;
   const [rel,anchor]=href.split('#');
   const dest=path.posix.join(path.posix.dirname(post.file),decodeURIComponent(rel));
   if(!paths.has(dest)) throw Error(dest);
   const other=posts.find(p=>p.file===dest);
-  const url=other?'../'+other.slug+'/':dest===folder+'운영에서_배운_백엔드_목차.md'?'../':source(dest);
+  const url=other?'../'+other.slug+'/':dest===folder+'운영에서_배운_백엔드_목차.md'?'../':source(dest,post.ref);
   return url+(anchor?'#'+anchor:'');
 }
 function page(post,inner){
   const base=post?'../':'./';
   const route=post?post.slug+'/':'';
   const title=post?post.title+' · Ryucho7':'운영에서 배운 백엔드 · Ryucho7 기술 블로그';
-  const desc=post?post.summary:'결제와 주문, 데이터베이스, 배포 장애에서 배운 내용을 직접 재현한 일곱 편의 기술 기록입니다.';
+  const desc=post?post.summary:'결제와 주문, 데이터베이스, 배포 장애에서 배운 내용을 직접 재현한 여덟 편의 기술 기록입니다.';
   const html=`<!doctype html>
 <!-- tools/blog.cjs가 생성한 공개 문서. 본문은 OrderFlow 원본에서 관리한다. -->
 <html lang="ko"><head>
@@ -93,7 +100,7 @@ function page(post,inner){
   fs.writeFileSync(path.join(dir,'index.html'),html);
 }
 page(null,`<section class="intro"><h1>운영에서 배운 백엔드</h1>
-<p>결제는 끝났는데 주문이 보이지 않을 때, 무엇부터 확인해야 할까요? <br>현장에서 마주한 문제를 코드로 다시 실험한 일곱 편의 기록입니다.</p></section>
+<p>결제는 끝났는데 주문이 보이지 않을 때, 무엇부터 확인해야 할까요? <br>현장에서 마주한 문제를 코드로 다시 실험한 여덟 편의 기록입니다.</p></section>
 <ul class="entries">${posts.map(p=>`<li><a href="./${p.slug}/"><span class="topic">${p.topic}</span><div><h2>${esc(p.headline)}</h2><p>${esc(p.summary)}</p></div>${arrow}</a></li>`).join('\n')}</ul>`);
 for(const p of posts){
   const headings=[];
@@ -110,7 +117,7 @@ for(const p of posts){
   if(/language-mermaid|<script|^## /m.test(body)) throw Error(p.slug);
   const jump=(t,label)=>t?`<a href="../${t.slug}/"><small>${label}</small>${esc(t.headline)}</a>`:'<a href="../">전체 글 보기</a>';
   page(p,`<article><div class="headline"><a href="../">전체 글</a><span>${p.topic}</span><h1>${esc(p.title)}</h1></div>
-<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기">${headings.join('')}<a href="${source(p.file)}">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong>${headings.join('')}<a class="source" href="${source(p.file)}">GitHub 원문 보기</a></nav></aside>
+<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기">${headings.join('')}<a href="${source(p.file,p.ref)}">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong>${headings.join('')}<a class="source" href="${source(p.file,p.ref)}">GitHub 원문 보기</a></nav></aside>
 <div class="prose">${body}</div></div>
 <nav class="jump" aria-label="글 이동">${jump(prev,'이전 글')}${jump(next,'다음 글')}</nav></article>`);
 }

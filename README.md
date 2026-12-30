@@ -55,7 +55,7 @@ TicketFlow를 로컬 Docker 내부망에서 10~1,000 VU로 측정했습니다. �
 
 ## [운영에서 배운 백엔드 · 기술 블로그](https://ryucho7.github.io/blog/)
 
-결제와 주문, 매출 대사, 데이터 이관, 복원 성능, 배포, Redis 장애 사례 7편을 제공합니다. 문서와 표는 JavaScript 없이 읽을 수 있습니다. [정적 문서 생성 도구](tools/blog.cjs)는 지정한 OrderFlow 커밋의 글만 읽습니다. Node.js 24와 marked 17.0.5를 준비하고 이 저장소에서 `node tools/blog.cjs ../JUNE_PROJECT`를 실행해 다시 생성합니다.
+결제와 주문, 매출 대사, 데이터 이관, 복원 성능, 배포, Redis 장애 사례 8편을 제공합니다. [5시간을 기다린 배포가 28초 만에 끝났다](https://ryucho7.github.io/blog/actions/)에서는 GitHub Actions 실행 기록과 복구 실험을 다룹니다. 문서와 표는 JavaScript 없이 읽을 수 있습니다. [정적 문서 생성 도구](tools/blog.cjs)는 지정한 OrderFlow 커밋의 글만 읽습니다. Node.js 24와 marked 17.0.5를 준비하고 이 저장소에서 `node tools/blog.cjs ../JUNE_PROJECT`를 실행해 다시 생성합니다.
 
 ## 29단계 · 통합 기술 면접
 

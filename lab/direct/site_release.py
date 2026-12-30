@@ -50,7 +50,7 @@ def package():
             files[name] = data
     require(all(asset(k) in files for k in PROBES), '필수 페이지 누락')
     require(all('blog/'+slug+'/index.html' in files for slug in
-                ('approval','settings','pages','receipts','deployment','redis','migration')),
+                ('approval','settings','pages','receipts','deployment','redis','migration','actions')),
             '블로그 본문 누락')
     entries = {'site/'+name:body for name,body in files.items()}
     entries['index.py'] = Path(__file__).with_name('index.py').read_bytes()

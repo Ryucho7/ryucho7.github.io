@@ -1,0 +1,165 @@
+<!doctype html>
+<!-- tools/blog.cjs가 생성한 공개 문서. 본문은 OrderFlow 원본에서 관리한다. -->
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>5시간을 기다린 배포가 28초 만에 끝났다 · Ryucho7</title><meta name="description" content="블로그 배포는 취소됐는데 글은 전부 공개됐다. 실행 기록을 따라가며 재시도와 복구를 멈출 조건을 실험했다.">
+<link rel="canonical" href="https://ryucho7.github.io/blog/actions/">
+<link rel="stylesheet" href="../../font.css"><link rel="stylesheet" href="../read.css">
+</head><body id="top">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><div class="wrap"><a class="brand" href="../../"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path fill="#f7ac50" stroke="#193c36" stroke-width="2.6" stroke-linejoin="round" d="M3 18 4 4l10 6q6-2 12 0L36 4l1 14q4 18-17 18T3 18Z"/><path d="M12 20v2m16-2v2m-12 5q3 2 4-1 1 3 4 1" fill="none" stroke="#193c36" stroke-linecap="round" stroke-width="2.6"/></svg>Ryucho7</a><nav aria-label="사이트"><a href="../../">포트폴리오</a><a href="../" >기술 블로그</a></nav></div></header>
+<main id="main" class="wrap"><article><div class="headline"><a href="../">전체 글</a><span>GitHub Actions</span><h1>5시간을 기다린 배포가 28초 만에 끝났다</h1></div>
+<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기"><a href="#part-1">취소된 글은 어디로 갔을까?</a><a href="#part-2">5시간 중 작업이 실제로 실행된 시간은?</a><a href="#part-3">다음 배포가 긴급 패치라면?</a><a href="#part-4">복구 명령이 더 새 배포를 지울 수 있다</a><a href="#run">직접 재현하기</a><a href="https://github.com/Ryucho7/orderflow/blob/65844a7dfb9fa8565123f4b19b6149dc0b9a44c1/docs/%EC%9A%B4%EC%98%81%EC%97%90%EC%84%9C_%EB%B0%B0%EC%9A%B4_%EB%B0%B1%EC%97%94%EB%93%9C/09_GitHub_Actions_%EB%B0%B0%ED%8F%AC%EA%B0%80_5%EC%8B%9C%EA%B0%84_%EB%8C%80%EA%B8%B0%ED%95%9C_%EC%9D%B4%EC%9C%A0.md">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong><a href="#part-1">취소된 글은 어디로 갔을까?</a><a href="#part-2">5시간 중 작업이 실제로 실행된 시간은?</a><a href="#part-3">다음 배포가 긴급 패치라면?</a><a href="#part-4">복구 명령이 더 새 배포를 지울 수 있다</a><a href="#run">직접 재현하기</a><a class="source" href="https://github.com/Ryucho7/orderflow/blob/65844a7dfb9fa8565123f4b19b6149dc0b9a44c1/docs/%EC%9A%B4%EC%98%81%EC%97%90%EC%84%9C_%EB%B0%B0%EC%9A%B4_%EB%B0%B1%EC%97%94%EB%93%9C/09_GitHub_Actions_%EB%B0%B0%ED%8F%AC%EA%B0%80_5%EC%8B%9C%EA%B0%84_%EB%8C%80%EA%B8%B0%ED%95%9C_%EC%9D%B4%EC%9C%A0.md">GitHub 원문 보기</a></nav></aside>
+<div class="prose"><p>기술 블로그에 글 일곱 편을 올렸다. GitHub에는 파일이 다 보였다. 그런데 홈페이지를 열면 어제 보던 화면이 나왔고, <code>/blog/</code>를 직접 열면 404가 떴다. 배포 기록에서 블로그를 올린 커밋을 찾았더니 상태가 <strong>cancelled</strong>였다.</p>
+<p>취소된 배포를 다시 실행해야 할까? 먼저 <strong>그다음에 올라온 커밋</strong>을 열어 봤다.</p>
+<h2 id="part-1">1. 취소된 글은 어디로 갔을까?</h2>
+<p>2026년 12월 31일 새벽, 홈페이지에 세 번 연달아 변경을 올렸다. 아래 시각은 모두 한국시간이다.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="비교 표"><table>
+<thead>
+<tr>
+<th>실행 생성</th>
+<th>변경 내용</th>
+<th>오전 3시 49분에 본 상태</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>03:14:32</td>
+<td><a href="https://github.com/Ryucho7/ryucho7.github.io/actions/runs/52810741441">기본 화면을 3D로 전환</a></td>
+<td><code>queued</code></td>
+</tr>
+<tr>
+<td>03:16:17</td>
+<td><a href="https://github.com/Ryucho7/ryucho7.github.io/actions/runs/52811065051">기술 블로그 7편 추가</a></td>
+<td><code>cancelled</code></td>
+</tr>
+<tr>
+<td>03:20:10</td>
+<td><a href="https://github.com/Ryucho7/ryucho7.github.io/actions/runs/52811736969">면접 연습 54문제 추가</a></td>
+<td><code>pending</code></td>
+</tr>
+</tbody></table></div>
+<p><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/bcbaad19cfbdb7997c2858adcab916b47fb7de37/.github/workflows/pages.yml">당시 홈페이지 배포 설정</a>을 다시 읽었다. 특히 마지막 줄이 마음에 걸렸다. 취소하지 않도록 설정해 놓았는데 왜 가운데 실행이 사라졌을까?</p>
+<pre tabindex="0"><code class="language-yaml">concurrency:
+  group: pages
+  cancel-in-progress: false
+</code></pre>
+<p>여기서 두 가지 대기가 겹쳤다. 첫 실행은 이미 <code>pages</code> 그룹의 실행 자리를 차지했지만, 파일을 묶을 러너가 배정되지 않았다. 러너는 빌드 명령을 수행할 컴퓨터다. 뒤에 온 블로그 배포는 같은 그룹의 대기 자리에 들어갔다.</p>
+<p><code>cancel-in-progress: false</code>는 진행 중인 실행을 새 요청이 취소하지 않게 한다. <a href="https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#concurrency">GitHub의 기본 동시 실행 규칙</a>에서 같은 그룹의 대기 자리는 하나다. 세 번째 요청이 들어오면 기존 대기 요청을 교체한다. 실제로 세 번째 실행이 생성된 지 1초 뒤, 두 번째 실행이 취소됐다.</p>
+<p>이제 확인할 것은 블로그 파일이었다. 최신 커밋에 블로그 커밋이 포함되는지, 그 뒤에 글을 지우거나 고치지 않았는지 확인했다. 마지막으로 배포 스크립트가 본문까지 복사하는지 살폈다.</p>
+<pre tabindex="0"><code class="language-bash"># 홈페이지 저장소에서 실행한다. 두 커밋의 이력이 필요하다.
+git merge-base --is-ancestor 208f5d2 bcbaad1
+git diff --exit-code 208f5d2 bcbaad1 -- blog/
+git ls-tree -r --name-only bcbaad1 -- blog/
+</code></pre>
+<p>앞의 두 명령은 종료 코드 0을 반환했다. 세 번째 명령에는 목록, 공통 스타일, 본문 일곱 편이 나왔다. 이 사이트는 매번 공개 파일 전체를 새로 묶는다. 최신 실행 하나가 끝나면 블로그와 면접 자료가 함께 나간다. 그래서 가운데 실행은 다시 보내지 않았다.</p>
+<p>같은 판단을 DB 이관에 그대로 적용하면 위험하다. 앞선 실행에서만 수행할 데이터 변환이 있다면 최신 커밋에 코드가 남아 있어도 변환이 끝났다고 볼 수 없다.</p>
+<h2 id="part-2">2. 5시간 중 작업이 실제로 실행된 시간은?</h2>
+<p>처음에는 배포 스크립트가 파일을 복사하다가 멈췄을 가능성도 생각했다. 하지만 작업 상세에서 <code>runner_id</code>는 비어 있었고 <code>steps</code>는 빈 배열이었다. 소스를 가져오는 단계조차 시작되지 않았다. 별도의 저장소 두 곳도 같은 상태였다.</p>
+<p>나중에 각 실행이 끝나고 나서 시각을 다시 뽑았다. <strong>실행 생성부터 첫 단계인 <code>Set up job</code>까지</strong>를 대기 시간으로, <strong>첫 단계부터 마지막 성공 작업 종료까지</strong>를 실행 구간으로 계산했다. 작업 두 개 사이의 대기도 실행 구간에 포함했다.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="비교 표"><table>
+<thead>
+<tr>
+<th>실행</th>
+<th>첫 단계 시작</th>
+<th>시작 전 대기</th>
+<th>실행 구간</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="https://github.com/Ryucho7/settlementflow/actions/runs/52809995067">정산 검증</a></td>
+<td>08:16:16</td>
+<td>5시간 5분 57초</td>
+<td>41초</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Ryucho7/orderflow/actions/runs/52810154452">주문 검증</a></td>
+<td>08:16:16</td>
+<td>5시간 5분 3초</td>
+<td>56초</td>
+</tr>
+<tr>
+<td>홈페이지 첫 배포</td>
+<td>08:16:31</td>
+<td>5시간 1분 59초</td>
+<td>28초</td>
+</tr>
+<tr>
+<td>홈페이지 최종 배포</td>
+<td>08:17:07</td>
+<td>4시간 56분 57초</td>
+<td>24초</td>
+</tr>
+</tbody></table></div>
+<p>첫 홈페이지 작업을 어떻게든 10초로 단축했어도 공개 시각을 앞당길 수 있는 건 길어야 18초였다. 빌드 캐시를 손보기 전에 시간을 나눠 본 이유다.</p>
+<p><a href="https://www.githubstatus.com/incidents/7tc25rmr251l">GitHub 장애 공지</a>는 오전 5시 53분에 일반 러너도 조사 대상에 포함했다. 앞선 장애를 완화하는 과정에서 러너 관련 변경 알림이 급증했고, 처리가 밀려 작업 배정이 늦어졌다고 설명했다. 우리 쪽에서 독립된 세 저장소가 15초 안에 차례로 실행을 시작한 모습과도 맞아떨어졌다.</p>
+<p>오전 8시 17분 31초에 최종 배포 작업이 끝났다. 배포된 커밋이 <code>bcbaad1</code>인지 확인하고, 첫 화면의 제목이 3D로 바뀌었는지, 기존 2D 주소와 블로그 일곱 편, 면접 페이지가 각각 열리는지 검사했다. 이전 버전도 첫 화면에서 HTTP 200을 반환했기 때문에 상태 코드 하나로는 새 버전을 구별할 수 없었다.</p>
+<h2 id="part-3">3. 다음 배포가 긴급 패치라면?</h2>
+<p>이번에는 이전 홈페이지가 계속 열렸고 새 글을 조금 늦게 공개해도 됐다. 만약 영업 중인 매장에 주문 중복을 막는 패치를 보내야 했다면 다섯 시간을 기다리겠다는 판단을 내리기 어려웠을 것이다.</p>
+<p><a href="../../direct.html">30단계 실습</a>에서는 실행 서버를 받지 못하는 상황에 대비해 두 경로를 만들었다. <strong>이날 공개 사이트를 복구한 것은 대기 중이던 GitHub Actions였다.</strong> 아래 절차는 로컬에서 검증했다. AWS 비상 홈페이지는 만들지 않았다.</p>
+<h3>홈페이지는 어디에 올릴까?</h3>
+<p>노트북에서 HTML을 다 만들 수 있어도, 기존 Pages 배포 작업이 기다리고 있으면 방문자가 보는 주소에는 반영되지 않는다. 그래서 <a href="https://github.com/Ryucho7/ryucho7.github.io/blob/1d17319b27165f518c78ee96b2098971dc2fac5d/tools/pages.sh">공개 파일 목록</a>을 평소 배포와 직접 배포가 공유하게 했다. 두 곳에서 똑같이 개인 모니터링 자료가 섞였는지도 검사한다.</p>
+<p>비상용 묶음은 별도 주소에서 제공하도록 설계했다. 여기에는 한 가지 비용이 더 있다. 원래 주소를 북마크한 사람에게 새 주소를 알려야 한다. 게다가 주문 API는 허용한 출처를 검사한다. 새 주소에서도 주문이 되게 하려고 이 검사를 풀지 않았다. 비상용 3D 화면은 브라우저 안에서만 주문을 연습할 수 있고, 온라인 장부와 휴대폰 QR은 기존 주소에 남는다.</p>
+<h3>주문·정산 서버에는 누가 배포할까?</h3>
+<p><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/1d17319b27165f518c78ee96b2098971dc2fac5d/lab/direct/service.py">직접 배포 도구</a>는 지정된 브랜치의 커밋을 별도 폴더에 꺼내 테스트하고 JAR을 만든다. 업로드 전후로 원격 브랜치와 서버에서 실행 중인 버전을 다시 확인한다. 그 사이 더 새 버전이 도착했으면 교체를 중단한다.</p>
+<p>서버에서는 자동 배포와 같은 잠금과 교체 절차를 쓴다. 새 JAR에 DB 마이그레이션 변경이 있다면 교체 전에 멈춘다. 파일을 되돌려도 이미 바뀐 데이터까지 돌아오지는 않기 때문이다. 여기서 파일 복구만으로 해결할 수 있는 범위는 <a href="../deployment/">서버를 순차 배포하면서 겪은 사례</a>와 같다.</p>
+<p>이 경로에서도 Git 원격 조회와 AWS 접속은 필요하다. GitHub 전체에 접근할 수 없거나 서버가 꺼져 있으면 직접 배포도 멈춘다.</p>
+<h2 id="part-4">4. 복구 명령이 더 새 배포를 지울 수 있다</h2>
+<p>로컬 실험에서 가장 신경 쓴 부분은 새 버전을 올리는 한 줄과 그걸 되돌리는 한 줄 사이였다.</p>
+<p>버전 2가 열려 있다. 내가 주소를 버전 3으로 바꿨다. 그런데 실습 페이지를 다시 읽어 보니 파일 내용이 다르다. 버전 2로 되돌려야 할까?</p>
+<p><strong>그사이 동료가 버전 4를 배포했다면 내 복구가 동료의 배포를 지운다.</strong> 그래서 주소를 전환할 때 받은 수정 번호를 복구 요청에도 넣었다. 아래는 <a href="https://github.com/Ryucho7/ryucho7.github.io/blob/1d17319b27165f518c78ee96b2098971dc2fac5d/lab/direct/site_release.py">전환 코드</a>의 핵심 흐름만 줄인 것이다.</p>
+<pre tabindex="0"><code class="language-python"># 전환 응답이 사라지면 여기서 멈춘다. 같은 명령을 반복하지 않는다.
+after = host.change(before, target)
+try:
+    host.verify(target, expected)
+except Exception:
+    # 내 전환 이후 수정 번호가 바뀌었다면 복구 요청도 거절된다.
+    old = before[&#39;FunctionVersion&#39;]
+    host.change(after, old)
+    host.verify(old, None)
+    raise
+</code></pre>
+<p>전환 명령을 <code>try</code> 바깥에 둔 이유가 있다. 응답이 유실된 순간에는 실제 주소가 2인지 3인지 모른다. 반면 전환 응답을 받았고 이후 검증이 실패했다면, 내가 바꾼 시점의 수정 번호를 갖고 있다. 두 상황에서 같은 복구 명령을 보내면 안 된다.</p>
+<p><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/1d17319b27165f518c78ee96b2098971dc2fac5d/lab/direct/test_direct.py">로컬 HTTP 테스트</a>에서는 다음 네 상황을 만들었다.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="비교 표"><table>
+<thead>
+<tr>
+<th>주입한 상황</th>
+<th>이 작업이 요청한 버전 순서</th>
+<th>확인한 결과</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>전환 전 후보 파일 불일치</td>
+<td>없음</td>
+<td>기존 버전 2 유지</td>
+</tr>
+<tr>
+<td>전환 뒤 본문이 다른데 HTTP 200</td>
+<td>3 → 2</td>
+<td>이전 본문을 다시 내려받아 일치 확인</td>
+</tr>
+<tr>
+<td>전환은 됐지만 응답 유실</td>
+<td>3</td>
+<td>두 번째 명령 0회. 호출자는 결과 확인 필요</td>
+</tr>
+<tr>
+<td>검증 도중 다른 작업이 4로 전환</td>
+<td>3</td>
+<td>이전 수정 번호로 복구할 수 없어 4 유지</td>
+</tr>
+</tbody></table></div>
+<p>마지막 실험에서 복구 요청은 거절됐다. 이 테스트에서 내가 성공 조건으로 둔 값은 동료가 배포한 버전 4였다.</p>
+<h2 id="run">5. 직접 재현하기</h2>
+<p><a href="https://github.com/Ryucho7/ryucho7.github.io">홈페이지 저장소</a>를 내려받고 루트에서 Python 3.12로 실행한다. 아래 명령은 로컬에서만 동작한다. AWS 자격 증명은 필요 없다.</p>
+<pre tabindex="0"><code class="language-bash"># 주소 전환과 복구를 확인한 뒤 주문·정산의 전송 중단 조건까지 검사한다.
+python -B -m unittest discover -s lab/direct -v
+</code></pre>
+<p>30단계를 공개할 때는 15개 테스트가 통과했다. 그중 <code>test_http_corruption_really_restores_previous_bytes</code>는 복구 뒤 실제 HTTP 응답을 다시 읽고, <code>test_concurrent_deploy_blocks_stale_rollback</code>은 다른 작업이 올린 버전 4가 남았는지 확인한다.</p>
+<p>처음에 봤던 404와 실험에서 만든 200을 나란히 놓고 보니 다음에 확인할 질문이 분명해졌다. <strong>지금 이 주소에서 사용자가 읽고 있는 파일은 어느 커밋의 것인가?</strong> 그 답을 확인해야 다시 실행할지, 기다릴지, 되돌릴지 정할 수 있다.</p>
+</div></div>
+<nav class="jump" aria-label="글 이동"><a href="../migration/"><small>이전 글</small>매장 DB를 옮긴 직후 응답이 끊겼다. 같은 복사를 다시 실행해도 될까?</a><a href="../">전체 글 보기</a></nav></article></main>
+<footer class="wrap"><a href="../../#build">개발 이야기</a><a href="#top">맨 위로</a></footer>
+</body></html>

@@ -37,7 +37,7 @@ publish_lesson() {
 mkdir "$RUNNER_TEMP/site/blog"
 publish_lesson blog/index.html blog/index.html
 publish_lesson blog/read.css blog/read.css
-for slug in approval settings pages receipts deployment redis migration; do
+for slug in approval settings pages receipts deployment redis migration actions; do
   test ! -L blog && test ! -L "blog/$slug" || exit 1
   mkdir "$RUNNER_TEMP/site/blog/$slug"
   publish_lesson "blog/$slug/index.html" "blog/$slug/index.html"
