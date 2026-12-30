@@ -4,6 +4,18 @@
 
 - [OrderFlow](https://github.com/Ryucho7/orderflow)는 응답이 끊긴 주문의 중복 접수를 다룹니다.
 - [SettlementFlow](https://github.com/Ryucho7/settlementflow)는 주문과 결제 기록이 맞지 않는 거래를 찾습니다.
+- [TicketFlow](https://github.com/Ryucho7/ticketflow)는 좌석 선점과 모의 승인 후 복구를 다룹니다.
+- [SupportFlow](https://github.com/Ryucho7/supportflow)는 문서에서 가게 문의의 근거를 찾습니다.
+- [DeliveryFlow](https://github.com/Ryucho7/deliveryflow)는 가상 기사 배정과 위치 이력을 다룹니다.
+- [PayFlow](https://github.com/Ryucho7/payflow)는 가상 지갑의 복식 원장과 부분 환불을 검증합니다.
+
+## 재즈 공연에 가는 날
+
+[시드니 API 실습](https://ryucho7.github.io/studio.html?live=1) · [브라우저 모의 체험](https://ryucho7.github.io/studio.html) · [기존 소스와 비교](https://ryucho7.github.io/studio.html#study) · [기술 면접 24문제](https://ryucho7.github.io/studio.html#interview)
+
+두 잔을 주문하고 한 잔을 환불해 보세요. 7,000원 결제 후 첫 마감액은 6,790원입니다. 3,500 P를 반환하면 남은 한 잔의 마감액은 3,395원입니다. 공연은 별도의 모의 거래입니다.
+
+[로컬 설치와 복구 실험](lab/통합_서버_실행법.md)에서 응답 유실과 중복 환불을 재현할 수 있습니다. 공개 API는 고정된 합성 거래만 허용합니다. 클라우드와 로컬은 데이터와 세션을 공유하지 않습니다. 실제 결제·배달 및 공개 AI 모델 호출은 없습니다.
 
 ## 실행과 배포
 

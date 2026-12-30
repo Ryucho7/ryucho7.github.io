@@ -6,10 +6,12 @@ import json, os, re, sys
 import journey
 
 ROOT=Path(__file__).resolve().parents[1]
-HOME=Path(os.environ.get('FLOW_HOME','D:/UnionPOS-Data/FlowLabs/Connect' if Path('D:/').is_dir() else str(Path.home()/'.sixflow')))
+# 동적 서비스 계정에는 홈 디렉터리가 없으므로 설정된 상태 경로를 먼저 사용한다.
+HOME=Path(os.environ.get('FLOW_HOME') or ('D:/UnionPOS-Data/FlowLabs/Connect' if Path('D:/').is_dir() else Path.home()/'.sixflow'))
 DB=HOME/'journeys.db'
 HOST='127.0.0.1:19400'
-USE_MODEL='--bedrock' in sys.argv
+RELAY='--relay' in sys.argv
+USE_MODEL='--bedrock' in sys.argv and not RELAY
 
 class Lab(BaseHTTPRequestHandler):
     """교차 출처 요청과 외부 호스트를 거절한다. 입력 본문이나 비밀값을 기록하지 않는다."""
@@ -25,7 +27,7 @@ class Lab(BaseHTTPRequestHandler):
         self.wfile.write(data)
     def do_GET(self):
         path=urlsplit(self.path).path
-        if self.headers.get('Host')!=HOST:return self.send(403,b'{}')
+        if RELAY or self.headers.get('Host')!=HOST:return self.send(403,b'{}')
         if path in ('/','/studio.html'):
             return self.send(200,(ROOT/'통합_실습과_기술면접.html').read_bytes(),'text/html')
         if path=='/PretendardVariable.woff2':
@@ -61,4 +63,4 @@ if __name__=='__main__':
     HOME.mkdir(parents=True,exist_ok=True)
     journey.db_init(DB)
     print('실습 열기  http://'+HOST,flush=True)
-    ThreadingHTTPServer(('127.0.0.1',19400),Lab).serve_forever()
+    ThreadingHTTPServer(('0.0.0.0' if RELAY else '127.0.0.1',19400),Lab).serve_forever()

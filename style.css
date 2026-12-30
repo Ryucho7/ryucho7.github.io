@@ -33,7 +33,7 @@ footer.bar{border-top:1px solid var(--line);font-size:15px;color:var(--sub)}
 .scene path,.scene rect,.shade{transition:fill .5s,opacity .45s}
 .switch{display:flex;border:1px solid #deded0;background:white;padding:4px;gap:6px;border-radius:32px;width:fit-content;margin:0 auto;box-shadow:0 6px 16px #51381e0a}
 .switch button{border:none;border-radius:26px;background:transparent;padding-inline:22px}
-.switch [aria-pressed=true],.answers [aria-pressed=true]{background:var(--ink);color:white}
+.switch button[aria-pressed=true]:enabled,.answers button[aria-pressed=true]:enabled{background:var(--ink);color:white}
 .intro .by,.story span,.quiz span{color:var(--coral);font-size:17px;font-weight:690}
 h1{font-size:clamp(40px,5.25vw,72px);line-height:1.14;font-weight:820;margin:22px 0 24px}
 #lead,.briefing p,.story p,.quiz p,.care p,.about p{font-size:clamp(18px,1.6vw,21px);color:var(--sub);line-height:1.7}
@@ -51,7 +51,7 @@ h2{font-size:clamp(32px,3.6vw,48px)}
 .tray svg{width:100%}
 .closing>div:first-child{order:2}
 .pad{background:#fdbe58}
-.slip{background:#fffef6;transform:rotate(-5deg);padding:26px;width:min(75%,300px);box-shadow:0 10px 0 #88513b30}
+.slip{background:#fffef6;transform:rotate(-5deg);padding:26px;width:min(75%,300px);box-shadow:0 8px 12px #88513b20}
 .slip b{display:block;font-size:22px;border-bottom:2px dashed #bebfb6;padding-bottom:12px;margin-bottom:12px}
 .slip p{display:flex;justify-content:space-between;gap:8px;font-size:16px}
 .slip em{display:inline-block;color:var(--coral);border:2px solid;padding:2px 10px;transform:rotate(7deg);font-weight:700;font-style:normal;margin-top:18px}
@@ -112,3 +112,20 @@ details p{color:var(--sub);font-size:18px;margin:14px 0}
 .labs h3{font-size:clamp(22px,2vw,27px);margin:22px 0 12px}.labs p{font-size:17px;color:var(--sub);padding-bottom:12px}.labs .link{margin-top:auto}
 .more .lab-note{font-size:15px;margin-bottom:0}.more+section{margin-top:20px}
 @media(max-width:780px){.labs{grid-template-columns:1fr;gap:36px}.labs svg{max-height:224px}.more{padding-top:36px}.more>p{font-size:17px}header.bar{flex-wrap:wrap;justify-content:center;gap:0}header.bar nav{width:100%;justify-content:space-between;gap:4px}header.bar nav a{font-size:clamp(12px,3.65vw,16px)}}
+
+/* 통합 사례 설명과 거래 내역의 시작선을 맞추고 좁은 화면에서는 장부를 아래로 보낸다. */
+.intro .route-links,.out-actions{display:flex;gap:10px 22px;flex-wrap:wrap;align-items:center}
+.intro .route-links{margin-top:14px}.intro .route-links a,.guidebar a{margin:0;display:inline-flex;align-items:center;min-height:48px}
+.outing{display:grid;grid-template-columns:1.24fr 1fr;gap:7%;align-items:center;padding:66px 0 54px;border-top:1px solid var(--line)}
+.out-copy>span{color:var(--coral);font-weight:700}.out-copy h2{margin:14px 0 18px}
+.out-copy p,.guidebar p{font-size:19px;color:var(--sub);line-height:1.7;max-width:48ch}
+.out-actions{margin:20px 0 10px}.out-actions .link{margin:0}.out-copy small{color:var(--sub)}
+.bill-demo{background:white;border:1px solid var(--line);border-top:6px solid var(--green);box-shadow:0 10px 26px #163d3510;padding:26px 32px;font-size:18px}
+.bill-top,.bill-demo dl div,.guidebar{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.bill-top{font-size:22px;border-bottom:1px dashed #8dab9e;padding-bottom:16px}
+.bill-demo dl div{padding:10px 0}.bill-demo dd{font-weight:720}
+.bill-demo dl div:last-child{font-size:22px;color:var(--green);border-top:1px dashed #8dab9e;margin-top:6px;padding-top:16px}
+.guidebar{background:#e4efe4;padding:28px 32px;margin-bottom:70px;border-radius:20px;gap:24px}.guidebar h2{font-size:25px;margin-bottom:8px}.guidebar p{font-size:17px}.guidebar .out-actions{margin:0;flex-shrink:0}
+@media(max-width:925px){.guidebar{display:block}.guidebar .out-actions{margin-top:12px}.outing{gap:26px}.bill-demo{padding:20px}.bill-demo dl div:last-child,.bill-top{font-size:19px}}
+@media(max-width:780px){.outing{grid-template-columns:1fr;padding:42px 0 28px}.out-copy h2 br{display:none}.bill-demo{font-size:16px}.out-copy p{font-size:17px}.guidebar{padding:22px;margin-bottom:42px}.intro .route-links{justify-content:center;gap:0 20px}.out-actions{gap:8px 16px}.out-actions a{font-size:16px}.bill-top svg{width:58px}}
+@media(max-width:410px){.out-actions .ts-button{width:100%}.guidebar a{font-size:15px}.intro .route-links{font-size:15px}}

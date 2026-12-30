@@ -8,3 +8,11 @@
 *.log
 node_modules/
 .DS_Store
+# 개인 실습 기록과 모델 응답, 배포 파일은 제외한다.
+__pycache__/
+*.sqlite*
+*.db*
+*.tgz
+*.tar
+*.env
+keys.json

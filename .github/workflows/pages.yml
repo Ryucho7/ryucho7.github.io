@@ -1,4 +1,4 @@
-# 기존 홈페이지 일곱 파일과 별도 3D 체험의 정적 파일만 배포한다.
+# 홈페이지, 통합 학습 문서와 3D 체험의 정적 파일만 배포한다.
 name: Publish Portfolio
 on:
   push:
@@ -27,6 +27,8 @@ jobs:
             test -s "$file" && test ! -L "$file" || exit 1
             cp "$file" "$RUNNER_TEMP/site/"
           done
+          test -s 통합_실습과_기술면접.html && test ! -L 통합_실습과_기술면접.html
+          cp 통합_실습과_기술면접.html "$RUNNER_TEMP/site/studio.html"
           node cafe-3d/publish.cjs "$RUNNER_TEMP/site/cafe-3d"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
