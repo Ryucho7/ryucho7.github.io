@@ -96,7 +96,7 @@
 <details id="order-tech"><summary>OrderFlow <span>주문 중복 방지</span></summary>
 <div><h3>결제 승인과 매장 접수를 따로 기록합니다.</h3>
 <p>결제 후 매장이 주문을 저장해도 응답이 끊기면 서버에서는 접수 여부를 알 수 없습니다. 이때 결제는 PAID로 두고, 전달 상태만 PENDING으로 유지합니다. 같은 주문 ID로 다시 전달해 응답을 받으면 ACKED로 바꿉니다.</p>
-<p>이 방식은 수신 측이 주문 ID로 중복을 걸러낼 때만 안전합니다. 이 보장이 없는 매장에서는 원래 주문의 접수 여부를 확인하기 전까지 재전송을 보류해야 합니다.</p>
+<p>공개 체험은 알림 유실을 화면으로 재현하고, 체험용 PostgreSQL 장부에서 방문자와 주문 번호를 묶어 중복을 막습니다. 아래 모의 POS 코드는 별도의 백엔드 실험입니다.</p><p>이 방식은 수신 측이 주문 ID로 중복을 걸러낼 때만 안전합니다. 이 보장이 없는 매장에서는 원래 주문의 접수 여부를 확인하기 전까지 재전송을 보류해야 합니다.</p>
 <div class="sources"><a href="https://github.com/Ryucho7/orderflow/blob/main/src/main/java/io/github/ryucho7/orderflow/adapter/pos/SimulatedPos.java">모의 POS 코드</a><a href="https://github.com/Ryucho7/orderflow/blob/main/src/main/java/io/github/ryucho7/orderflow/delivery/application/DeliveryWorker.java">전송 처리 코드</a><a href="https://github.com/Ryucho7/orderflow/tree/feature/14-gradle">Gradle 버전</a></div></div></details>
 <details id="sales-tech"><summary>SettlementFlow <span>정산 대사와 재시작</span></summary>
 <div><h3>양쪽 장부에 한쪽 기록만 있는 경우도 찾습니다.</h3>
@@ -104,10 +104,10 @@
 <p>Spring Batch는 ID 25,000개 구간마다 결과와 마지막 ID를 함께 저장합니다. 실패 후에는 완료된 구간을 건너뛰고, 집계와 마감이 끝나기 전에는 조회 API가 503을 반환합니다.</p>
 <div class="sources"><a href="https://github.com/Ryucho7/settlementflow/blob/main/src/main/resources/sql/match.sql">판정 SQL</a><a href="https://github.com/Ryucho7/settlementflow/blob/main/src/main/java/io/github/ryucho7/settlement/ClosingJob.java">배치 코드</a><a href="https://github.com/Ryucho7/settlementflow/blob/main/src/test/java/io/github/ryucho7/settlement/ClosingTest.java">복구 테스트</a></div></div></details>
 <details id="infra-tech"><summary>AWS · GitHub Actions <span>배포 구조</span></summary><div>
-<h3>공개 화면과 서버 실습 환경을 분리했습니다.</h3>
-<p>이 사이트와 주문 체험은 GitHub Pages에서 실행됩니다. 정산 화면은 AWS 실습에서 만든 합성 데이터의 집계와 보류 내역을 읽습니다. 체험 중 입력한 내용은 서버로 보내지 않으며, 주문 체험도 정산 통계에 더해지지 않습니다.</p>
-<p>별도 AWS 실습에서는 시드니 리전의 EC2에 두 앱을 배포하고 Systems Manager로 접속했습니다. 체험판은 GitHub Actions가 지정된 정적 파일만 묶어 배포합니다.</p>
-<div class="sources"><a href="https://github.com/Ryucho7/orderflow/tree/feature/14-gradle/infra/aws">AWS 실습 코드</a><a href="https://github.com/Ryucho7/orderflow/blob/main/.github/workflows/pages.yml">자동 배포 설정</a></div></div></details>
+<h3>카페에서 보낸 주문은 어디로 갈까요?</h3>
+<p>체험판에서 커피를 고르면 시드니의 Spring Boot 서버가 수량과 임의 번호를 별도 장부에 기록합니다. 주문은 30분 뒤 만료되고 실제 결제는 일어나지 않습니다. 정산은 별도로 준비한 가상 매장 자료를 조회합니다.</p>
+<p>GitHub Pages가 화면을 제공하고 API Gateway와 Lambda가 체험에 필요한 요청만 전달합니다. 공개 체험은 새 앱이 준비된 뒤 요청을 전환하고, CloudWatch에서 오류와 응답 시간을 확인합니다.</p>
+<div class="sources"><a href="https://github.com/Ryucho7/orderflow/tree/feature/14-gradle/infra/aws">AWS 실습 코드</a><a href="https://github.com/Ryucho7/orderflow/tree/feature/14-gradle/src/main/java/io/github/ryucho7/orderflow/playground">체험 API 코드</a><a href="https://github.com/Ryucho7/orderflow/blob/main/.github/workflows/pages.yml">자동 배포 설정</a></div></div></details>
 </section>
 <section id="me" class="wrap about"><h2>Ryucho7</h2><div><p>주문과 결제 시스템을 만드는 백엔드 개발자입니다. 일상에서 겪을 수 있는 문제를 두 개인 프로젝트로 재현하고, 실패한 뒤에도 올바르게 처리되는지 테스트했습니다.</p>
 <div class="sources"><a href="https://github.com/Ryucho7">GitHub 프로필</a><a href="https://github.com/Ryucho7/orderflow">OrderFlow</a><a href="https://github.com/Ryucho7/settlementflow">SettlementFlow</a></div></div></section>
