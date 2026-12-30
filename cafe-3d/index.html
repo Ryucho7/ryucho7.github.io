@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- 기존 홈페이지 경로와 분리한 3D 카페다. 파일로 열 때에도 주문과 마감 연습을 제공한다. -->
+<!-- Pages 기본 주소와 /cafe-3d/에서 함께 쓰는 3D 카페다. 파일로 열어도 주문과 마감을 연습할 수 있다. -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -40,6 +40,7 @@
  <p id="fallback" hidden role="status">3D 화면을 열 수 없어요. 아래 메뉴에서 주문과 마감을 체험할 수 있어요.</p>
  <header>
   <h1><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 18V5l10 5q6-2 12 0l10-5v13C46 43-6 43 4 18Z" fill="#ffac4e"/><path d="M17 10v4m6-4v4M5 21h4m22 0h4" stroke="#ad5326" stroke-width="3"/><ellipse cx="20" cy="26" rx="11" ry="6" fill="#fff0c6" stroke="none"/><path d="M13 21v2m14-2v2m-11 4q2 3 4-1 2 4 4 1"/></svg>카페의 하루</h1>
+  <a id="classicHome" class="pill" href="https://ryucho7.github.io/classic.html" aria-label="2D 홈페이지"><span>2D</span><span>홈페이지</span></a>
   <div class="tools">
    <div class="pill time" role="group" aria-label="시간대">
     <button data-time="0" aria-pressed="true" aria-label="낮"><svg><use href="#sun"/></svg><span>낮</span></button>
@@ -128,7 +129,7 @@
   <ol id="events"></ol>
   <h3>다시 보내도 한 건인 이유</h3>
   <p>같은 방문자의 주문 번호와 수량이 같으면 기존 접수 결과를 돌려줘요. 손님에게 알림이 갔는지와 매장에 저장됐는지는 따로 확인해요.</p>
-  <a href="https://ryucho7.github.io/#build" target="_blank" rel="noopener">기존 홈페이지에서 개발 이야기 보기 ↗</a>
+  <a href="https://ryucho7.github.io/classic.html#build" target="_blank" rel="noopener">2D 홈페이지에서 개발 이야기 보기 ↗</a>
   </section>
  </section>
 </dialog>
@@ -138,6 +139,6 @@
  <div id="officeTabs" aria-label="매장 기능"></div>
  <div id="officeMain"></div><div id="notice" role="status"></div>
 </dialog>
-<noscript>3D 카페 체험에는 자바스크립트가 필요합니다.</noscript>
+<noscript>3D 카페 체험에는 자바스크립트가 필요합니다. <a href="https://ryucho7.github.io/classic.html">2D 홈페이지 열기</a></noscript>
 </body>
 </html>

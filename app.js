@@ -1,5 +1,8 @@
 // 낮과 밤을 바꿔도 사용자가 고른 시간에 맞게 같은 버튼에서 체험으로 이동한다.
 const id = name => document.getElementById(name);
+// 파일로 열면 폴더 목록 대신 같은 저장소의 3D 체험을 연다.
+const streetHome=document.querySelector('.street-home');
+if(streetHome&&location.protocol==='file:')streetHome.href='cafe-3d/index.html';
 const modes = document.querySelectorAll('[data-mode]');
 const day = ['커피를 시켰는데', '답이 없다면?', id('lead').textContent, '커피 주문해 보기', 'order', 'OPEN'];
 const night = ['오늘 번 돈이', '맞지 않는다면?', '가게 문을 닫기 전, 주문서와 카드 기록을 살펴보세요. 맞지 않는 거래는 따로 모아 두었어요.', '장부 맞춰 보기', 'sales', 'CLOSED'];

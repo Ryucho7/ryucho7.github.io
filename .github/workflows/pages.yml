@@ -23,7 +23,7 @@ jobs:
       - name: 공개할 파일만 복사
         run: |
           mkdir "$RUNNER_TEMP/site"
-          for file in index.html app.js style.css font.css OFL.txt PretendardVariable.woff2 Pretendard-OFL.txt; do
+          for file in classic.html app.js style.css font.css OFL.txt PretendardVariable.woff2 Pretendard-OFL.txt; do
             test -s "$file" && test ! -L "$file" || exit 1
             cp "$file" "$RUNNER_TEMP/site/"
           done
@@ -61,7 +61,8 @@ jobs:
           publish_lesson 26단계_Saga_결제대조와_보상.html saga.html
           publish_lesson 27단계_무중단_조회전환과_자동롤백.html rollout.html
           publish_lesson 28단계_통합_성능개선_보고서와_포트폴리오.html reliability.html
-          node cafe-3d/publish.cjs "$RUNNER_TEMP/site/cafe-3d"
+          # 3D 화면 한 벌로 기본 주소와 기존 /cafe-3d/를 모두 제공한다.
+          node cafe-3d/publish.cjs "$RUNNER_TEMP/site/cafe-3d" --home
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: ${{ runner.temp }}/site

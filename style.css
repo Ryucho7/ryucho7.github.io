@@ -1,3 +1,8 @@
+/* 2D의 기존 탐색 메뉴를 유지하고 로고 옆에서 3D 상점가로 돌아간다. */
+header.bar .street-home{padding:0 16px;border-radius:24px;color:white;background:var(--green);text-decoration:none;font-size:15px;white-space:nowrap}
+header.bar .street-home:hover{background:#054c40}
+@media(min-width:781px){header.bar nav{margin-left:auto}}
+@media(max-width:780px){header.bar .street-home{margin-left:16px;padding:0 14px;font-size:14px}}
 /* 두 화면을 오갈 때 글자 크기와 버튼의 위치, 대비를 유지한다. */
 @font-face{font-family:Pretendard;src:url('PretendardVariable.woff2') format('woff2');font-weight:100 900;font-display:swap}
 :root{--ink:#183c34;--green:#096452;--sub:#46665c;--line:#d6ddd4;--cream:#fffbf2;--coral:#ad4025;color:var(--ink);background:var(--cream);font:16px/1.6 "Instrument Sans",Pretendard,system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere;word-spacing:.045em;letter-spacing:-.018em;font-variant-numeric:tabular-nums}
@@ -125,7 +130,9 @@ details p{color:var(--sub);font-size:18px;margin:14px 0}
 .bill-top{font-size:22px;border-bottom:1px dashed #8dab9e;padding-bottom:16px}
 .bill-demo dl div{padding:10px 0}.bill-demo dd{font-weight:720}
 .bill-demo dl div:last-child{font-size:22px;color:var(--green);border-top:1px dashed #8dab9e;margin-top:6px;padding-top:16px}
-.guidebar{background:#e4efe4;padding:28px 32px;margin-bottom:70px;border-radius:20px;gap:24px}.guidebar h2{font-size:25px;margin-bottom:8px}.guidebar p{font-size:17px}.guidebar .out-actions{margin:0;flex-shrink:0}
+.guidebar{background:#e4efe4;padding:28px 32px;margin-bottom:70px;border-radius:20px;gap:24px}.guidebar h2{font-size:25px;margin-bottom:8px}.guidebar p{font-size:17px}
+/* 단계별 실습 링크가 늘어나도 소개 문구와 나란히 둔 영역 안에서 줄을 바꾼다. */
+.guidebar .out-actions{margin:0;flex:1 1 64%;min-width:0}
 @media(max-width:925px){.guidebar{display:block}.guidebar .out-actions{margin-top:12px}.outing{gap:26px}.bill-demo{padding:20px}.bill-demo dl div:last-child,.bill-top{font-size:19px}}
 @media(max-width:780px){.outing{grid-template-columns:1fr;padding:42px 0 28px}.out-copy h2 br{display:none}.bill-demo{font-size:16px}.out-copy p{font-size:17px}.guidebar{padding:22px;margin-bottom:42px}.intro .route-links{justify-content:center;gap:0 20px}.out-actions{gap:8px 16px}.out-actions a{font-size:16px}.bill-top svg{width:58px}}
 @media(max-width:410px){.out-actions .ts-button{width:100%}.guidebar a{font-size:15px}.intro .route-links{font-size:15px}}

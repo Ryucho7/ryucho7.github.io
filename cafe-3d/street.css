@@ -1,4 +1,19 @@
 /* 가게 전환과 매장 단말기는 기존 크림색 조작부, 초록색 버튼, 터치 기준을 잇는다. */
+#classicHome{margin:0 auto 0 10px;padding:0 16px;min-height:48px;gap:5px;font-weight:750;text-decoration:none;color:var(--green);white-space:nowrap}
+#classicHome:hover{background:var(--wash)}
+#classicHome span:first-child{font-weight:850}
+/* 작은 화면에서는 매장 선택 왼쪽에 개발자 모드와 대칭인 2D 전환을 둔다. */
+@media(max-width:740px){
+ #classicHome{position:absolute;left:0;top:62px;width:48px;padding:0;margin:0}
+ #classicHome span:last-child{display:none}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #classicHome{position:static;margin:0 auto 0 8px;width:48px;padding:0}
+ #classicHome span:last-child{display:none}
+}
+@media(max-height:540px) and (orientation:landscape) and (max-width:670px){
+ #classicHome{position:absolute;top:57px;margin:0;left:0}
+}
 ::selection{background:#ffdc93;color:#173b2e}
 :root{scrollbar-color:#9aaea2 #fffaf0;caret-color:var(--green)}
 body[data-shop="1"]{--green:#973421;--wash:#faeada}
