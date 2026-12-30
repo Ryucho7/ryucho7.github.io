@@ -9,7 +9,7 @@
 <meta name="description" content="주문 한 건이 매장에 도착하고 하루 매출로 정리되기까지. 백엔드 개발자 Ryucho7의 두 가지 카페 체험입니다.">
 <script src="app.js" defer></script></head>
 <body id="top">
-<header class="wrap bar"><a class="brand" href="#top"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path fill="#f7ac50" stroke="#193c36" stroke-width="2.6" stroke-linejoin="round" d="M3 18 4 4l10 6q6-2 12 0L36 4l1 14q4 18-17 18T3 18Z"/><path d="M12 20v2m16-2v2m-12 5q3 2 4-1 1 3 4 1" fill="none" stroke="#193c36" stroke-linecap="round" stroke-width="2.6"/></svg>Ryucho7</a><nav aria-label="홈페이지"><a href="#stories">체험하기</a><a href="#build">개발 이야기</a><a href="#me">소개</a></nav></header>
+<header class="wrap bar"><a class="brand" href="#top"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path fill="#f7ac50" stroke="#193c36" stroke-width="2.6" stroke-linejoin="round" d="M3 18 4 4l10 6q6-2 12 0L36 4l1 14q4 18-17 18T3 18Z"/><path d="M12 20v2m16-2v2m-12 5q3 2 4-1 1 3 4 1" fill="none" stroke="#193c36" stroke-linecap="round" stroke-width="2.6"/></svg>Ryucho7</a><nav aria-label="홈페이지"><a href="#stories">체험하기</a><a href="#ticketflow">공연 예매</a><a href="#build">개발 이야기</a><a href="#me">소개</a></nav></header>
 <main>
 <!-- 간판과 안내 문구, 이동할 체험 주소를 한 쌍으로 바꾼다. -->
 <section class="cover wrap">
@@ -89,10 +89,31 @@
 <div><span>사장님의 마감 퀴즈</span><h2>7천 원만 남았으니<br> 맞는 걸까요?</h2></div>
 <div><p>주문서에는 1만 원 결제에 3천 원 환불, 카드 내역에는 1만 2천 원 결제에 5천 원 환불이 적혀 있어요. 이대로 마감해도 될까요?</p><div class="answers"><button id="sum">그대로 마감</button><button id="check">다시 확인</button></div><p id="answer" role="status"></p></div>
 </section>
+<!-- 카페 체험과 별도인 가상 공연 예매다. 예매와 선점은 시드니 서버에서 확인한다. -->
+<section class="wrap story" id="ticketflow">
+<div><span>TicketFlow · 공연 예매</span><h2>마지막 한 자리,<br> 누가 앉게 될까요?</h2>
+<p>같은 자리를 두 사람이 고르면 먼저 선점한 한 사람만 예매할 수 있어요. 공연을 고르고 좌석을 잡아 보세요. 실제 결제 없이 예매와 취소를 연습할 수 있어요.</p>
+<a class="link" href="https://ryucho7.github.io/ticketflow/">공연 예매 체험하기</a></div>
+<svg viewBox="0 0 520 330" width="100%" aria-hidden="true">
+<rect width="520" height="330" rx="34" fill="#143e36"/>
+<circle cx="414" cy="76" r="38" fill="#f7ac50"/>
+<path d="M55 273Q99 82 41 48Q141 122 97 263M71 285Q94 183 205 123Q161 253 71 285M471 296Q427 191 491 147Q497 247 471 296" fill="#398b67"/>
+<g transform="translate(75,87) rotate(-7 185 87)">
+<path d="M12 0H362Q374 0 374 12V74A16 16 0 0 0 374 106V168Q374 180 362 180H12Q0 180 0 168V106A16 16 0 0 0 0 74V12Q0 0 12 0Z" fill="#fff4d5"/>
+<path d="M268 5V175" stroke="#927e62" stroke-width="2" stroke-dasharray="6 7"/>
+<g fill="#183c34" font-family="Pretendard,sans-serif" font-weight="750"><text x="32" y="46" font-size="19">TicketFlow</text>
+<text x="32" y="103" font-size="38">새벽의 정원</text><text x="32" y="146" font-size="17">재즈 공연　·　입장권</text>
+<text x="294" y="101" font-size="41">B3</text><text x="304" y="134" font-size="15">좌석</text></g></g></svg>
+</section>
 <section class="wrap care"><h2>제가 만드는 건<br>가게 뒤편의 프로그램입니다.</h2><p>손님에게는 커피 두 잔이 제때 나오는 일이고, 사장님에게는 오늘 번 돈을 정확히 아는 일이죠. 저는 주문이 어디까지 전달됐는지 기록하고 금액이 맞지 않는 거래를 찾아내는 코드를 작성했습니다.</p></section>
 <section id="build" class="inside wrap">
 <h2>개발 이야기</h2>
 <p>각 항목을 열면 설계 이유와 실제 구현 코드를 볼 수 있어요.</p>
+<details id="ticket-tech"><summary>TicketFlow <span>동시 예매와 결제 복구</span></summary>
+<div><h3>같은 좌석을 여러 명이 고르면 어떻게 될까요?</h3>
+<p>Redis에서 순서를 정하고 PostgreSQL에서 좌석을 같은 순서로 잠급니다. 로컬에서 12명이 동시에 같은 두 좌석을 선점했을 때 한 건만 성공했습니다.</p>
+<p>모의 결제 승인 직후 앱이 멈추면 같은 예매 번호로 승인 내역을 먼저 대조합니다. 공개 체험은 8초마다 좌석을 확인하며, 로컬 실습은 WebSocket으로 변경 신호를 받습니다.</p>
+<div class="sources"><a href="https://ryucho7.github.io/ticketflow/">직접 예매하기</a><a href="https://github.com/Ryucho7/ticketflow">구현과 테스트</a></div></div></details>
 <details id="order-tech"><summary>OrderFlow <span>주문 중복 방지</span></summary>
 <div><h3>결제 승인과 매장 접수를 따로 기록합니다.</h3>
 <p>결제 후 매장이 주문을 저장해도 응답이 끊기면 서버에서는 접수 여부를 알 수 없습니다. 이때 결제는 PAID로 두고, 전달 상태만 PENDING으로 유지합니다. 같은 주문 ID로 다시 전달해 응답을 받으면 ACKED로 바꿉니다.</p>

@@ -98,3 +98,9 @@ details p{color:var(--sub);font-size:18px;margin:14px 0}
  .switch button{font-size:15px}
 }
 @media(max-height:740px) and (max-width:640px){.picture{width:min(240px,82%)}.cover{gap:14px}.switch button{padding-inline:16px}.intro .by{font-size:14px}}
+/* 좁은 휴대폰에서는 이름과 네 가지 이동 링크를 두 줄로 나눈다. */
+@media(max-width:550px){
+ header.bar{flex-wrap:wrap;justify-content:center;gap:0;padding-top:6px}
+ header.bar nav{width:100%;justify-content:space-between;gap:6px}
+ header.bar a{white-space:nowrap}
+}
