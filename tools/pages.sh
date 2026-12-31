@@ -54,6 +54,12 @@ publish_lesson 30단계_배포_대기와_긴급_복구.html direct.html
 # 3D 화면 한 벌로 기본 주소와 기존 /cafe-3d/를 모두 제공한다.
 node cafe-3d/publish.cjs "$RUNNER_TEMP/site/cafe-3d" --home
 # 개인 체험과 별도 경로로 배포하고 공통 3D 자산은 기존 파일을 참조한다.
+# June Pay 공개 브라우저만 포함한다. 지갑 키는 사용자의 브라우저에서 생성한다.
+test ! -L payflow || exit 1
+mkdir "$RUNNER_TEMP/site/payflow"
+for file in index.html pay.css pay.js reports.js; do
+  publish_lesson "payflow/$file" "payflow/$file"
+done
 test ! -L together || exit 1
 mkdir "$RUNNER_TEMP/site/together"
 for file in index.html square.js square.css crowd.js cat.svg pipeline.js pipeline.css fleet.js fleet.css entry.js ops.js ops.css; do

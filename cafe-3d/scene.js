@@ -849,9 +849,13 @@ function createCafe(canvas) {
     for(let i=0;i<4;i++)cyl(carrier,shine,0,i*.072,0,.27,.063);
     for(let i=0;i<3;i++)box(shell,marble,0,.13-i*.12,6.1+i*.4,7.5,.22,.6,.04);
     pack(shell,false);
+    // 가상 결제 화면에서는 확정 이벤트 순번이 바뀔 때만 이송한다. 기존 은행의 연출은 유지한다.
+    let payment=null,launch=0;
     let clock=0,active=0,doorGoal=0,open=0,danger=false;
     function show(index,s){
       active=index;doorGoal=index===0||index===3 ? .83 : 0;
+      if(s?.payment?.seq!==payment?.seq)launch=clock;
+      payment=s?.payment||null;
       if(s){write(walletBoard,s.wallet.toLocaleString('ko-KR')+'원');write(pendingBoard,s.hold+'건');danger=s.hold>0}
       lamps.forEach((o,i)=>o.material=mat(i===4&&danger?clay:i===active?shine:metal));
       bars.forEach((o,j)=>o.material=mat(Math.floor(j/5)===active?brass:'#c5b799'));
@@ -859,7 +863,12 @@ function createCafe(canvas) {
     function tick(dt){
       clock+=dt;open+=(doorGoal-open)*(dt?1-Math.exp(-dt*3):1);
       hinge.rotation.y=-open;wheel.rotation.z=open*2;
-      carrier.position.x=dt?5.36*sin(clock*.64):(active-2)*2.68;
+      if(payment){
+        const t=dt?Math.min(1,(clock-launch)/2.4):1;
+        carrier.position.x=(payment.kind==='refund'?-1:1)*5.36*(2*t-1);
+        carrier.visible=payment.seq>0&&payment.kind!=='declined';
+        if(payment.score>=30)lamps[4].material=mat(clay);
+      }else{carrier.visible=true;carrier.position.x=dt?5.36*sin(clock*.64):(active-2)*2.68}
       staff.forEach((o,i)=>o.rotation.y=dt&&i===active?sin(clock*1.4)*.22:0);
       bars.forEach((o,j)=>{o.position.y=Math.floor(j/5)===active ? .2+.08*sin(clock*3+j):.04});
     }
@@ -1435,9 +1444,10 @@ function createCafe(canvas) {
         dirty=true;return;
       }
       if(banking){
-        const size=deskIndex===0?18.7:15.1,tilt=.39;
+        const shared=canvas.dataset.pay==='live';
+        const size=shared?19.2:deskIndex===0?18.7:15.1,tilt=.39;
         const scale=Math.max(size*.67/Math.max(1,free),size/Math.max(1,w)),offset=(height-free)*scale/2;
-        const cx=deskIndex===0?0:(deskIndex-2)*1.45;
+        const cx=shared||deskIndex===0?0:(deskIndex-2)*1.45;
         target=[bankX+cx+(width-w)*scale/2,2.62-offset*cos(tilt),.33+offset*sin(tilt),height*scale,0,tilt];
         dirty=true;return;
       }

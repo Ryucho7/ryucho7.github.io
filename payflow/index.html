@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- June Pay 체험 지갑과 공동 은행. 브라우저는 비밀 키를 URL과 공개 화면에 내보내지 않는다. -->
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>June Pay · 3D 은행</title>
+<link rel="icon" href="/together/cat.svg"><link rel="stylesheet" href="pay.css">
+<script defer src="/cafe-3d/shops.js"></script><script defer src="/cafe-3d/qr.js"></script>
+<script defer src="/cafe-3d/actors.js"></script><script defer src="/cafe-3d/three.js"></script>
+<script defer src="/cafe-3d/scene.js"></script><script defer src="reports.js"></script><script defer src="pay.js"></script></head>
+<body>
+<header><div class="wrap line"><a class="brand" href="/payflow/"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="11" fill="#00634c"/><path d="M12 9h10v10a6 6 0 0 1-12 0" fill="none" stroke="#f9df8e" stroke-width="4"/></svg>June Pay</a><div class="row"><a href="/together/">공동 매장</a><a href="/ticketflow/">공연 예매</a><a href="/cafe-3d/">상점가 ↗</a></div></div></header>
+<main class="wrap"><nav aria-label="체험 메뉴" id="tabs"></nav>
+<div id="notice" role="status">가상 장부를 불러오고 있습니다.</div>
+<div id="pending" hidden></div><div id="link" hidden></div>
+<div id="home" class="home">
+<section class="wallet"><div class="line"><h1 id="holder">내 가상 지갑</h1><span id="role"></span></div>
+<strong id="cash">— 원</strong><div id="benefit"></div>
+<div class="row actions" id="controls"></div><div id="address" class="line"></div></section>
+<section class="bank"><div class="line"><h2>3D 공동 은행</h2><span id="online"></span></div>
+<canvas data-pay="live" id="world" aria-label="가상 거래에 따라 금화가 움직이는 은행"></canvas><div id="hqRoom" hidden></div>
+<div id="latest"></div></section></div>
+<div id="pane"></div>
+<footer>가상 거래 전용입니다. 실제 돈이 오가지 않습니다. 개인 장부는 이 브라우저 키로 접근하며, 거래 종류와 금액은 익명으로 공유합니다. 시각은 한국 기준입니다.</footer>
+</main><dialog id="modal"><div class="line"><h2 id="title"></h2><button data-act="close" aria-label="닫기">닫기</button></div>
+<div id="inside"></div><p id="error" role="alert"></p></dialog></body></html>
