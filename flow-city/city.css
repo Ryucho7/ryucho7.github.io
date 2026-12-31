@@ -64,5 +64,7 @@ button{font-size:15px;padding-inline:10px}
 #evidence td button{display:block;width:100%;margin:8px 0}
 footer{font-size:13px}.feedback{min-height:36px;padding:6px 0}
 }
+/* 실습 설명에 이어지는 저장소 링크다. */
+#projectSource{display:inline-flex;align-items:center;min-height:48px;color:var(--green);font-weight:700;text-decoration:underline;text-underline-offset:4px}
 
 .notice{margin:-6px 0 17px}.notice a{text-decoration:underline;color:var(--green)} #retry{margin-bottom:12px} #learnGuide{margin-left:auto} .bar .street{margin-left:0}.bar a{line-height:48px;min-width:48px;text-align:center}.bar a span{font:inherit;color:inherit}@media(max-width:600px){.bar a:not(.brand){font-size:14px}.bar{gap:8px}.bar .street{font-size:13px}}@media(max-width:350px){.bar .brand{font-size:19px}.bar{gap:5px}} [hidden]{display:none!important}

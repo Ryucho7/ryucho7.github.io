@@ -49,6 +49,7 @@ if(!live&&!preview)throw Error('tools/pages.sh 결과 폴더를 CITY_PREVIEW로 
       const tab=async slug=>{
         await frame.click('nav a[href="#'+slug+'"]');
         await frame.waitForSelector('nav a[href="#'+slug+'"][aria-current]');
+        assert.equal(await frame.getAttribute('#projectSource','href'),'https://github.com/Ryucho7/'+slug+'flow');
         assert.equal(await frame.getAttribute('#learnGuide','href'),slug+'/guide.html');
         assert.equal(await frame.getAttribute('#learnInterview','href'),'interview.html?project='+slug);
         assert.equal(await frame.getAttribute('#learnGuide','target'),'_blank');

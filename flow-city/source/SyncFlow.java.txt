@@ -15,17 +15,17 @@ public class SyncFlow {
     private final JdbcTemplate pos;
     private final JdbcTemplate db;
     private final TransactionTemplate tx;
-    private final StockFlow stock;
+    private final Allocator stock;
     private final StringRedisTemplate redis;
 
     /** 재기동 때 미전송 건과 단말의 연결 설정을 보존한다. */
     @org.springframework.beans.factory.annotation.Autowired
-    public SyncFlow(JdbcTemplate db,TransactionTemplate tx,StockFlow stock,StringRedisTemplate redis){
+    public SyncFlow(JdbcTemplate db,TransactionTemplate tx,Allocator stock,StringRedisTemplate redis){
         this(db,tx,stock,redis,new JdbcTemplate(new DriverManagerDataSource("jdbc:sqlite:/pos/busan.db")));
     }
 
     /** 테스트용 단말 저장소는 실제 파일과 분리한다. */
-    SyncFlow(JdbcTemplate db,TransactionTemplate tx,StockFlow stock,StringRedisTemplate redis,JdbcTemplate pos){
+    SyncFlow(JdbcTemplate db,TransactionTemplate tx,Allocator stock,StringRedisTemplate redis,JdbcTemplate pos){
         this.pos=pos;
         this.db=db;this.tx=tx;this.stock=stock;this.redis=redis;
         pos.execute("create table if not exists menu(sku integer primary key,price int,active int,rev int)");
@@ -114,4 +114,11 @@ public class SyncFlow {
 
     /** 관측 지표도 단말 전송 대기열에서 직접 읽는다. */
     public synchronized int pending(){return pos.queryForObject("select count(*) from queue where sent=0",Integer.class);}
+
+    /** 본사 판매 트랜잭션에서만 재고를 배정한다. 구현체는 통합 애플리케이션이 연결한다. */
+    @FunctionalInterface
+    public interface Allocator {
+        /** 같은 판매 번호의 중복 여부는 호출 전 판매 원장에서 확인한다. */
+        boolean allocate(UUID id,boolean latte,String channel);
+    }
 }

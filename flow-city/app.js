@@ -189,7 +189,13 @@ function navigate(){
  document.querySelectorAll('nav a,.pin').forEach(a=>a.hash==='#'+page?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  const current=$('nav [aria-current]');$('nav').scrollLeft=Math.max(0,current.offsetLeft-$('nav').offsetLeft-20);
  $('#learnGuide').href=page+'/guide.html';$('#learnInterview').href='interview.html?project='+page;
- $('#title').textContent=pages[page][0];$('#intro').textContent=pages[page][1];message('');lastApi='';lastResult=null;
+ $('#title').textContent=pages[page][0];$('#intro').textContent=pages[page][1];
+ // 선택한 실습의 독립 소스와 본사 통합 기록을 구별한다.
+ const link=document.createElement('a'),name=pages[page][2];
+ link.id='projectSource';link.href='https://github.com/Ryucho7/'+name.toLowerCase();
+ link.target='_blank';link.rel='noopener noreferrer';link.textContent=name+' GitHub ↗';
+ $('#intro').append(' ',link);
+ message('');lastApi='';lastResult=null;
  render();sources();if(data&&page==='search')lookup();
 }
 window.addEventListener('hashchange',navigate);

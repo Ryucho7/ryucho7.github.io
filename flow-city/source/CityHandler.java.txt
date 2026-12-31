@@ -30,7 +30,7 @@ public final class CityHandler {
                 }
             }
             var stock=new StockFlow(db);
-            var sync=new SyncFlow(db,new TransactionTemplate(new DataSourceTransactionManager(source)),stock,null,db){
+            var sync=new SyncFlow(db,new TransactionTemplate(new DataSourceTransactionManager(source)),stock::allocate,null,db){
                 @Override protected void recordHeartbeat(){
                     db.update("delete from pulse");
                     db.update("insert into pulse values(?)",System.currentTimeMillis());
