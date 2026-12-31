@@ -1,0 +1,77 @@
+/* 블로그와 같은 종이색과 서체를 쓰고, 카페 그림과 프로젝트별 검증 근거를 나란히 읽게 한다. */
+@font-face{font-family:Portfolio;src:url('./PretendardVariable.woff2') format('woff2');font-weight:100 900;font-display:swap}
+:root{--paper:#fffcf5;--ink:#123f36;--link:#096452;--muted:#49635c;--line:#c9d8ce;--warm:#a33f23;scrollbar-color:var(--muted) var(--paper)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.65 Portfolio,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+::selection{background:#ffda91;color:var(--ink)}
+.wrap{width:min(1080px,90%);margin:auto}
+a{color:var(--link);text-decoration:none;font-weight:650;display:inline-flex;align-items:center;min-height:48px;text-underline-offset:5px}
+a:hover{color:var(--warm);text-decoration:underline}
+a:focus-visible{outline:3px solid var(--warm);outline-offset:4px}
+header,nav,.brand,.links,.cafe strong{display:flex;align-items:center;gap:8px 24px;flex-wrap:wrap}
+header{min-height:88px;border-bottom:1px solid var(--line);justify-content:space-between}
+.brand{font-weight:850;font-size:28px;gap:12px;color:var(--ink)}
+.brand span{font-size:14px;color:var(--muted);font-weight:550}
+nav,.links{font-size:16px}
+.hero{display:grid;grid-template-columns:1.08fr 1fr;align-items:center;gap:5%;padding:64px 0}
+h1,h2,h3,h4,p{margin:0}
+h1,h2,h3,h4{line-height:1.28;letter-spacing:-.03em;text-wrap:balance}
+h1{font-size:clamp(32px,3.95vw,48px);font-weight:800;margin-bottom:22px}
+p{color:var(--muted);max-width:64ch}
+p+p{margin-top:8px}
+.hero p{font-size:18px;max-width:465px}
+.links{margin-top:12px}
+.links a{text-decoration:underline;text-decoration-thickness:1px}
+.hero .links{margin-top:24px}
+.links .primary{background:var(--ink);color:var(--paper);border-radius:8px;padding:0 20px;text-decoration:none}
+.primary:hover{background:var(--link)}
+/*  GitHub 배너의 오른쪽 풍경만 보여 주고, 그림 자체도 카페 링크로 사용한다. */
+.cafe{display:block;overflow:hidden;border-radius:16px;background:#192544;color:#fff3cb}
+.cafe img{width:100%;height:auto;aspect-ratio:1.85;object-fit:cover;object-position:right;display:block}
+.cafe strong{padding:14px 24px;justify-content:space-between}
+.cafe:hover{color:#a2f1d9}
+section{padding:56px 0}
+#projects{background:#edf4ef}
+h2{font-size:32px;margin-bottom:12px}
+article,.story{display:grid;grid-template-columns:32% 1fr;border-top:1px solid var(--line);gap:20px}
+article{padding:32px 0 22px}
+article:first-of-type,.story:first-of-type{margin-top:32px}
+article:last-child{padding-bottom:0}
+h3{font-size:26px}
+.name span,.story span{font-size:15px;color:var(--muted);font-weight:550}
+h4{font-size:21px;margin:3px 0 10px}
+.story{padding:22px 0;line-height:1.45;grid-template-columns:20% 1fr auto;font-size:20px}
+.story:after{content:"";width:9px;height:9px;border-top:2px solid;border-right:2px solid;transform:rotate(45deg);margin-right:6px}
+.story:last-of-type{border-bottom:1px solid var(--line)}
+footer{background:var(--ink);padding:36px 0;color:var(--paper)}
+footer a{color:#d5f2e5}
+footer a:hover{color:#ffda91}
+footer a:focus-visible{outline-color:#ffda91}
+footer h2{font-size:21px}
+@media(max-width:920px){
+ .hero{gap:24px;grid-template-columns:1.2fr 1fr;padding:40px 0}
+ .hero p{font-size:16px}
+ .cafe img{aspect-ratio:1.45}
+ .cafe strong{padding:12px 16px}
+ .links,nav{column-gap:16px}
+}
+@media(max-width:760px){
+ .wrap{width:min(90%,570px)}
+ header{padding:10px 0 4px;gap:0;display:block}
+ nav{justify-content:space-between;gap:8px;font-size:15px}
+ .hero{grid-template-columns:1fr;padding:32px 0;gap:28px}
+ h1{font-size:clamp(25px,8vw,39px);margin-bottom:16px}
+ .hero .links{margin-top:16px}
+ .links{font-size:15px;gap:8px 16px}
+ .links .primary{padding:0 14px}
+ .cafe img{aspect-ratio:2}
+ section{padding:36px 0}
+ h2{font-size:26px}
+ h3{font-size:23px}
+ h4,.story{font-size:19px}
+ body{font-size:16px}
+ article{grid-template-columns:1fr;gap:12px;padding:24px 0 14px}
+ article:first-of-type,.story:first-of-type{margin-top:24px}
+ .story{grid-template-columns:1fr auto;gap:6px 12px;padding:18px 0}
+ .story:after{grid-column:2;grid-row:1/3}
+}

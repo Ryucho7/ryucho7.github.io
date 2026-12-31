@@ -21,7 +21,7 @@ const site='https://ryucho7.github.io',preview=process.env.CITY_PREVIEW,live=pro
       assert.ok(input.rows.every(r=>r.length===10&&r.every(Number.isSafeInteger)));
     }
   });
-  await p.goto(site+'/');await p.waitForSelector('#track',{state:'hidden'});
+  await p.goto(site+'/cafe-3d/');await p.waitForSelector('#track',{state:'hidden'});
   await p.click('#dcStore');await p.waitForTimeout(550);await shot('tower');
   await p.mouse.click(665,490);await p.waitForSelector('#dcFrame');
   const f=await p.locator('#dcFrame').elementHandle().then(e=>e.contentFrame());

@@ -20,7 +20,7 @@ const site='https://ryucho7.github.io',preview=process.env.CITY_PREVIEW,live=pro
     }
   });
   const shot=async n=>{if(process.env.CITY_EVIDENCE)await p.screenshot({path:path.join(process.env.CITY_EVIDENCE,'r'+n+'.jpg')})};
-  await p.goto(site+'/');await p.waitForSelector('#track',{state:'hidden'});
+  await p.goto(site+'/cafe-3d/');await p.waitForSelector('#track',{state:'hidden'});
   for(const [width,height] of [[320,640],[390,844],[568,320],[640,360],[671,375],[741,380],[768,900],[1024,768],[1320,830]]){
     await p.setViewportSize({width,height});
     const overlaps=await p.evaluate(()=>{

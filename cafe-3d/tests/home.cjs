@@ -48,8 +48,27 @@ if(!live){
       }
       await p.setViewportSize({width:390,height:844});
     }
-    await p.goto(site+'/');await p.waitForSelector('canvas#world');
-    assert.equal(p.url(),site+'/');
+    // 포트폴리오에서 3D 엔진을 미리 실행하지 않고 세 프로젝트의 근거 링크를 제공한다.
+    await p.goto(site+'/');
+    await p.waitForSelector('#projects');
+    assert.equal(await p.locator('canvas#world').count(),0);
+    assert.deepEqual(await p.locator('h3').allTextContents(),['OrderFlow','TicketFlow','PayFlow']);
+    assert.equal(await p.locator('article a').count(),9);
+    await p.keyboard.press('Tab');
+    assert.equal(await p.locator('.brand:focus-visible').count(),1);
+    await p.getByRole('navigation').getByText('프로젝트').click();
+    await p.waitForURL(site+'/#projects');
+    await p.evaluate(()=>document.fonts.ready);
+    for(const [width,height] of sizes){
+      await p.setViewportSize({width,height});
+      await p.evaluate(()=>window.scrollTo(0,0));
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth
+        && [...document.links].every(a=>a.getBoundingClientRect().height>=48)), '첫 화면 가로 폭 또는 링크 높이 '+width);
+      if([1360,390,320].includes(width))await capture('portfolio-'+width);
+    }
+    await p.locator('.cafe').press('Enter');
+    await p.waitForSelector('canvas#world');
+    assert.equal(p.url(),site+'/cafe-3d/');
     await p.waitForFunction(()=>window.StreetCloud&&document.querySelector('#world').width>300);
     await checkLayout(false);
     await p.locator('#classicHome').press('Enter');
@@ -58,7 +77,7 @@ if(!live){
     await checkLayout(true);
     await p.click('[data-mode=night]');assert.match(await p.getAttribute('#start','href'),/#sales$/);
     await p.click('[data-mode=day]');assert.match(await p.getAttribute('#start','href'),/#order$/);
-    await p.click('.street-home');await p.waitForSelector('#world');assert.equal(p.url(),site+'/');
+    await p.click('.street-home');await p.waitForSelector('#world');assert.equal(p.url(),site+'/cafe-3d/');
     await p.goto(site+'/#order-tech',{waitUntil:'commit'});
     await p.waitForSelector('#order-tech[open]');
     assert.equal(p.url(),site+'/classic.html#order-tech');
@@ -67,6 +86,6 @@ if(!live){
     await p.goto(site+'/cafe-3d/?pos=bistro');await p.waitForSelector('#suite[open]');
     assert.equal(await p.getAttribute('body','data-shop'),'1');
     assert.deepEqual(errors,[]);
-    console.log(live?'공개판':'Pages 미리보기','3D 기본 진입, 양방향 전환, 2D 낮·밤, 기존 북마크, 개발자 모드와 식당 POS, 14개 크기 통과');
+    console.log(live?'공개판':'Pages 미리보기','포트폴리오와 3D 진입, 양방향 전환, 2D 낮·밤, 기존 북마크, 개발자 모드와 식당 POS, 14개 크기 통과');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e.message.slice(0,600));process.exitCode=1});

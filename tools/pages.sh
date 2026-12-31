@@ -51,7 +51,7 @@ publish_lesson 27단계_무중단_조회전환과_자동롤백.html rollout.html
 publish_lesson 28단계_통합_성능개선_보고서와_포트폴리오.html reliability.html
 publish_lesson 29단계_통합_기술면접_질문과_답변.html interview.html
 publish_lesson 30단계_배포_대기와_긴급_복구.html direct.html
-# 3D 화면 한 벌로 기본 주소와 기존 /cafe-3d/를 모두 제공한다.
+# 기본 주소에는 포트폴리오를, /cafe-3d/에는 기존 3D 체험을 게시한다.
 node cafe-3d/publish.cjs "$RUNNER_TEMP/site/cafe-3d" --home
 # 개인 체험과 별도 경로로 배포하고 공통 3D 자산은 기존 파일을 참조한다.
 # 도시 운영 화면과 고정 버전의 기기 내 LLM 엔진만 공개한다. 모델은 방문자 선택 시 내려받는다.

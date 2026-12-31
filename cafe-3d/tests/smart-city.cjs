@@ -22,7 +22,7 @@ const site='https://ryucho7.github.io',preview=process.env.CITY_PREVIEW,live=pro
     }
   });
   const shot=async n=>{if(process.env.CITY_EVIDENCE)await p.screenshot({path:path.join(process.env.CITY_EVIDENCE,'z'+n+'.jpg')})};
-  await p.goto(site+'/');await p.waitForSelector('#track',{state:'hidden'});
+  await p.goto(site+'/cafe-3d/');await p.waitForSelector('#track',{state:'hidden'});
   for(const [width,height] of [[320,640],[360,740],[375,812],[390,844],[468,800],[480,766],[568,320],[640,360],[671,375],[741,380],[768,900],[1024,768],[1101,780],[1320,830]]){
     await p.setViewportSize({width,height});
     const overlap=await p.evaluate(()=>{
@@ -45,7 +45,7 @@ const site='https://ryucho7.github.io',preview=process.env.CITY_PREVIEW,live=pro
   await tab(2);await hit('충전 시작');await expect('충전 중');await hit('통신 끊기');await expect('통신 단절');await hit('15분 충전');await expect('1,800Wh');await shot('ev');
   await hit('충전 종료');await expect('계량 확인 필요');await hit('누적값 복구');await expect('540원');await hit('충전 종료');await expect('충전 종료');
   await tab(1);await expect('500원');
-  const store=await ctx.newPage();await store.goto(site+'/');await store.waitForSelector('#track',{state:'hidden'});
+  const store=await ctx.newPage();await store.goto(site+'/cafe-3d/');await store.waitForSelector('#track',{state:'hidden'});
   await store.click('#visit');await store.click('[data-plus="0"]');await store.click('#checkout');
   await expect('3,500원');await expect('예상 주차료0원');await hit('출차 정산');await expect('출차 완료');
   await hit('공연 시작');await expect('공연 단계 변경');await tab(4);await shot('show');

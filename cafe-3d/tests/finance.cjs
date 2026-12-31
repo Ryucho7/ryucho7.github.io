@@ -28,7 +28,7 @@ const site='https://ryucho7.github.io',preview=process.env.CITY_PREVIEW,live=pro
   const msg=async t=>f.locator('#notice').filter({hasText:t}).waitFor();
   const hit=async name=>f.getByRole('button',{name,exact:true}).click();
   const tab=async n=>f.locator('#floors button').nth(n-1).click();
-  await p.goto(site+'/');await p.waitForSelector('#track',{state:'hidden'});
+  await p.goto(site+'/cafe-3d/');await p.waitForSelector('#track',{state:'hidden'});
   for(const [width,height] of [[320,640],[360,740],[375,812],[390,844],[468,800],[480,766],[568,320],[640,360],[671,375],[741,380],[768,900],[1024,768],[1101,780],[1320,830]]){
     await p.setViewportSize({width,height});
     const overlap=await p.evaluate(()=>{
@@ -59,7 +59,7 @@ const site='https://ryucho7.github.io',preview=process.env.CITY_PREVIEW,live=pro
   await tab(4);await hit('100원 차이 실습');await expect('대사 차이100원');await hit('정산 실행');await msg('지급 보류');
   await hit('대사표 다시 조회');await expect('대사 차이0원');await hit('정산 실행');await expect('누적 순지급9,800원');
   await tab(3);await hit('가상 환불');await expect('60,000원');await expect('0 P');
-  const store=await ctx.newPage();await store.goto(site+'/');await store.waitForSelector('#track',{state:'hidden'});
+  const store=await ctx.newPage();await store.goto(site+'/cafe-3d/');await store.waitForSelector('#track',{state:'hidden'});
   await store.click('#visit');await store.click('[data-plus="0"]');await store.click('#checkout');
   await expect('56,500원');await expect('35 P');
   await tab(4);await expect('지급 예정3,430원');await hit('정산 실행');await expect('누적 순지급3,430원');await shot('clear');

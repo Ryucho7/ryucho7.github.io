@@ -46,7 +46,7 @@ const site='https://ryucho7.github.io',preview=process.env.CITY_PREVIEW,live=pro
   await tab(3);await expect('공장 검사 통과 전');assert.equal(await f.getByText('바코드 검수·포장').count(),0);
   await hit('스마트팩토리 입장 →');await expect('불량 격리');
   const before=await f.locator('.stats').innerText();
-  const store=await ctx.newPage();await store.goto(site+'/');await store.waitForSelector('#track',{state:'hidden'});
+  const store=await ctx.newPage();await store.goto(site+'/cafe-3d/');await store.waitForSelector('#track',{state:'hidden'});
   await store.click('#visit');await store.click('[data-plus="0"]');await store.click('#checkout');
   await expect('882g');assert.equal(await f.locator('.stats').innerText(),before);
   await hit('격리 후 재생산');await expect('적합');await hit('검사 통과·포장');await expect('출고 대기');await status('출고 대기');
@@ -61,7 +61,7 @@ const site='https://ryucho7.github.io',preview=process.env.CITY_PREVIEW,live=pro
   await h.click('#plantOpen');await h.frameLocator('#industryFrame').locator('#output').filter({hasText:'2차'}).waitFor();
   // 별도 예제에서 감속 설정을 해제해 실시간 화면 재생, 제면 라인과 산업단지 입구도 확인한다.
   await store.close();await h.close();
-  await p.goto(site+'/');await p.waitForSelector('#track',{state:'hidden'});
+  await p.goto(site+'/cafe-3d/');await p.waitForSelector('#track',{state:'hidden'});
   await p.click('#industryStore');await p.click('#enterPlant');
   await expect('매장 잔량');await hit('예제 사용');await expect('매장 잔량');
   await f.locator('#shop').selectOption({index:1});await expect('제면');

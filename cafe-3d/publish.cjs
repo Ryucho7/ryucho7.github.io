@@ -28,27 +28,13 @@ for(const name of ['index.html','guest.html','app.js','shops.js','cloud.js','act
   fs.writeFileSync(path.join(out,name),contents);
 }
 
-// 루트에서도 같은 장부와 QR 주소를 사용한다. 단독 미리보기에는 상위 폴더를 쓰지 않는다.
+// 첫 화면에는 포트폴리오만 게시한다. 3D 리소스는 카페 진입 후에 읽는다.
 if(process.argv.includes('--home')){
   const root=path.dirname(path.resolve(out));
   if(path.basename(path.resolve(out))!=='cafe-3d')throw Error('홈페이지의 cafe-3d 출력 폴더를 지정하세요.');
-  const classic=fs.readFileSync(path.join(root,'classic.html'),'utf8');
-  const anchors=[...classic.matchAll(/\bid="([a-z][\w-]*)"/g)].map(m=>m[1]);
-  if(!anchors.includes('build'))throw Error('기존 홈페이지의 개발 이야기 경로를 확인하세요.');
-  // 과거 북마크와 열린 창에서의 해시 이동을 모두 지원하고 뒤로 가기 반복을 막는다.
-  const legacy=`<script>
-    function openClassicSection(){
-      if(${JSON.stringify(anchors)}.includes(location.hash.slice(1)))
-        location.replace('classic.html'+location.search+location.hash);
-    }
-    openClassicSection();
-    addEventListener('hashchange',openClassicSection);
-  </script>`;
-  // base 태그는 SVG 내부의 #아이콘 참조도 바꾸므로 로컬 JS와 CSS 주소만 보정한다.
-  const home=fs.readFileSync(path.join(out,'index.html'),'utf8')
-    .replace(/(src|href)="([\w.-]+\.(?:js|css))"/g,'$1="cafe-3d/$2"')
-    .replace('<meta charset="utf-8">','$&\n'+legacy);
-  if(!home.includes('src="cafe-3d/cloud.js"')||!home.includes('src="cafe-3d/app.js"'))
-    throw Error('홈페이지의 3D 스크립트 경로를 확인하세요.');
-  fs.writeFileSync(path.join(root,'index.html'),home);
+  for(const name of ['index.html','portfolio.css','portfolio-cafe.png']){
+    const src=path.join(__dirname,'..',name);
+    if(!fs.lstatSync(src).isFile())throw Error('포트폴리오의 일반 파일만 게시합니다.');
+    fs.copyFileSync(src,path.join(root,name));
+  }
 }

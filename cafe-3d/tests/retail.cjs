@@ -39,7 +39,7 @@ const site='https://ryucho7.github.io',preview=process.env.CITY_PREVIEW,live=pro
   const msg=async t=>f.locator('#notice').filter({hasText:t}).waitFor();
   const hit=async name=>f.getByRole('button',{name,exact:true}).click();
   const tab=async n=>f.locator('#floors button').nth(n-1).click();
-  await p.goto(site+'/');await p.waitForSelector('#track',{state:'hidden'});
+  await p.goto(site+'/cafe-3d/');await p.waitForSelector('#track',{state:'hidden'});
   const issues=[];
   for(const [width,height] of [[320,640],[360,740],[375,812],[390,844],[468,800],[480,766],[568,320],[640,360],[671,375],[741,380],[768,900],[1024,768],[1101,780],[1261,840],[1320,830]]){
     await p.setViewportSize({width,height});

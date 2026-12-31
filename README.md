@@ -1,4 +1,24 @@
-# Ryucho7 · 카페의 하루
+# June · 백엔드 개발자
+
+[포트폴리오](https://ryucho7.github.io/) · [기술 블로그](https://ryucho7.github.io/blog/) · [3D 카페](https://ryucho7.github.io/cafe-3d/) · [학습 자료](#learning)
+
+2017년부터 Java와 Spring으로 매장 주문·결제 서비스와 프랜차이즈 관리 시스템을 개발하고 운영해 왔습니다. 여기서는 운영 중 겪은 문제를 가상 주문으로 재현합니다.
+
+## 대표 개인 프로젝트
+
+- [OrderFlow](https://github.com/Ryucho7/orderflow) · POS 접수 응답이 사라진 주문을 다시 보냈을 때의 [전송과 접수 기록](https://ryucho7.github.io/orderflow/#order)
+- [TicketFlow](https://github.com/Ryucho7/ticketflow) · 서로 다른 사용자가 같은 좌석을 고르는 [예매 실험](https://ryucho7.github.io/ticketflow/)
+- [PayFlow](https://github.com/Ryucho7/payflow) · 부분 환불 전후의 [가상 지갑과 원장](https://ryucho7.github.io/payflow/)
+
+## 운영 사례
+
+[결제 승인과 주문 누락](https://ryucho7.github.io/blog/approval/) · [단말별 설정 이관](https://ryucho7.github.io/blog/settings/) · [저장과 전체 처리 시간 비교](https://ryucho7.github.io/blog/pages/)
+
+<a id="learning"></a>
+
+## 전체 학습 자료
+
+[통합 실습](https://ryucho7.github.io/studio.html) · [June City](https://ryucho7.github.io/june-city/) · [가맹점 운영실](https://ryucho7.github.io/flow-city/) · [성능 개선 보고서](https://ryucho7.github.io/reliability.html)
 
 [3D 스마트 대형마트](https://ryucho7.github.io/?retail=live) · [장보기 예제](https://ryucho7.github.io/retail/) · [학습 60단계](https://ryucho7.github.io/retail/guide.html) · [면접 문답 120개](https://ryucho7.github.io/retail/guide.html?view=qa)
 
@@ -32,7 +52,7 @@
 
 데이터센터는 최근 100건까지 매장 주문을 숫자로만 읽고 AWS에서 모의 장애를 재현합니다. 로컬 인프라와 자료 생성 방법은 [통합 실행 안내](https://github.com/Ryucho7/orderflow/tree/main/platform)를 참고하세요.
 
-[3D 상점가](https://ryucho7.github.io/)에서 손님으로 주문을 보내고 사장님으로 마감하는 과정을 따라갈 수 있습니다. 왼쪽 위의 **2D 홈페이지**를 누르면 [기존 포트폴리오](https://ryucho7.github.io/classic.html)로 이동합니다. [개발자 모드](https://ryucho7.github.io/?dev=1)에서는 주문별 처리 기록을 볼 수 있습니다.
+[3D 상점가](https://ryucho7.github.io/cafe-3d/)에서 손님으로 주문을 보내고 사장님으로 마감하는 과정을 따라갈 수 있습니다. 왼쪽 위의 **2D 홈페이지**를 누르면 [기존 포트폴리오](https://ryucho7.github.io/classic.html)로 이동합니다. [개발자 모드](https://ryucho7.github.io/?dev=1)에서는 주문별 처리 기록을 볼 수 있습니다.
 
 - [OrderFlow](https://github.com/Ryucho7/orderflow)는 응답이 끊긴 주문의 중복 접수를 다룹니다.
 - [SettlementFlow](https://github.com/Ryucho7/settlementflow)는 주문과 결제 기록이 맞지 않는 거래를 찾습니다.
@@ -123,9 +143,9 @@ TicketFlow를 로컬 Docker 내부망에서 10~1,000 VU로 측정했습니다. �
 
 ## 실행과 배포
 
-브라우저에서 `index.html`을 열면 3D 상점가로 이동합니다. `classic.html`에서는 기존 낮과 밤 전환, 마감 퀴즈, 개발 이야기를 확인합니다. 체험판은 전용 HTTPS API를 사용합니다. 실제 결제는 없습니다.
+브라우저에서 `index.html`을 열면 경력과 대표 프로젝트를 볼 수 있습니다. `classic.html`에서는 기존 낮과 밤 전환, 마감 퀴즈, 개발 이야기를 확인합니다. 체험판은 전용 HTTPS API를 사용합니다. 실제 결제는 없습니다.
 
-Pages 배포 시 `cafe-3d/publish.cjs`가 같은 3D 원본으로 기본 화면과 기존 `/cafe-3d/`를 만듭니다. `/#build` 등 기존 북마크는 2D의 해당 위치로 연결됩니다. Chrome과 Playwright가 설치된 환경에서 `node cafe-3d/tests/home.cjs`로 배포 전 검증하고, 배포 후에는 `--live`를 붙여 공개 주소를 확인합니다.
+Pages 배포 시 `cafe-3d/publish.cjs`가 기본 화면과 기존 `/cafe-3d/`를 분리해 게시합니다. `/?dev=1` 등 기존 체험 주소는 쿼리를 유지해 3D로 연결합니다. `/#build` 등 기존 북마크는 2D의 해당 위치로 연결됩니다. Chrome과 Playwright가 설치된 환경에서 `node cafe-3d/tests/home.cjs`로 배포 전 검증하고, 배포 후에는 `--live`를 붙여 공개 주소를 확인합니다.
 
 `main`에 푸시하면 GitHub Actions가 배포 목록에 있는 정적 파일만 게시합니다. 새 리소스를 추가할 때는 [파일 목록](tools/pages.sh)도 갱신하세요.
 

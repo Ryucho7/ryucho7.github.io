@@ -3,12 +3,87 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>카페의 하루 3D · Ryucho7</title>
-<!-- 저장소를 직접 열 때의 진입점이다. Pages에서는 같은 위치에 3D 페이지를 만들어 바로 제공한다. -->
+<title>June · 주문과 결제를 개발하는 백엔드 개발자</title>
+<meta name="description" content="2017년부터 맡아 온 매장 주문·결제·정산 업무와 운영 장애를 재현한 개인 프로젝트 OrderFlow, TicketFlow, PayFlow를 소개합니다.">
+<meta name="referrer" content="no-referrer">
+<meta property="og:image" content="https://ryucho7.github.io/portfolio-cafe.png">
+<link rel="icon" href="./together/cat.svg">
+<!-- 3D 체험과 2D 개발 이야기의 기존 링크는 본문을 그리기 전에 원래 화면으로 보낸다. -->
 <script>
-  const page=location.hash?'classic.html':'cafe-3d/index.html';
-  location.replace(page+location.search+location.hash);
+function openBookmark(){
+  const hash=location.hash.slice(1);
+  const query=new URLSearchParams(location.search);
+  const demo=['dev','pos','qr','ops','hq','dc','delivery','industry','factory','city','finance','retail'];
+  const local=location.protocol==='file:';
+  if(hash&&!['profile','projects','cases','learning'].includes(hash))
+    location.replace('classic.html'+location.search+location.hash);
+  else if(demo.some(key=>query.has(key)))
+    location.replace((local?'cafe-3d/index.html':'cafe-3d/')+location.search+location.hash);
+}
+openBookmark();
+addEventListener('hashchange',openBookmark);
 </script>
+<link rel="stylesheet" href="./portfolio.css">
 </head>
-<body><a href="cafe-3d/index.html">3D 상점가</a> · <a href="classic.html">2D 홈페이지</a></body>
+<body id="profile">
+<!-- GitHub 프로필과 동일한 이름으로 소개하고 주요 사례를 바로 연결한다. -->
+<header class="wrap">
+  <a class="brand" href="#profile">June<span>Backend Developer</span></a>
+  <nav aria-label="포트폴리오"><a href="#projects">프로젝트</a><a href="#cases">운영 사례</a><a href="./blog/">기술 블로그</a><a href="https://github.com/Ryucho7">GitHub</a></nav>
+</header>
+<main>
+  <div class="hero wrap">
+    <div>
+      <h1>주문부터 정산까지,<br>매장 시스템을 만듭니다.</h1>
+      <p>2017년부터 Java와 Spring으로 매장 주문·결제 서비스와 프랜차이즈 관리 시스템을 개발하고 운영해 왔습니다.</p>
+      <p>외부 주문을 POS에 연결하고, 결제 승인·취소와 가맹점 매출 집계를 담당했습니다.</p>
+      <div class="links"><a class="primary" href="./blog/approval/">결제 장애 사례 읽기</a><a href="#projects">대표 프로젝트 보기</a></div>
+    </div>
+    <a class="cafe" href="./cafe-3d/">
+      <img src="./portfolio-cafe.png" width="1920" height="480" alt="달빛 아래 고양이가 앉아 있는 강변 카페">
+      <strong>3D 카페에서 주문해 보기 <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></strong>
+    </a>
+  </div>
+  <!-- 회사에서 담당한 업무와 공개 소스가 검증하는 모의 거래를 구분한다. -->
+  <section id="projects" aria-labelledby="project-title">
+    <div class="wrap">
+      <h2 id="project-title">대표 개인 프로젝트</h2>
+      <p>운영 중 마주친 문제를 가상 주문으로 재현하고, 예매와 지갑으로 실험 범위를 넓혔습니다.</p>
+      <article>
+        <div class="name"><h3>OrderFlow</h3><span>Java · Spring Boot · PostgreSQL</span></div>
+        <div><h4>POS에 두 번 보낸 주문은 몇 건으로 남을까?</h4>
+          <p>결제 승인과 매장 접수를 따로 기록했습니다. 모의 POS가 주문을 저장한 직후 응답이 사라져도, 같은 주문 번호로 다시 보내면 접수 기록은 한 건만 남습니다.</p>
+          <div class="links"><a href="./orderflow/#order">주문 재전송 체험</a><a href="https://github.com/Ryucho7/orderflow/blob/main/src/test/java/io/github/ryucho7/orderflow/OrderFlowTest.java#L550-L562">중복 접수 테스트</a><a href="https://github.com/Ryucho7/orderflow">GitHub</a></div>
+        </div>
+      </article>
+      <article>
+        <div class="name"><h3>TicketFlow</h3><span>Java · PostgreSQL · Redis</span></div>
+        <div><h4>두 사람이 같은 좌석을 동시에 선택하면?</h4>
+          <p>여러 좌석을 정해진 순서로 잠그고, 결제를 확정할 때 데이터베이스에서 선점한 사람과 만료 시각을 다시 확인합니다.</p>
+          <div class="links"><a href="./ticketflow/">좌석 선점 체험</a><a href="https://github.com/Ryucho7/ticketflow/blob/main/src/main/java/io/github/ryucho7/ticketflow/Reservations.java">예매 처리 코드</a><a href="https://github.com/Ryucho7/ticketflow">GitHub</a></div>
+        </div>
+      </article>
+      <article>
+        <div class="name"><h3>PayFlow</h3><span>Java · PostgreSQL</span></div>
+        <div><h4>부분 환불 뒤에도 지갑 잔액과 원장이 맞을까?</h4>
+          <p>충전과 결제, 부분 환불을 각 계정에 나눠 기록하고 입출금 합계와 잔액을 대조합니다. 공개 체험은 브라우저 탭 안에서만 가상 포인트를 사용합니다.</p>
+          <div class="links"><a href="./payflow/">가상 지갑 체험</a><a href="https://github.com/Ryucho7/payflow/blob/main/src/main/java/io/github/ryucho7/payflow/Wallet.java">원장 처리 코드</a><a href="https://github.com/Ryucho7/payflow">GitHub</a></div>
+        </div>
+      </article>
+    </div>
+  </section>
+  <section id="cases" class="wrap" aria-labelledby="case-title">
+    <h2 id="case-title">운영에서 배운 것들</h2>
+    <a class="story" href="./blog/approval/"><span>주문과 결제</span><strong>결제는 승인됐는데 매장에는 왜 주문이 없을까?</strong></a>
+    <a class="story" href="./blog/settings/"><span>DB 이관</span><strong>운영 DB 209개에서 단말별 설정을 어떻게 나눴을까?</strong></a>
+    <a class="story" href="./blog/pages/"><span>성능 측정</span><strong>저장은 빨라졌는데 전체 작업은 왜 더 오래 걸렸을까?</strong></a>
+    <div class="links"><a href="./blog/">기술 글 전체 보기</a></div>
+  </section>
+</main>
+<footer id="learning">
+  <div class="wrap"><h2>더 둘러보기</h2>
+    <div class="links"><a href="./cafe-3d/?dev=1">3D 카페와 API</a><a href="./classic.html">2D 홈페이지</a><a href="./june-city/">June City</a><a href="./studio.html">통합 실습</a><a href="https://github.com/Ryucho7/ryucho7.github.io#learning">전체 학습 자료</a></div>
+  </div>
+</footer>
+</body>
 </html>
