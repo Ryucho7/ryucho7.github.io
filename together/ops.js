@@ -4,10 +4,10 @@ window.setupOps=({$,html,money,time,stage,request,refresh,ready,show,move,select
  const picker=$('topic'),panel=$('opPanel'),params=new URLSearchParams(location.search);
  const topics=[...picker.options].map(x=>x.value);
  let topic=topics.includes(initialTopic)?initialTopic:'trace',selected=0,doc=null,busy=false,reading=false;
- let timing={},lastWatch=0,watchBusy=false,fleet,action='',size=10,record=false,play=null,score={},round=0;
+ let archived=false,timing={},lastWatch=0,watchBusy=false,fleet,action='',size=10,record=false,play=null,score={},round=0;
  let seat=/^[A-F][1-8]$/.test(params.get('seat'))?params.get('seat'):'A1';
  let cups=[1,2,3,4,5,6].includes(+params.get('cups'))?+params.get('cups'):2;
- let fail='delivery',pendingRun=0,lastFetch=0,changes=[],loadBefore;
+ let fail='delivery',pendingRun=null,lastFetch=0,changes=[],loadBefore;
  const src='https://github.com/Ryucho7/orderflow/blob/main/street/SharedFlow/';
  const API='https://t5uw1axnk6.execute-api.ap-southeast-2.amazonaws.com/fleet/v1';
  const labels={seat:'좌석 예약',coffee:'카페 주문',pay:'모의 결제',delivery:'배달 배정',finish:'최종 결과',retry:'Temporal 활동',kafka:'Kafka 소비'};
@@ -28,7 +28,7 @@ window.setupOps=({$,html,money,time,stage,request,refresh,ready,show,move,select
  const sample=()=>practice().sample||{};
  function setInfo(message){$('opInfo').textContent=message}
  function navigate(next){
-   topic=next;picker.value=topic;record=false;play=null;action='';setInfo('');
+   topic=next;archived=false;picker.value=topic;record=false;play=null;action='';setInfo('');
    const u=new URL(location.href);u.searchParams.set('ops',topic);u.searchParams.delete('fleet');
    history.replaceState(null,'',u);
    $('desk').scrollTop=0;render();paint();
@@ -41,14 +41,14 @@ window.setupOps=({$,html,money,time,stage,request,refresh,ready,show,move,select
    const l=practice(),running=l.state==='running';
    if(!l.state)return note('서버 상태 확인 중');
    return `<div class="opRun">${line('분산 처리',running?'실행 중':l.state==='starting'?'준비 중':l.state==='stopping'?'종료 중':'꺼짐')}
-    ${l.until>now()?note('종료 예정 '+time(l.until)+' KST · 최대 '+time(l.hard)):note('오늘 '+l.left+'회 남음 · 기동 시 32분 예산 예약')}
+    ${l.until>now()?note('종료 예정 '+time(l.until)+' KST · 최대 '+time(l.hard)):note(l.left?'오늘 '+l.left+'회 남음 · 기동 시 32분 예산 예약':'오늘 기동 한도 도달 · 자정(KST)까지 기록 재생을 이용하세요.')}
     ${gate()||(lab.joined()?button('leave','참여 종료'):button('boot',running?'참여 시간 갱신 시작':l.state==='starting'?'기동 중':'분산 처리 시작',false,!running&&(l.state!=='idle'||!l.left||l.minutes+32>l.limit||now()-l.until<60000)))}</div>`;
  }
  // 조회 실패나 응답 유실 시 저장 명령을 다시 보내지 않는다.
  async function read(){
    if(reading||busy||!active())return;
    reading=true;lastFetch=performance.now();
-   try{doc=await request('ops',{task:'get'});render()}
+   try{doc=await request('ops',{task:'get'});render();paint()}
    catch{setInfo('실습 기록을 읽지 못했습니다. 다시 조회하세요.')}
    finally{reading=false}
  }
@@ -57,7 +57,7 @@ window.setupOps=({$,html,money,time,stage,request,refresh,ready,show,move,select
    busy=true;setInfo('처리 중…');render();
    try{
      const x=await request('ops',{task,rev:doc.rev,...params});
-     if(task==='journey'){pendingRun=x.accepted.id;play=null;setInfo('실습을 접수했습니다. 실제 처리 이력을 기다립니다.')}
+     if(task==='journey'){pendingRun=x.accepted;play=null;setInfo('실습을 접수했습니다. 실제 처리 이력을 기다립니다.')}
      else{doc=x;record=false;setInfo(task==='reset'?'새 모의 장부를 열었습니다.':'실습 결과를 반영했습니다.')}
    }catch(e){setInfo(e.known?e.message:'결과 미확정 · 다시 조회로 확인하세요.')}
    finally{busy=false;refresh();render();paint()}
@@ -80,9 +80,25 @@ window.setupOps=({$,html,money,time,stage,request,refresh,ready,show,move,select
    const orders=current().w.orders;
    return orders.find(o=>o.no===selected)||orders.find(o=>o.mine)||orders[0];
  }
+ // 시드니에서 직접 만든 검증 주문의 숫자만 보존한다. 연결 키·닉네임과 실제 사용자 데이터는 포함하지 않는다.
+ const archivedRows=[
+  ['placed',20,1798710313806,1798710372729,1798710373417,1798710374653],
+  ['accepted',21,1798710328806,1798710372917,1798710373420,1798710374730],
+  ['cooking',22,1798710337806,1798710372925,1798710373421,1798710374808],
+  ['ready',23,1798710349806,1798710372930,1798710373423,1798710374881],
+  ['done',24,1798710358806,1798710372934,1798710373425,1798710374959]
+ ];
+ function archive(){
+   return button('archive','공동 주문으로 돌아가기')+'<h2>검증 주문 #104 · 시드니 실측</h2>'+
+    note('2026-12-31 KST · 기록 보기 · 분산 서버가 꺼져 있을 때 접수한 커피 1잔의 처리 과정입니다.')+
+    line('영수증 조회','2.60 ms')+line('DynamoDB 트랜잭션','19.78 ms')+line('접수부터 저장 확인까지','26.38 ms')+
+    '<ol class="trail">'+archivedRows.map(([s,n,at,sent,stored,end])=>'<li><b>'+stage[s]+' · '+time(at)+'</b>'+
+     note('발행 대기 '+ms(sent-at)+' · Kafka #'+n)+note('Flink 저장까지 '+ms(stored-sent)+' · Temporal 완료 '+time(end))+'</li>').join('')+'</ol>'+links();
+ }
  function tracking(){
+   if(archived)return archive();
    const orders=current().w.orders,o=order();
-   if(!o)return note('주문판에 남은 주문이 없습니다.')+button('shop','첫 주문 만들기',true);
+   if(!o)return button('archive','시드니 검증 주문 #104 보기')+note('주문판에 남은 주문이 없습니다.')+button('shop','첫 주문 만들기',true);
    selected=o.no;
    const t=o.trace;
    if(t&&!(t.id in timing)){
@@ -94,6 +110,7 @@ window.setupOps=({$,html,money,time,stage,request,refresh,ready,show,move,select
    const segments=[['멱등 영수증 조회',t?.lookup],['입력·원장 준비',t?Math.max(0,+(t.prepare-t.lookup).toFixed(2)):null],['DynamoDB 트랜잭션',more?.write]];
    const peak=Math.max(...segments.map(x=>x[1]||0));
    return `<label>공동 주문<select id="traceOrder">${orders.map(q=>option(q.no,'#'+q.no+' · '+Town.stores[q.shop]+' · '+money(q.sum),o.no)).join('')}</select></label>
+    ${button('archive','시드니 검증 주문 #104 보기')}
     <div class="traceCode">${t?'Trace ID '+t.id:'추적 도입 전 주문'} · ${stage[o.stage]}</div>
     ${segments.map(([s,n])=>line(s,(n===peak&&n>0?'최장 · ':'')+ms(n))).join('')}
     ${line('접수부터 저장 확인까지',ms(more?.total))}${note('서버 내부 측정 · 저장 충돌 '+(t?.conflicts??'미측정')+'회 · 단계별 반올림과 준비 시간 포함')}
@@ -146,22 +163,40 @@ window.setupOps=({$,html,money,time,stage,request,refresh,ready,show,move,select
    const s=sample();
    return s.flink==='RUNNING'?s.cpu+'% CPU · '+s.mem+'% RAM · '+Math.max(0,s.published-s.consumed)+'건':'미수집';
  }
- // 로컬 Temporal·Kafka 검증에서 기록한 순서다. 실시간과 재생 화면의 출처를 구별한다.
+ // 시드니 Temporal·Kafka 검증에서 기록한 순서다. 실시간과 재생 화면의 출처를 구별한다.
  const replay={
    delivery:[['seat','ok'],['coffee','ok'],['pay','ok'],['delivery','declined'],['pay','undo'],['coffee','undo'],['seat','undo'],['finish','compensated']],
    kafka:[['kafka','paused',10],['kafka','drained',0],['finish','done']],
    retry:[['retry','failed'],['retry','recovered'],['finish','done']]
  };
+ // 실시간 공용 실습이 바뀌어도 각 화면은 해당 종류의 최근 실행만 표시한다.
+ const runTimes={
+   delivery:[1798710376575,1798710377803,1798710379012,1798710380219,1798710381420,1798710382628,1798710383825,1798710383892],
+   kafka:[1798710407254,1798710413772,1798710413890],retry:[1798710437448,1798710441487,1798710441559]
+ };
+ function latestRun(){
+   const l=practice(),rows=sample().practice||[];
+   const matches=mode=>topic==='fault'?mode===action:topic==='saga'?!['kafka','retry'].includes(mode):true;
+   const latest=pendingRun?.id>(l.practice?.id||0)&&pendingRun.id>=l.start?pendingRun:l.practice;
+   if(latest&&matches(latest.mode))return latest;
+   for(const id of [...new Set(rows.map(e=>e.id))].sort((a,b)=>b-a)){
+     const group=rows.filter(e=>e.id===id);
+     const first=group[0];
+     const mode=['kafka','retry'].includes(first.step)?first.step:group.find(e=>e.outcome==='declined')?.step||'none';
+     if(matches(mode))return {id,mode,seat:first.seat,cups:first.cups};
+   }
+   return null;
+ }
  function historyRows(){
-   if(play)return replay[play.mode].slice(0,play.n).map(([step,outcome,lag])=>({step,outcome,lag}));
-   const id=Math.max(practice().practice?.id||0,pendingRun);
+   if(play)return replay[play.mode].slice(0,play.n).map(([step,outcome,lag],i)=>({step,outcome,lag,at:runTimes[play.mode][i],attempt:outcome==='recovered'?2:1}));
+   const id=latestRun()?.id;
    return (sample().practice||[]).filter(x=>x.id===id);
  }
  function journey(){
-   const l=practice(),s=sample(),r=l.practice,rows=historyRows(),last=rows.at(-1);
-   const wait=r?age(r.id+30000):0;
+   const l=practice(),s=sample(),r=latestRun(),rows=historyRows(),last=rows.at(-1);
+   const wait=l.practice?age(l.practice.id+30000):0;
    const can=s.version===61&&l.state==='running'&&age(l.until)>60;
-   const id=Math.max(r?.id||0,pendingRun);
+   const id=r?.id;
    const controls=topic==='saga'?`<div class="choose"><label>좌석<select id="opSeat">${Array.from({length:48},(_,i)=>String.fromCharCode(65+Math.floor(i/8))+(1+i%8)).map(k=>option(k,k,seat)).join('')}</select></label>
       <label>커피<select id="opCups">${[1,2,3,4,5,6].map(n=>option(n,n+'잔',cups)).join('')}</select></label></div>
       <label>실패 단계<select id="opFail">${['seat','coffee','pay','delivery','none'].map(v=>option(v,labels[v]||'정상 완료',fail)).join('')}</select></label>
@@ -170,7 +205,7 @@ window.setupOps=({$,html,money,time,stage,request,refresh,ready,show,move,select
       button('run-'+action,wait?wait+'초 후 실행':faults[action]+' 실행',true,!can||!!wait||!!gate());
    const mode=topic==='saga'?'delivery':action;
    return controls+button('play-'+mode,play?'실시간으로 돌아가기':(mode==='delivery'?'배달 실패':faults[mode])+' 기록 재생')+
-    (play?note('로컬 실행 순서 재생 · 시간 간격 축소'):id?note('공동 실행 '+time(id)+' KST · '+(labels[r?.mode]||faults[r?.mode]||'정상 경로')+(r&&!['kafka','retry'].includes(r.mode)?' · '+r.seat+' · '+r.cups+'잔':'')):note('실시간 실행은 아래에서 개발자 역할로 분산 처리 서버를 시작하세요.'))+
+    (play?note('시드니 실측 재생 · 2026-12-31 KST · 간격 축소'+(play.mode==='delivery'?' · B2 · 커피 3잔':'')):id?note('공동 실행 '+time(id)+' KST · '+(labels[r?.mode]||faults[r?.mode]||'정상 경로')+(r&&!['kafka','retry'].includes(r.mode)?' · '+r.seat+' · '+r.cups+'잔':'')):note('실시간 실행은 아래에서 개발자 역할로 분산 처리 서버를 시작하세요.'))+
     (rows.length?`<ol class="trail">${rows.map(e=>`<li><b>${labels[e.step]}</b><span class="${['failed','declined','paused'].includes(e.outcome)?'risk':'safe'}">${outcomes[e.outcome]}</span>${note((e.at?time(e.at)+' · '+e.attempt+'회차':'기록 재생')+(e.step==='kafka'?' · 적체 '+e.lag+'건':''))}</li>`).join('')}</ol>`:id?note('실행 결과 확인 중 · 자동 재전송하지 않습니다.'):'')+
     (last?.step==='finish'&&!play?(s.assets||[]).filter(e=>e.id===id).map(e=>line(labels[e.step]+' 잔여',e.step==='pay'?money(e.qty):e.qty+'건')).join(''):'')+
     streamControls()+source('runtime/StreamLab.java','워크플로와 보상 소스');
@@ -239,17 +274,17 @@ window.setupOps=({$,html,money,time,stage,request,refresh,ready,show,move,select
    const {cafe,w}=current();if(!cafe||!w)return;
    const s=sample(),o=order(),event=(['saga','room'].includes(topic)||topic==='fault'&&['kafka','retry'].includes(action))?historyRows().at(-1):null;
    const fault=topic==='fault'&&doc?.fault?.mode===action;
-   const missionNo=missions[round][6],answer=doc?.book.rows.find(r=>r.no===missionNo);
+   const missionNo=missions[round][7],answer=doc?.book.rows.find(r=>r.no===missionNo);
    const lag=event?.step==='kafka'?event.lag:Math.max(0,(s.published||0)-(s.consumed||0));
    const bad=topic==='mission'?!answer?.history.length:['failed','declined','paused'].includes(event?.outcome)||lag>0;
    const fix=topic==='mission'?!!answer?.history.length:['recovered','undo','compensated','drained'].includes(event?.outcome)||!!fault;
-   const paid=topic==='match'?doc?.book.closed:topic==='mission'?answer?.state==='ok':event?event.outcome==='done'&&!['kafka','retry'].includes(practice().practice?.mode)&&!play:o?.stage==='done'&&!bad;
-   const msg=topic==='mission'?'#'+missionNo+' · '+(answer?bill[answer.state]:'조회 중'):lag?'적체 '+lag+'건':event?outcomes[event.outcome]:topic==='match'&&doc?'대사 '+doc.book.open+'건 남음':o?'#'+o.no+' · '+stage[o.stage]:'주문 대기';
+   const paid=archived|| (topic==='match'?doc?.book.closed:topic==='mission'?answer?.state==='ok':event?event.outcome==='done'&&!['kafka','retry'].includes(latestRun()?.mode)&&!play:o?.stage==='done'&&!bad);
+   const msg=archived?'#104 · 저장 기록':topic==='mission'?'#'+missionNo+' · '+(answer?bill[answer.state]:'조회 중'):lag?'적체 '+lag+'건':event?outcomes[event.outcome]:topic==='match'&&doc?'대사 '+doc.book.open+'건 남음':o?'#'+o.no+' · '+stage[o.stage]:'주문 대기';
    const colors={ready:'#70ffd9',starting:'#ffce5b',delay:'#ff6d40',stopped:'#8899a3',stopping:'#edb484'};
    cafe.liveFloor(msg,null,fleet?.nodes.map(n=>colors[n.state]||'#8899a3'));
    cafe.operations({key:[topic,o?.no,o?.stage,doc?.rev,s.published,lag,event?.id,event?.step,event?.outcome].join('/'),
      count:Math.min(8,lag||(o||event||answer?1:0)),paid:!!paid,bad,fix});
-   $('sceneNote').textContent=(play?'기록 재생':topic==='mission'?'복구 미션':'데이터센터')+' · '+msg;
+   $('sceneNote').textContent=(play||archived?'기록 재생':topic==='mission'?'복구 미션':'데이터센터')+' · '+msg;
  }
  function render(){
    if(!active()||!current().me)return;
@@ -286,6 +321,7 @@ window.setupOps=({$,html,money,time,stage,request,refresh,ready,show,move,select
    const [op,v,no]=b.dataset.op.split('-'),{me}=current();
    setInfo('');
    if(topics.includes(op)&&op!=='bench'){navigate(op);return}
+   if(op==='archive'){archived=!archived;$('desk').scrollTop=0}
    if(op==='developer'){move(me.shop,'dev',me.pos);return}
    if(op==='shop'){selected=0;select('shop');return}
    if(op==='boot'){await lab.boot();refresh()}
