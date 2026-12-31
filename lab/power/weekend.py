@@ -27,6 +27,9 @@ def main(hours):
     if cfg['HOSTS'].split(',')!=ids:
         raise RuntimeError('기존 서버와 예약 대상을 확인하세요.')
     sc=session.client('scheduler')
+    # 방문 기반으로 전환한 계정에서는 세 서버 일괄 시작으로 월 예산을 우회하지 않는다.
+    if sc.get_schedule(GroupName=STACK,Name='start')['State']=='DISABLED':
+        raise RuntimeError('서버별 관리자 명령인 SharedFlow/fleet_deploy.py admin을 사용하세요.')
     ec=session.client('ec2')
     def states():
         rows=ec.describe_instances(InstanceIds=ids)['Reservations']

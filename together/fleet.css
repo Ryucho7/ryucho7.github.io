@@ -1,0 +1,32 @@
+/* 공동 매장과 세 체험이 공유하는 시작 안내. 각 페이지의 나머지 스타일은 유지한다. */
+#boot46{box-sizing:border-box;width:min(390px,calc(100vw - 32px));margin:auto;padding:28px;border:1px solid #d0ddcf;border-radius:20px;background:#fffaf0;color:#193c32;font:16px/1.55 Pretendard,system-ui,sans-serif;text-align:left;word-break:keep-all;box-shadow:0 12px 56px #142e2d30}
+#boot46::backdrop{background:#112c28a6}
+#boot46 small{font-weight:800;letter-spacing:.12em;color:#47645a;font-size:12px}
+#boot46 h2{color:#193c32;font:750 23px/1.4 Pretendard,system-ui,sans-serif;margin:8px 0 16px}
+#boot46 p{font-size:15px;margin:12px 0;color:#486458}
+#boot46 div,#fleetSwitch{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#boot46 a{font-weight:700;font-size:14px;display:inline-flex;align-items:center;min-height:48px;color:#08614e}
+#boot46 button{min-height:48px;font:inherit;padding:0 16px;color:white;background:#08614e;border:none;border-radius:12px;cursor:pointer}
+#boot46 button[hidden]{display:none}
+#boot46 progress,#usage46{display:block;accent-color:#08614e;width:100%;height:10px}
+#fleetSwitch{margin:12px 0 16px}
+#fleetSwitch button{flex:1;font-size:15px;padding:0 5px}
+#fleet h2{margin:0;font-size:19px}
+#recheck{font-size:14px}
+#nodeList{margin:12px 0 20px}
+#nodeList>*{display:grid;width:100%;min-height:66px;grid-template-columns:1fr auto 18px;align-items:center;gap:8px;color:var(--ink);text-decoration:none;padding:8px 0;border-radius:0;border-top:1px solid var(--line);background:none;text-align:left;cursor:pointer}
+#nodeList>*:hover{background:var(--wash)}
+#nodeList small,#nodeList em{display:block;font:500 12px/1.6 Pretendard,system-ui;color:var(--sub);font-variant-numeric:tabular-nums}
+#nodeList span+span{text-align:right;font-size:14px}
+#nodeList span:last-child{font-size:20px;color:var(--green)}
+#nodeList b::before{content:"";display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%;background:#87968f}
+#nodeList [data-status=ready] b::before{background:#008864}
+#nodeList [data-status=starting] b::before,#nodeList [data-status=stopping] b::before{background:#c37800}
+#nodeList [data-status=delay] b::before{background:#d63820}
+#allowance{padding:16px 0;border-top:2px solid var(--ink)}
+#allowance .row{flex-wrap:wrap}
+#usage46{margin:12px 0}
+#allowance.warn #usage46{accent-color:#ad4814}
+#allowance.warn #balance{color:#973a1a}
+#allowance summary{cursor:pointer;font-weight:700;line-height:48px}
+#allowance p+p{margin-top:8px}

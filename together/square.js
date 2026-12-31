@@ -5,6 +5,7 @@
  const api='https://qbaljcmwjk.execute-api.ap-southeast-2.amazonaws.com/square/v1';
  const stream='wss://8ajm9oycj6.execute-api.ap-southeast-2.amazonaws.com/live';
  let key=sessionStorage.squareKey ||= Town.code()+Town.code();
+ const direct=new URLSearchParams(location.search).get('fleet')==='1';
  const role={guest:'손님',cashier:'카운터',kitchen:'주방',rider:'배달 기사',hq:'본사',dev:'개발자'};
  const place=['창구','입구','테라스','거리'];
  const stage={placed:'접수 대기',accepted:'접수 완료',cooking:'준비 중',ready:'수령 대기',dispatch:'배차 대기',road:'배달 중',done:'전달 완료',void:'취소'};
@@ -14,7 +15,7 @@
  const clock=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'});
  const time=t=>clock.format(t);
  const carts=Town.menus.map(()=>[1,0,0,0,0,0]);
- let w,me,cafe,tab='shop',scene='',busy=false,pending=JSON.parse(sessionStorage.squarePending||'null');
+ let w,me,cafe,tab=direct?'data':'shop',scene='',busy=false,pending=JSON.parse(sessionStorage.squarePending||'null');
  let ws,joined=false,stopped=false,attempt=0,reconnect,beat,timeout,poll,fetching,again=false;
  let offset=0,latency=0,monitor=false,lastSync=0,analyzing=false,toast;
  const now=()=>Math.round(performance.now()+offset);
@@ -26,6 +27,7 @@
  const press=(attr,value)=>all('[data-'+attr+']').forEach(b=>b.setAttribute('aria-pressed',b.dataset[attr]===String(value)));
  const lab=window.setupPipeline({$,html,money,time,line,stage,request,refresh,ready,show,move,
    current:()=>({w,me,tab,cafe})});
+ const fleet=window.setupFleet({$,time,money,direct,current:()=>({cafe,tab}),screen:lab.screen,leave:()=>{lab.leave();monitor=false}});
  function tick(){
    all('[data-until]').forEach(e=>e.textContent=Math.max(0,Math.ceil((e.dataset.until-now())/1000))+'초');
    if(scene==='road'&&cafe){
@@ -53,7 +55,7 @@
      step:({placed:0,accepted:1,cooking:1,ready:2,dispatch:2,road:3,done:3})[o.stage]}));
    cafe.events(rows,w.now,[]);
    if(tab==='book')cafe.salesBoard(money(w.days[w.day][me.shop].gross));
-   if(tab==='data')lab.screen();
+   if(tab==='data')fleet.paint();
  }
  try{cafe=createCafe($('world'))}catch(e){$('over').hidden=false;console.warn(e.message)}
  function cart(){
@@ -123,6 +125,7 @@
    }).join(''));
  }
  function data(){
+   fleet.update();
    lab.render();
    const c=w.counts,m=w.machine;
    html('metrics',line('WebSocket',joined?'연결됨 · v'+w.rev:'재연결 중')+line('조회 왕복 / Lambda 처리',latency+' / '+w.lambdaMs+' ms')+
@@ -269,7 +272,7 @@
  $('people').onclick=()=>$('members').showModal();
  $('exit').onclick=()=>$('members').close();
  $('share').onclick=$('invite').onclick=async()=>{
-   const url='https://ryucho7.github.io/together/';
+   const url='https://ryucho7.github.io/together/'+(tab==='data'&&!$('fleet').hidden?'?fleet=1':'');
    try{await navigator.clipboard.writeText(url);$('members').close();show('초대 링크를 복사했습니다.')}
    catch{prompt('함께할 분에게 이 주소를 보내세요.',url)}
  };

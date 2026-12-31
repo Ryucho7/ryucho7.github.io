@@ -10,12 +10,14 @@
 <link rel="icon" href="cat.svg" type="image/svg+xml">
 <link rel="stylesheet" href="square.css">
 <link rel="stylesheet" href="pipeline.css">
+<link rel="stylesheet" href="fleet.css">
 <script defer src="../cafe-3d/shops.js"></script>
 <script defer src="../cafe-3d/actors.js"></script>
 <script defer src="../cafe-3d/three.js"></script>
 <script defer src="crowd.js"></script>
 <script defer src="../cafe-3d/scene.js"></script>
 <script defer src="pipeline.js"></script>
+<script defer src="fleet.js"></script>
 <script defer src="square.js"></script>
 </head>
 <body>
@@ -60,6 +62,22 @@
     <h2>영업일별 마감</h2><p class="note">한국시간 자정에 마감합니다. 음식을 건넨 날의 매출에서 주문별 수수료 3%를 뺀 정산액입니다.</p><div id="days"></div>
    </section>
    <section id="dataTab" hidden>
+    <!-- 전체 현황은 전원을 켜거나 사용 시간을 연장하지 않는다. -->
+    <div id="fleetSwitch"><button id="allNodes" aria-pressed="false">서버 5대</button><button id="labSwitch" aria-pressed="true">분산 처리·분석</button></div>
+    <section id="fleet" hidden aria-label="AWS 전체 현황">
+     <div class="row"><h2>데이터센터</h2><button id="recheck">새로고침</button></div>
+     <p id="watch" role="status" class="note">실행 상태 확인 중</p>
+     <div id="nodeList"></div>
+     <div id="allowance" hidden>
+      <div class="row"><h2>이번 달 예약액</h2><b id="cost46"></b></div>
+      <progress id="usage46" max="40000"></progress>
+      <p id="balance" class="note"></p>
+      <details><summary>계산 기준과 자동 종료</summary><p class="note" id="formula"></p>
+       <p class="note">카페·예매·통합은 마지막 활동 15분 뒤, 시작 후 최대 30분에 종료합니다. 체험별 하루 4회까지 시작할 수 있습니다. 운영자 연장도 예산에 포함합니다.</p>
+      </details>
+     </div>
+    </section>
+    <div id="labDetail">
     <!-- 실습용 서버를 명시적으로 시작해야 하며 기존 40건 분석과 독립적으로 동작한다. -->
     <section id="pipeline" aria-labelledby="pipelineTitle">
      <div class="row"><h2 id="pipelineTitle">분산 처리 체험</h2><b id="runState">확인 중</b></div>
@@ -92,6 +110,7 @@
     <div id="machineActions"><button class="primary" id="start">실시간 분석 시작</button><button id="leave" hidden>분석 참여 종료</button></div>
     <p class="note">개발자 역할로 참여하면 전용 서버가 최근 전달 40건까지 다시 계산합니다. 마지막 참여 후 15분이면 멈추며, 한 번에 최대 30분, 하루 4회까지 실행합니다. 체험자에게 청구되지 않습니다.</p>
     <h2>최근 처리 기록</h2><div id="events"></div>
+    </div>
    </section>
   </div>
  </section>
