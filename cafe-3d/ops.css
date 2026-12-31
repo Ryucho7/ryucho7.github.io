@@ -1,0 +1,53 @@
+/* 운영실은 기존 카페의 색·폰트·오른쪽 서랍을 이어 쓴다. */
+#opsDesk{width:min(544px,96vw);max-height:94dvh;min-height:min(680px,94dvh);padding:0 24px 24px;background:var(--milk);color:var(--ink);font-variant-numeric:tabular-nums;scrollbar-color:#9db5a8 var(--milk)}
+#opsDesk .opsHead{position:sticky;top:0;z-index:2;background:var(--milk);padding:16px 0 8px}
+#opsDesk .row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#opsDesk h2{font-size:23px}
+#opsDesk h3{margin:24px 0 8px;font-size:18px}
+#opsDesk p,#opsDesk small{font-size:14px;line-height:1.5;color:#426157;margin:6px 0}
+#opsDesk :is(button,select,input){font:inherit;color:inherit;border:0;border-radius:12px;background:var(--wash);padding:8px 12px;min-height:48px;max-width:100%}
+#opsDesk :is(button,select){font-weight:700;cursor:pointer}
+#opsDesk button:hover{background:#d4e3d6}
+#opsDesk :is(.run,button[aria-pressed=true]){background:var(--green);color:white}
+#opsDesk button.run:hover{background:#034b39}
+#opsDesk button:disabled{opacity:.52;cursor:default}
+#opsDesk .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 0}
+#opsDesk .tabs button{padding:4px;font-size:15px;transition:none}
+#opsDesk[data-shop="0"]{--green:#08614e;--wash:#e7eee2}
+#opsDesk[data-shop="1"]{--green:#943421;--wash:#faead8}
+#opsDesk #timeline li>div{min-width:0}
+#opsDesk #timeline summary{color:var(--green);padding:10px 0}
+#opsDesk :is(button,select,input){scroll-margin-top:152px}
+#opsDesk .wide,#opsDesk select{width:100%;margin:4px 0}
+#opsDesk .lineItem{border-bottom:1px solid var(--line);padding:10px 0}
+#opsDesk .menu{display:grid;grid-template-columns:1fr 86px;align-items:center;gap:12px}
+#opsDesk .menu input{text-align:center;width:100%}
+#opsDesk .menu small{display:block;margin:0}
+#opsDesk label{font-weight:650;display:block;margin:12px 0}
+#opsDesk .warn{color:#8e3618}
+#opsDesk .total{font-size:20px;font-weight:750;margin:16px 0}
+#opsDesk #messageOps{color:#813718;font-weight:650}
+#opsDesk #messageOps:empty{display:none}
+#opsDesk #timeline{padding:0;list-style:none;font-size:14px}
+#opsDesk #timeline li{display:grid;grid-template-columns:76px auto;gap:8px;margin:8px 0}
+#opsDesk #timeline time{color:#416359}
+#opsDesk pre{background:#163a32;color:#f4f8ed;max-height:340px;overflow:auto;padding:16px;border-radius:12px;font-size:13px;white-space:pre-wrap}
+#opsDesk progress{accent-color:var(--green);width:100%;height:14px}
+#opsDesk #routeBar{position:relative;margin:16px 0;height:32px;border-bottom:3px dashed #8fa991}
+#opsDesk #routeBar svg{position:absolute;bottom:0;width:36px;transition:left .9s linear}
+#opsDesk details summary{cursor:pointer;padding:12px 0;font-weight:700}
+#opsDesk .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#opsDesk .pair>*{min-width:0}
+#opsDesk .pair input{width:100%}
+#opsDesk .caption{font-size:13px}
+#opsDesk :focus-visible{outline:3px solid #1466df;outline-offset:2px}
+#opsDesk ::selection{color:white;background:var(--green)}
+#opsDesk .status{background:#e5eddf;padding:12px 16px;border-radius:12px;margin:12px 0}
+#opsDesk .status b{display:block;font-size:19px}
+@media(max-width:640px){
+ #opsDesk{width:100%;margin:auto auto 0;max-height:93dvh;min-height:87dvh;padding:0 16px 24px}
+ #opsDesk .tabs button{font-size:14px}
+ #opsDesk .opsHead{padding-top:8px}
+ #opsDesk h2{font-size:20px}
+}
+@media(prefers-reduced-motion:reduce){#opsDesk #routeBar svg{transition:none}}

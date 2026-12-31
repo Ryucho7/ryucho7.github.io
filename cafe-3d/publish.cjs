@@ -3,6 +3,7 @@ const fs=require('node:fs'),path=require('node:path');
 const out=process.argv[2];
 fs.mkdirSync(out,{recursive:true});
 for(const name of ['index.html','guest.html','app.js','shops.js','cloud.js','actors.js','guest.js','scene.js',
+                   'ops-cloud.js','ops-worker.js','ops.js','ops.css',
                    'finance.js','street.js','trace-source.js','trace.js','cafe.css','street.css','three.js','three-LICENSE.txt','qr.js']){
   const src=path.join(__dirname,name);
   if(!fs.lstatSync(src).isFile())throw Error('일반 파일만 허용해요.');
@@ -12,6 +13,12 @@ for(const name of ['index.html','guest.html','app.js','shops.js','cloud.js','act
     contents=contents.replaceAll('src="/','src="').replaceAll('href="/','href="')
       .replace('<script defer src="shops.js"></script>','$&<script defer src="cloud.js"></script>');
     if(!contents.includes('src="cloud.js"'))throw Error('공개 연결 모듈을 삽입하지 못했어요.');
+    // 운영실 코드는 직원 화면에만 연결한다. 손님 QR 페이지는 원래 스크립트를 유지한다.
+    if(name==='index.html'){
+      contents=contents.replace('<script defer src="app.js"></script>',
+        '<link rel="stylesheet" href="ops.css"><script defer src="ops-cloud.js"></script><script defer src="ops.js"></script>$&');
+      if(!contents.includes('src="ops.js"'))throw Error('운영실 모듈 확인 필요');
+    }
   }
   fs.writeFileSync(path.join(out,name),contents);
 }

@@ -164,6 +164,8 @@
   $('allSales').onclick=()=>{panel.close();street.open('sales')};
   $('sales').onclick=()=>street.shop()?street.open('sales'):open('ledger','마감 장부');
   const inspector=mountTrace(street);
+  // 공개판과 전용 로컬 실행본에서 직원용 실험 장부와 3D 장면을 연결한다.
+  window.mountOperations?.(street,cafe);
   function debug(key=''){
     open('debug','개발자 모드');
     inspector(key);

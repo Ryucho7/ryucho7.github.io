@@ -521,6 +521,7 @@ function createCafe(canvas) {
   plant(hall,1.94,1.23,.45,.51,ivory);
   pack(hall);
   // 카페 서쪽의 데이터센터. 내부 모니터는 선택한 층만 보여 주고 실측값을 꾸며내지 않는다.
+  let liveDisplay;
   const dcX=-18.6,tower=group(scene,dcX),displays=[],blue='#203858',sky='#7de5db',coral='#ff885f';
   shade(tower,0,0,1,12,5);
   box(tower,blue,0,5.54,-2.32,8.76,11.08,3.23,.14);
@@ -1421,7 +1422,8 @@ function createCafe(canvas) {
     const narrow=width<=740,ratio=width/height;
     // 3D 운영실은 오른쪽 창 또는 모바일 하단 창에 가려지지 않는 영역에 맞춘다.
     if(room){
-      const pane=document.getElementById('hqRoom').getBoundingClientRect();
+      // 직원 실험실이 열리면 그 창의 실제 폭을 제외한 공간에 카메라를 맞춘다.
+      const pane=(document.querySelector('#opsDesk[open]')||document.getElementById('hqRoom')).getBoundingClientRect();
       const bottom=pane.width>=width-1;
       const w=bottom?width:width-pane.width,free=bottom?height-pane.height:height;
       if(shopping){
@@ -1625,6 +1627,22 @@ function createCafe(canvas) {
   return {view,time,serve,setZoom,
     events(rows,now,seats){street.sync(shop,rows,now,seats);dirty=true},
     dataFloor(index){displays.forEach((s,i)=>s.visible=i===index);dirty=true},
+    // 전용 운영실에서만 임시 전광판을 쓰고 퇴장 시 원래 층별 화면을 복원한다.
+    liveFloor(value){
+      if(!value){
+        if(liveDisplay)liveDisplay.visible=false;
+        this.dataFloor(0);return;
+      }
+      if(!liveDisplay)liveDisplay=label(scene,'',sky,dcX,2.83,-.205,2.34,.53);
+      displays.forEach(s=>s.visible=false);
+      liveDisplay.visible=true;
+      const map=liveDisplay.material.map,canvas=map.image,ctx=canvas.getContext('2d');
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=sky;
+      ctx.font='bold 78px Pretendard, sans-serif';
+      ctx.fillText(value,canvas.width/2,canvas.height/2,canvas.width*.98);
+      map.needsUpdate=true;dirty=true;
+    },
     ride(m){if(courier&&room){setRide(m);lightPosition();compose()}},
     retail(index,summary){
       if(!industrial||!room)return;
