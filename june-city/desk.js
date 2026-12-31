@@ -142,7 +142,7 @@ const guide=[
  ['매출 데이터 이행 스냅숏 CDC','변경 로그의 잔량과 원본·신규 금액 차이를 모두 확인한 뒤 조회 경로를 전환하세요.'],
  ['로그 추적 시간 응답 지연','추적 ID와 처리 순번을 기준으로 서버 준비 시간과 브라우저 왕복 시간을 분리하세요.']
 ];
-async function consult(generate){
+async function consult(generate,context=''){
  if(aiBusy)return;
  queryText=val('question').trim()||'주문 승인 누락';
  const grams=s=>new Set(s.toLowerCase().replace(/\s/g,'').split('').map((c,i,x)=>c+(x[i+1]||'')));
@@ -150,7 +150,7 @@ async function consult(generate){
  const refs=guide.map(([title,body],i)=>({body,i,score:[...grams(title+body)].filter(s=>q.has(s)).length})).sort((a,b)=>b.score-a.score).slice(0,2);
  const info='원장 '+w.rev+' · 발행 '+(pipe.sent??'미확인')+' · 단말 대기 '+queue.length+' · 현재 주문 '+w.orders.length+'건';
  const logs=w.events.slice(0,4).map(e=>'#'+e.seq+' '+stages[e.state]+' '+time(e.at)).join(' / ');
- const text=info+'\n'+logs+'\n'+refs.map(r=>'['+(r.i+1)+'] '+r.body).join('\n');
+ const text=context+info+'\n'+logs+'\n'+refs.map(r=>'['+(r.i+1)+'] '+r.body).join('\n');
  function show(s){answer=s;if($('opsAnswer'))$('opsAnswer').textContent=s}
  show(text);if(!generate)return;
  aiBusy=true;

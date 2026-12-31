@@ -3,12 +3,12 @@
 <html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
 <title>June City · 함께 운영하는 상점가</title>
-<link rel="icon" href="/together/cat.svg"><link rel="stylesheet" href="city.css">
+<link rel="icon" href="/together/cat.svg"><link rel="stylesheet" href="city.css"><link rel="stylesheet" href="ops.css">
 <script defer src="/cafe-3d/three.js"></script><script defer src="/cafe-3d/qr.js"></script>
-<script defer src="/june-pay/reports.js"></script><script defer src="map.js"></script><script defer src="desk.js"></script><script defer src="city.js"></script>
+<script defer src="/june-pay/reports.js"></script><script defer src="map.js"></script><script defer src="desk.js"></script><script defer src="opsviews.js"></script><script defer src="evolve.js"></script><script defer src="city.js"></script>
 </head><body>
 <header><div class="wrap bar"><a href="#city" class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect fill="#154e46" width="36" height="36" rx="11"/><path fill="#ffcf78" d="M6 15l8-7 8 7v13H6z"/><path fill="#fff" d="M17 17l7-6 7 6v11H17z"/><path fill="#154e46" d="M22 21h4v7h-4z"/></svg>June City</a>
-<div class="row links"><a href="/together/">공동 매장</a><a href="/june-pay/">June Pay ↗</a><button data-do="share">초대 QR</button></div></div></header>
+<div class="row links"><a href="/together/">공동 매장</a><a id="opsLink" href="#ops-partner">운영 센터</a><a href="/june-pay/">June Pay ↗</a><button data-do="share">초대 QR</button></div></div></header>
 <main class="wrap">
 <nav id="nav" aria-label="상점가 메뉴"></nav>
 <div class="bar status"><span id="msg" role="status">공동 주문판에 연결하고 있습니다.</span><button data-do="sync" id="online">연결 중</button></div>
@@ -20,7 +20,7 @@
 </div>
 <section id="pos" class="panel"></section>
 </div>
-<div id="work"></div>
+<div id="work"></div><div id="twinHost" hidden aria-label="3D 주문 기록 재생"></div>
 <footer>가상 거래만 가능합니다. 개인 정보는 입력하지 마세요. 시각은 한국 기준입니다. <a href="/together/?fleet=1">서버 상태와 예산</a> · <a href="/cafe-3d/">3D 상점가</a></footer>
 </main>
 <dialog id="dialog"><div class="bar"><h2 id="title"></h2><button data-do="dismiss">닫기</button></div><div id="detail"></div><p id="error" role="alert"></p></dialog>

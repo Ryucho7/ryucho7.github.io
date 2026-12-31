@@ -1,0 +1,40 @@
+/* 상점가의 기존 색과 메뉴를 유지하며 긴 전문과 처리 증거는 칸 안에서만 스크롤한다. */
+#opNote{position:fixed;inset:auto 16px 20px;max-width:550px;margin:auto;z-index:5;border-radius:14px;background:#123e37;color:white;padding:14px 18px;text-align:center;pointer-events:none}
+#opsLink{background:var(--tint);padding:12px 14px;border-radius:12px}
+#opsLink[aria-current],.opbar a[aria-current],.rail .active{background:var(--green);color:white}
+.ops,.ops .stack,#opBody,.ops .pair{min-width:0;grid-template-columns:minmax(0,1fr)}
+.ops .pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.opbar a,.rail b{text-align:center;border-radius:12px;padding:12px 10px;flex:auto}
+.opbar a{text-decoration:none;background:white;box-shadow:inset 0 0 0 1px var(--line)}
+.opbar a:hover{box-shadow:inset 0 0 0 2px var(--green)}
+.ops label{display:grid;gap:6px;margin-top:12px;font-weight:650;min-width:0}
+.ops label>*{width:100%;font-weight:450}
+.ops .actions label{margin:0}
+.ops h2{margin-bottom:16px}
+.ops .panel svg,.ops progress,.ops #scrub{display:block;width:100%;margin:14px 0}
+.ops .scroll{margin:14px 0;max-height:450px;max-width:100%}
+.ops .scroll button{font-size:14px;padding:8px 10px}
+.ops details{margin:12px 0}
+.ops summary{padding:12px 0;color:var(--green);cursor:pointer;font-weight:650}
+.ops .metrics b{font-size:clamp(16px,1.48vw,22px)}
+.opline,.rail,.path{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.opline,.path{flex-wrap:wrap;border-bottom:1px solid var(--line);padding:12px 0}
+.path{justify-content:start;gap:16px;margin-bottom:10px}
+.rail{background:var(--tint);border-radius:12px}
+.rail b{padding:10px 3px}
+.ops pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.talk{display:flex;flex-direction:column;gap:12px;max-height:300px;overflow:auto;margin:14px 0}
+.talk div{max-width:86%;align-self:start;background:var(--bg);padding:10px 16px;border-radius:14px}
+.talk .self{align-self:end;background:var(--tint)}
+#twinHost{position:relative;background:#c9e4dc;overflow:hidden;border-radius:22px;height:clamp(365px,43vw,560px);margin-top:14px}
+#twinHost canvas{display:block;width:100%;height:100%}
+@media(max-width:960px){.ops .pair{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:680px){
+ #opsLink{padding:12px 6px}.opbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .opbar a{padding:13px 2px;font-size:14px}.opbar a:last-child{grid-column:1/-1}
+ .ops .metrics b{font-size:15px}.path{gap:8px}header .wrap{padding:8px 0}
+}
+@media(min-width:375px) and (max-width:440px){.brand{font-size:17px;gap:4px}.brand svg{width:25px}header .links{gap:6px;font-size:13px}header .links button{padding:6px}}
+@media(max-width:374px){header .links{width:100%;justify-content:space-between}}
+@media(max-width:420px){.opbar{gap:8px}.ops .metrics>div{padding:8px 4px}}

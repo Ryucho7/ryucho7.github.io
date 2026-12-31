@@ -37,11 +37,12 @@ function payReport(format,rows,day,name='가상정산명세'){
   for(let i=1;i<Math.max(2,rows.length);i+=23){
    const cv=document.createElement('canvas');cv.width=1684;cv.height=1190;
    const c=cv.getContext('2d');c.fillStyle='white';c.fillRect(0,0,1684,1190);
-   c.fillStyle='#074939';c.font='bold 36px June,Pay, sans-serif';c.fillText((city?'June City    도시 대사    ':'June Pay    가상 정산 명세    ')+day,60,78);
+   c.fillStyle='#074939';c.font='bold 36px June,Pay, sans-serif';c.fillText((name==='장애분석'?'June City    장애 분석 · 검토용    ':city?'June City    도시 대사    ':'June Pay    가상 정산 명세    ')+day,60,78);
    c.font='24px June,Pay, sans-serif';c.fillText((pages.length+1)+' / '+Math.max(1,Math.ceil((rows.length-1)/23)),1540,78);
    [rows[0],...rows.slice(i,i+23)].forEach((row,j)=>{
     c.fillStyle=!j?'#074939':j%2?'#edf5ec':'white';c.fillRect(60,115+j*42,1564,42);
     c.fillStyle=j?'#18322c':'white';c.font='22px June,Pay, sans-serif';
+    if(name==='장애분석'){row.forEach((v,k)=>c.fillText(v,k?320:70,144+j*42,k?1260:225));return}
     row.forEach((v,k)=>c.fillText(v,[70,280,478,666,814,965,1142,1310,1480][k],144+j*42,k<3?183:135))
    });
    const img=Uint8Array.from(atob(cv.toDataURL('image/jpeg',.95).split(',')[1]),x=>x.charCodeAt(0));

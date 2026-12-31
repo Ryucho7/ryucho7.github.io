@@ -63,7 +63,7 @@ async function sync(force=false){
  if(response.board){
   w=response.board;menu=response.menu;profile=response.profile;rev=response.catalog;
   await store('put',{board:w,menu,profile,rev},'state');
-  if(view==='city'&&$('products'))paintHome();else draw()
+  if(view==='city'&&$('products'))paintHome();else if(view==='ops')CityOps.changed();else draw()
  }else if(view==='infra'||view==='data'||view==='member')monitor();
  indicator()
 }
@@ -134,9 +134,11 @@ function lost(){connected=false;live=false;indicator();message('연결이 끊겼
 function draw(){
  html('nav',Object.entries(pages).map(([id,t])=>`<a href="#${id}" ${view===id?'aria-current="page"':''}>${t}</a>`).join(''));
  $('stage').hidden=view!=='city';
+ if(view!=='ops')CityOps.close();
  if(!w)return;
  if(view==='city'){html('work','');pos();paintHome()}
  else if(view==='orders'||view==='kds')html('work',orders());
+ else if(view==='ops')CityOps.open().catch(fail);
  else html('work',desk(view));
  if(view==='infra'||view==='data'||view==='member')monitor()
 }
@@ -148,7 +150,7 @@ async function route(){
   review={target,proof,labRev:Number(v),i:Number(i),action:'allow'};
   history.replaceState(null,'',base+'#hq')
  }
- view=Object.hasOwn(pages,onHome())?onHome():'city';
+ view=onHome().startsWith('ops')?'ops':Object.hasOwn(pages,onHome())?onHome():'city';
  if(['hq','game','infra'].includes(view)&&connected)await getLab();
  draw();window.scrollTo(0,0);
  if(review)popup('격리 대사 승인','<p>합성 주문 '+(1001+review.i)+'번의 중복 또는 취소 불일치를 바로잡습니다. 실제 결제는 변경되지 않습니다.</p>'+primary('allow','검토 후 승인'))
@@ -199,7 +201,7 @@ function orders(){
  const cooking=view==='kds';
  const list=w.orders.filter(o=>cooking?['paid','cooking','ready','road'].includes(o.state):mode==='all'||(mode==='mine'?o.mine:o.state==='ready'));
  const top=`<div class="bar"><h2>${cooking?'주방 작업대':'공동 주문판'}</h2>${cooking?tag(list.length+'건'):select('scope',{all:'전체 주문',mine:'내 주문',ready:'고객 호출'},mode,'조회 범위')}</div>`;
- return `<section class="panel">${top}<p>${cooking?'다른 방문자가 접수한 주문도 처리할 수 있습니다.':'재고 예약은 5분 동안 유지됩니다. 주문자는 조리 전에만 취소할 수 있습니다.'}</p>
+ return `<section class="panel">${top}<p>${cooking?'다른 방문자가 접수한 주문도 처리할 수 있습니다.':'재고 예약은 5분 동안 유지됩니다. 주문자는 조리 전에만 취소할 수 있습니다. <a href="#ops-trace">주문별 처리 내역</a>'}</p>
  <div class="tiles">${list.map(o=>{
  const next={paid:'조리 시작',cooking:'준비 완료',ready:o.channel==='delivery'?'배달 출발':'전달 완료',road:'배달 완료'}[o.state];
  return `<article><div class="bar"><h3>#${o.no} · ${o.table}번</h3>${tag(stages[o.state])}</div><p>${o.mine?'내 주문 · ':''}${channels[o.channel]} · ${regions[o.region]} · ${time(o.created)}</p>
@@ -219,7 +221,7 @@ async function act(a,id){
  if(a==='tab')return go(id);
  if(a==='place'){
   if(id==='bank'){location.href='/june-pay/';return}
-  if(['pos','market'].includes(id)){channel=id;pos();return $('pos').scrollIntoView()}
+  if(['pos','market'].includes(id)){channel=id;if(view!=='city')return go('city');pos();return $('pos').scrollIntoView()}
   return go(id==='supply'?'data':id)
  }
  if(a==='off'||a==='sync'){

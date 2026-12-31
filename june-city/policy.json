@@ -1,0 +1,14 @@
+{
+  "extra": 3000000,
+  "fx": 1700,
+  "guarded": true,
+  "limit": 40000,
+  "nodes": [
+    "order",
+    "six",
+    "square",
+    "stream",
+    "ticket"
+  ],
+  "storage": 116
+}

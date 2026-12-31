@@ -1,6 +1,6 @@
 // 같은 출처의 승인된 정적 자원만 보관한다. 결제·주문 API와 URL 매개변수는 저장하지 않는다.
-const version='june-city-shell-3';
-const files=['./','map.js','city.css','city.js','desk.js','/june-pay/reports.js','/cafe-3d/three.js','/cafe-3d/qr.js','/PretendardVariable.woff2','/together/cat.svg'];
+const version='june-city-shell-4';
+const files=['./','map.js','city.css','city.js','desk.js','evolve.js','opsviews.js','ops.css','measure.json','policy.json','/june-pay/reports.js','/cafe-3d/three.js','/cafe-3d/qr.js','/PretendardVariable.woff2','/together/cat.svg'];
 const paths=files.map(k=>new URL(k,self.location).pathname);
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(files)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{

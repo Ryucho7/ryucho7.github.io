@@ -57,7 +57,7 @@ node cafe-3d/publish.cjs "$RUNNER_TEMP/site/cafe-3d" --home
 # 도시 운영 화면과 고정 버전의 기기 내 LLM 엔진만 공개한다. 모델은 방문자 선택 시 내려받는다.
 test ! -L june-city || exit 1
 mkdir "$RUNNER_TEMP/site/june-city"
-for file in index.html city.css city.js map.js desk.js sw.js; do
+for file in index.html city.css city.js map.js desk.js sw.js evolve.js opsviews.js ops.css measure.json policy.json; do
   publish_lesson "june-city/$file" "june-city/$file"
 done
 npm install --prefix "$RUNNER_TEMP/june-llm" --no-audit --no-fund --ignore-scripts --silent @mlc-ai/web-llm@0.2.79

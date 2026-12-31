@@ -1,7 +1,7 @@
 // 77단계. 주문 상태를 읽어 창고·카페·은행과 배달 차량을 갱신하는 직교 투영 도시.
 'use strict';
-window.juneTown=()=>{
- const host=document.getElementById('town'),T=window.THREE;
+window.juneTown=(target='town')=>{
+ const host=document.getElementById(target),T=window.THREE;
  if(!T)return;
  let renderer;
  try{renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'})}catch{return}
