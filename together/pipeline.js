@@ -87,13 +87,13 @@ window.setupPipeline=({$,html,money,time,line,stage,request,refresh,ready,show,m
  function leave(){participating=false}
  async function send(action){
    const {me,tab}=current();
-   if(tab!=='data'||!ready()||busy||document.hidden)return;
+   if(!['data','ops'].includes(tab)||!ready()||busy||document.hidden)return;
    if(me.role!=='dev'){if(action==='boot')move(me.shop,'dev',me.pos);return}
    busy=true;
    if(action!=='pulse')render();
    try{
      const l=await request('stream',{action});
-     if(action==='boot'&&current().tab==='data')participating=l.state==='running'||l.state==='starting';
+     if(action==='boot'&&['data','ops'].includes(current().tab))participating=l.state==='running'||l.state==='starting';
      if(action==='drill'){selected='temporal';show('장애 재현 요청을 보냈습니다.')}
    }catch(e){
      if(action!=='drill')leave();
@@ -106,5 +106,5 @@ window.setupPipeline=({$,html,money,time,line,stage,request,refresh,ready,show,m
  $('drill').onclick=()=>send('drill');
  addEventListener('pagehide',leave);
  setInterval(()=>{if(participating)send('pulse')},35000);
- return {screen,render,leave};
+ return {screen,render,leave,boot:()=>send('boot'),joined:()=>participating};
 };

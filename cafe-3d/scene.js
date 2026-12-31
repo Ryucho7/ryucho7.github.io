@@ -1572,6 +1572,64 @@ function createCafe(canvas) {
   }
   resize();now=target.slice();time(0);
   window.addEventListener('resize',resize);
+  // 60단계 전용 컨베이어. 상태 변화가 있을 때만 상자를 옮기고 재고·주문 자체는 변경하지 않는다.
+  let conveyor;
+  function makeConveyor(){
+    const root=group(scene,dcX,0,1.57);
+    box(root,blue,0,.28,0,4.85,.34,.66,.07);
+    for(let i=-10;i<=10;i++){
+      const roller=cyl(root,'#5d829e',i*.216,.46,0,.09,.55);
+      roller.rotation.x=PI/2;
+    }
+    box(root,sky,0,.33,.35,4.56,.04,.03);
+    const parcels=Array.from({length:8},(_,i)=>{
+      const p=group(root,0,.565,0);
+      box(p,i?'#f3af5b':coral,0,.185,0,.43,.37,.41,.03);
+      box(p,cream,0,.19,0,.078,.39,.43,.01);
+      box(p,blue,-.112,.23,.21,.10,.065,.012);
+      return p;
+    });
+    const bank=group(root,2.12,.47,0);
+    box(bank,blue,0,.31,0,.72,.62,.65,.07);
+    box(bank,'#597f98',0,.31,.34,.59,.48,.045,.035);
+    const dial=cyl(bank,'#ffcc65',0,.31,.39,.15,.065);
+    dial.rotation.x=PI/2;
+    const coin=cyl(bank,'#ffd554',0,.98,0,.16,.07);
+    coin.rotation.x=PI/2;
+    const beacon=ball(root,coral,-2.14,1.39,0,.14);
+    cyl(root,blue,-2.14,.93,0,.052,.9);
+    const bot=group(root,0,1.99,0);
+    box(bot,cream,0,0,0,.44,.29,.37,.095);
+    box(bot,blue,0,0,.17,.36,.17,.06,.025);
+    for(const side of [-1,1]){
+      ball(bot,sky,.09*side,0,.207,.027,.046,.014);
+      box(bot,coral,side*.25,-.1,0,.08,.22,.14,.035);
+    }
+    const lamp=ball(bot,coral,0,.18,0,.055);
+    return {root,parcels,coin,bot,lamp,beacon,phase:0};
+  }
+  function animateOps(dt,still){
+    const r=conveyor;
+    if(!r?.root.visible)return;
+    r.phase=still?5:Math.min(5,r.phase+dt);
+    const f=r.phase;
+    r.parcels.forEach((parcel,i)=>{
+      parcel.visible=i<r.count;
+      parcel.position.x=i?1.28-i*.43:-1.8+3.48*Math.min(1,f/3);
+      if(i===0&&r.count>1)parcel.position.x=Math.min(1.28,parcel.position.x);
+      if(!i&&r.count===1&&f>3)parcel.visible=false;
+    });
+    r.bot.visible=r.bad||r.fix;
+    r.bot.position.set(-1.12+.23*sin(f*2),1.48+.13*sin(f*3),.54);
+    r.bot.rotation.z=.13*sin(f*2);
+    r.lamp.material=mat(r.fix?sky:coral);
+    r.beacon.material=mat(r.bad?coral:sky);
+    r.beacon.scale.y=r.bad?.165+.06*sin(f*5):.13;
+    r.coin.visible=r.paid&&f>2.3;
+    r.coin.position.y=.91+.32*Math.abs(sin(Math.min(PI,(f-2.3)*2)));
+    r.coin.rotation.z=f*3;
+    if(!still&&f<5)dirty=true;
+  }
   let last=-100,elapsed=0;
   function frame(ts){
     requestAnimationFrame(frame);
@@ -1623,6 +1681,7 @@ function createCafe(canvas) {
     if(banking){branch.tick(still?0:dt);if(!still)dirty=true}
     if(metro){district.tick(still?0:dt);if(!still)dirty=true}
     if(inPlant&&factoryScene.tick(still?0:dt)&&!still)dirty=true;
+    animateOps(dt,still);
     street.animate(ts,still);
     crowd?.animate(ts,dt,still);
     renderer.render(scene,camera);
@@ -1631,6 +1690,13 @@ function createCafe(canvas) {
   return {view,time,serve,setZoom,
     visitors(people){crowd?.update(people);dirty=true},
     events(rows,now,seats){street.sync(shop,rows,now,seats);dirty=true},
+    operations(signal){
+      if(!signal){if(conveyor?.root.visible){conveyor.root.visible=false;dirty=true}return}
+      conveyor??=makeConveyor();
+      if(!conveyor.root.visible||conveyor.key!==signal.key)conveyor.phase=0;
+      Object.assign(conveyor,signal);
+      conveyor.root.visible=true;dirty=true;
+    },
     dataFloor(index){displays.forEach((s,i)=>s.visible=i===index);dirty=true},
     // 전용 운영실에서만 임시 전광판을 쓰고 퇴장 시 원래 층별 화면을 복원한다.
     liveFloor(value,usage=null,nodes=null){

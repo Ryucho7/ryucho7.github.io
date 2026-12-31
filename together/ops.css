@@ -1,0 +1,40 @@
+/* 54~61단계는 공동 매장의 종이색 장부와 초록 조작 계열을 유지한다. */
+.top nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.top nav button{padding-inline:2px}
+#opsTab{--good:#09634e;--danger:#9c391f;line-height:1.56}
+#opsTab a{color:var(--green);font-weight:700;display:inline-flex;align-items:center;min-height:48px;text-underline-offset:4px}
+#opTools{padding:0 0 16px;border-bottom:2px solid var(--ink)}
+#opTools select{min-width:0;flex:1;background:var(--ink);color:var(--paper);padding:0 12px}
+#opTools button{flex-shrink:0}
+#opInfo:not(:empty){margin-top:12px;color:var(--green);font-weight:700}
+#opPanel{padding-top:16px}
+#opPanel h2{font-size:22px;line-height:1.3;margin:0 0 12px;letter-spacing:-.025em}
+#opPanel h3{font-size:17px;margin:20px 0 8px}
+#opPanel p{margin:8px 0 12px}
+#opPanel button{width:100%;margin:4px 0;padding:10px 12px}
+#opPanel label{display:block;font-size:14px;font-weight:700;color:var(--sub)}
+#opPanel label select{margin:6px 0 10px;font-size:16px;color:var(--ink)}
+#opPanel .opChoices,.opLinks{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin:8px 0}
+#opPanel .opChoices button{flex:1}
+#opPanel .choose{margin:0}
+#opsTab .metric,#opsTab .bill{border-bottom:1px solid var(--line);padding:12px 0}
+#opsTab .metric{display:flex;gap:12px;justify-content:space-between;font-size:15px}
+#opsTab .metric strong{text-align:right}
+#opPanel .traceCode{padding:6px 0;font:500 13px/1.5 monospace;color:var(--sub)}
+#opsTab .risk{color:var(--danger)}
+#opsTab .safe{color:var(--good)}
+#opsTab .trail{padding:0;margin:16px 0 0 6px;list-style:none}
+#opsTab .trail li{padding:0 0 16px 20px;position:relative}
+#opsTab .trail li:not(:last-child)::before{content:"";position:absolute;left:0;top:10px;height:100%;width:2px;background:var(--line)}
+#opsTab .trail li::after{content:"";position:absolute;left:-4px;top:7px;width:10px;height:10px;border-radius:50%;background:var(--green)}
+#opsTab .trail li span{float:right;font-weight:700}
+#opsTab .trail li p,#opsTab .bill p{margin:4px 0}
+#opPanel table{width:100%;border-collapse:collapse;font-size:14px}
+#opPanel td,#opPanel th{padding:11px 2px;text-align:right;border-bottom:1px solid var(--line)}
+#opPanel th:first-child{text-align:left}
+#opPanel .opRun{margin-top:12px;padding:12px 0;border-block:1px solid var(--line)}
+#opPanel .opRun .metric{border:0;padding:0}
+#opFoot{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
+#opPanel[data-view=mission] h2{margin-top:16px}
+#opPanel[data-view=mission] .row{color:var(--green)}
+@media(max-width:380px){.top nav button{font-size:14px}#opPanel table{font-size:13px}#opsTab .metric{font-size:14px}}

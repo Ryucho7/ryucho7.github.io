@@ -5,6 +5,7 @@
  const api='https://qbaljcmwjk.execute-api.ap-southeast-2.amazonaws.com/square/v1';
  const stream='wss://8ajm9oycj6.execute-api.ap-southeast-2.amazonaws.com/live';
  let key=sessionStorage.squareKey ||= Town.code()+Town.code();
+ const initialTopic=new URLSearchParams(location.search).get('ops');
  const direct=new URLSearchParams(location.search).get('fleet')==='1';
  const role={guest:'손님',cashier:'카운터',kitchen:'주방',rider:'배달 기사',hq:'본사',dev:'개발자'};
  const place=['창구','입구','테라스','거리'];
@@ -15,7 +16,7 @@
  const clock=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'});
  const time=t=>clock.format(t);
  const carts=Town.menus.map(()=>[1,0,0,0,0,0]);
- let w,me,cafe,tab=direct?'data':'shop',scene='',busy=false,pending=JSON.parse(sessionStorage.squarePending||'null');
+ let w,me,cafe,tab=initialTopic?'ops':direct?'data':'shop',scene='',busy=false,pending=JSON.parse(sessionStorage.squarePending||'null');
  let ws,joined=false,stopped=false,attempt=0,reconnect,beat,timeout,poll,fetching,again=false;
  let offset=0,latency=0,monitor=false,lastSync=0,analyzing=false,toast;
  const now=()=>Math.round(performance.now()+offset);
@@ -28,6 +29,8 @@
  const lab=window.setupPipeline({$,html,money,time,line,stage,request,refresh,ready,show,move,
    current:()=>({w,me,tab,cafe})});
  const fleet=window.setupFleet({$,time,money,direct,current:()=>({cafe,tab}),screen:lab.screen,leave:()=>{lab.leave();monitor=false}});
+ const ops=window.setupOps({$,html,money,time,stage,request,refresh,ready,show,move,select,lab,now,initialTopic,
+   current:()=>({cafe,w,me,tab,latency})});
  function tick(){
    all('[data-until]').forEach(e=>e.textContent=Math.max(0,Math.ceil((e.dataset.until-now())/1000))+'초');
    if(scene==='road'&&cafe){
@@ -38,14 +41,15 @@
  function road(){return w.orders.find(o=>o.stage==='road'&&o.shop===me.shop)}
  function street(){
    const ride=tab==='board'&&road();
-   const next=ride?'road':['book','data'].includes(tab)?tab:'store'+me.shop;
+   const next=ride?'road':tab==='ops'?'data':['book','data'].includes(tab)?tab:'store'+me.shop;
    $('walk').hidden=!next.startsWith('store');
    $('sceneNote').hidden=!$('walk').hidden;
    $('sceneNote').textContent=ride?'배달 중 · #'+ride.no:tab==='book'?'본사 · 오늘 매출':'데이터센터 · 실시간 현황';
    if(!cafe)return;
+   if(tab!=='ops')cafe.operations(null);
    if(next!==scene){
      cafe.liveFloor(null);
-     cafe.headquarters($('walk').hidden,$('walk').hidden,tab==='data',!!ride);
+     cafe.headquarters($('walk').hidden,$('walk').hidden,tab==='data'||tab==='ops',!!ride);
      if(!$('walk').hidden)cafe.store(me.shop);
      scene=next;
    }
@@ -56,6 +60,7 @@
    cafe.events(rows,w.now,[]);
    if(tab==='book')cafe.salesBoard(money(w.days[w.day][me.shop].gross));
    if(tab==='data')fleet.paint();
+   if(tab==='ops')ops.paint();
  }
  try{cafe=createCafe($('world'))}catch(e){$('over').hidden=false;console.warn(e.message)}
  function cart(){
@@ -92,6 +97,7 @@
    ${can?`<button class="primary" data-action="next" ${attrs}>${t[1]}</button>`:''}
    ${current&&o.mine&&o.stage==='placed'?`<button data-action="cancel" ${attrs}>주문 취소</button>`:''}
    ${!current&&t?`<button data-switch="${o.shop}">${Town.stores[o.shop]}로 이동</button>`:''}
+   <button data-trace="${o.no}">주문 흐름 추적 →</button>
    <details><summary>처리 이력</summary>${o.history.map(([at,s,a])=>`<small>${time(at)} · ${stage[s]} · ${a}</small>`).join('')}</details></article>`;
  }
  function board(){
@@ -155,23 +161,24 @@
    document.body.dataset.shop=me.shop;
    $('role').value=me.role;$('shop').value=me.shop;
    press('tab',tab);press('pos',me.pos);
-   for(const t of ['shop','board','book','data'])$(t+'Tab').hidden=tab!==t;
+   for(const t of ['shop','board','book','data','ops'])$(t+'Tab').hidden=tab!==t;
    $('intro').textContent=({
      shop:me.role==='guest'?'한 번에 6개까지 고르세요. 주문하면 모두의 주문판에 표시됩니다.':'주문하려면 역할을 손님으로 바꾸세요.',
      board:'두 매장의 주문을 함께 봅니다. 담당자가 없으면 자동으로 진행합니다.',
      book:w.day+' · 한국시간 기준으로 전달을 마친 주문을 집계합니다.',
+     ops:'주문 추적은 공동 매장을 읽고, 결제와 장애 실험은 별도 데이터를 씁니다.',
      data:'시드니 리전 · '+time(w.now)+' KST 기준'
    })[tab];
    html('roster',w.people.map(p=>line(p.name+(p.me?' (나)':'')+' · '+role[p.role],Town.stores[p.shop]+' · '+place[p.pos])).join(''));
-   ({shop:cart,board,book,data})[tab]();
+   ({shop:cart,board,book,data,ops:ops.render})[tab]();
    all('[data-action],[data-switch]').forEach(b=>b.disabled=!ready());
    street();tick();
  }
  function select(t){
    tab=t;
-   if(t!=='data'){monitor=false;lab.leave()}
+   if(t!=='data'){monitor=false;if(t!=='ops')lab.leave()}
    $('desk').scrollTop=0;render();
-   if(t==='data')refresh();
+   if(t==='data'||t==='ops')refresh();
  }
  async function request(op,more={}){
    const res=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,key,...more}),signal:AbortSignal.timeout(12000)});
@@ -187,7 +194,7 @@
    fetching=(async()=>{
      let delay=8000;
      try{
-       const x=await request('state',{monitor:tab==='data',stream:tab==='data'});
+       const x=await request('state',{monitor:tab==='data'||tab==='ops',stream:tab==='data'||tab==='ops'});
        if(w&&w.rev>x.rev)return;
        latency=Math.round(performance.now()-start);
        lastSync=performance.now();offset=x.now-lastSync;
@@ -196,7 +203,7 @@
        w=x;me=person;
        if(me.role!=='dev')monitor=false;
        const deadlines=[...x.orders.map(o=>o.due),...x.supply.flat(),...x.line.map(p=>p.until)].filter(Boolean);
-       delay=Math.max(200,Math.min(tab==='data'?(x.lab?.until>x.now?2800:6000):12000,...deadlines.map(d=>d-x.now+80)));
+       delay=Math.max(200,Math.min(tab==='data'||tab==='ops'?(x.lab?.until>x.now?2800:6000):12000,...deadlines.map(d=>d-x.now+80)));
        render();
      }catch(e){show('최신 내역을 확인 중입니다.');console.warn(e.message)}
      finally{
@@ -241,7 +248,7 @@
        carts[command.shop].fill(0);select('board');show('#'+r.no+' 주문이 등록됐습니다.');
      }
      if(command.type==='move'){
-       if(command.role!==me.role)select(({guest:'shop',hq:'book',dev:'data'})[command.role]||'board');
+       if(command.role!==me.role&&tab!=='ops')select(({guest:'shop',hq:'book',dev:'data'})[command.role]||'board');
        if(command.role!=='dev')monitor=false;
      }
    }catch(e){
@@ -264,6 +271,7 @@
    if(!b||b.disabled||!me)return;
    const d=b.dataset;
    if(d.tab)select(d.tab);
+   if(d.trace)ops.trace(+d.trace);
    if(d.pos)move(me.shop,me.role,+d.pos);
    if(d.switch)move(+d.switch,me.role,1);
    if(d.plus||d.minus){carts[me.shop][+(d.plus||d.minus)]+=d.plus?1:-1;cart()}
@@ -272,7 +280,7 @@
  $('people').onclick=()=>$('members').showModal();
  $('exit').onclick=()=>$('members').close();
  $('share').onclick=$('invite').onclick=async()=>{
-   const url='https://ryucho7.github.io/together/'+(tab==='data'&&!$('fleet').hidden?'?fleet=1':'');
+   const url='https://ryucho7.github.io/together/'+(tab==='ops'?'?ops='+$('topic').value:tab==='data'&&!$('fleet').hidden?'?fleet=1':'');
    try{await navigator.clipboard.writeText(url);$('members').close();show('초대 링크를 복사했습니다.')}
    catch{prompt('함께할 분에게 이 주소를 보내세요.',url)}
  };

@@ -44,7 +44,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 44px;margin-top:44px!impo
 <ol id="trail" aria-label="처리 이력"></ol></div></div>
 <div class="callout" id="advice" hidden></div>
 <button id="summarize" hidden>합성 매뉴얼을 Bedrock으로 요약</button>
-<p id="summary"></p><p id="scope"></p><a href="https://github.com/Ryucho7/ryucho7.github.io/tree/main/lab">내 PC에서 실제 API 연결하기 ↗</a>
+<p><a id="practiceSaga" href="./together/?ops=saga" target="_blank" rel="noopener">이 좌석과 잔 수로 Temporal 보상 실습 열기 ↗</a></p><p id="summary"></p><p id="scope"></p><a href="https://github.com/Ryucho7/ryucho7.github.io/tree/main/lab">내 PC에서 실제 API 연결하기 ↗</a>
 </section>
 <section id="study" hidden><div class="intro"><span class="stamp">기존 코드와 연결 코드 비교</span><h1>한 잔을 돌려주면, 왜 3,395원만 줄까요?</h1><p>한 잔은 3,500원이고 가게 수수료는 105원입니다. 손님에게 3,500원을 돌려주면 가게가 낼 수수료도 105원 줄어듭니다. 이 차이를 여섯 서비스가 어떻게 기록하는지 따라가 보세요.</p></div>
 <div class="learn"><div class="toc"><a href="#s1">01　예매가 끝나야 주문이 열려요</a><a href="#s2">02　커피 한 건을 어떻게 찾을까요?</a><a href="#s3">03　두 번 결제될 수 있을까요?</a><a href="#s4">04　가게가 받는 금액은 얼마인가요?</a><a href="#s5">05　배달지는 어디에서 올까요?</a><a href="#s6">06　답변과 출처는 어떻게 연결할까요?</a><a href="#s7">07　환불 수량과 금액을 분리하는 이유</a><a href="#s8">08　마감한 뒤의 환불은 어떻게 처리할까요?</a><a href="#s9">09　시간 초과 뒤에는 무엇을 확인할까요?</a><a href="#s10">10　Amazon Bedrock을 어디에 둘까요?</a></div><div><article id="s1" class="lesson"><small>연동 실습 · 01단계</small><h2>예매가 끝나야 주문이 열려요</h2>
@@ -313,6 +313,8 @@ async function run(action){
 }
 $('go').onclick=()=>{if(unknown)return run('status');if(state.pending)return run('reconcile');if(!path[index()]){location.hash='interview';return}run(path[index()][0])}
 $('refresh').onclick=()=>run('status')
+// 거래 식별자 없이 선택한 좌석과 수량만 격리된 실습에 넘긴다.
+$('practiceSaga').onclick=()=>{$('practiceSaga').href='./together/?'+new URLSearchParams({ops:'saga',seat:$('seat').value,cups:$('cups').value})}
 $('summarize').onclick=()=>run('summary')
 $('reset').onclick=()=>{
  if(local&&!confirm('다른 실습 공간을 열까요? 기존 주문이나 예매는 자동 취소되지 않습니다.'))return
