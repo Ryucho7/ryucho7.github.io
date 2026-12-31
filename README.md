@@ -139,7 +139,7 @@ TicketFlow를 로컬 Docker 내부망에서 10~1,000 VU로 측정했습니다. �
 
 ## 29단계 · 통합 기술 면접
 
-[기술 면접 연습실](https://ryucho7.github.io/interview.html)에서 여섯 서비스와 3D 상점가, 운영 실습에 관한 270문제와 꼬리질문을 공부할 수 있습니다. 구현 단계는 원본 커밋의 코드에, 96·97·99단계는 보충 예제에 연결됩니다. 모의 면접을 선택하면 답을 가리고 1분 동안 연습할 수 있습니다. 진도와 다시 보기 표시는 브라우저에 저장됩니다.
+[기술 면접 연습실](https://ryucho7.github.io/interview.html)에서 여섯 서비스와 3D 상점가, 운영 실습에 관한 300문제와 꼬리질문을 공부할 수 있습니다. 구현 단계는 원본 커밋의 코드에, 96·97·99단계는 보충 예제에 연결됩니다. 모의 면접을 선택하면 답을 가리고 1분 동안 연습할 수 있습니다. 진도와 다시 보기 표시는 브라우저에 저장됩니다.
 
 난이도는 입문(개념과 예시), 기초(코드 읽기), 중급(구현과 경계 조건), 고급(동시성과 복구), 심화(설계 판단과 검증)로 나눴습니다. 기존 질문 번호를 유지하고 [Q81](https://ryucho7.github.io/interview.html#q81)부터 [Q160](https://ryucho7.github.io/interview.html#q160)까지 추가했습니다. 주제·난이도·연습 상태를 함께 고르면 무작위 질문과 인쇄에도 같은 범위가 적용됩니다.
 
@@ -147,7 +147,11 @@ TicketFlow를 로컬 Docker 내부망에서 10~1,000 VU로 측정했습니다. �
 
 [1~30단계 관련 98문항](https://ryucho7.github.io/interview.html?set=1-30#q256)에는 [추가 문답 Q256~270](https://ryucho7.github.io/interview.html?set=256-270#q256)이 포함됩니다. OrderFlow 세부 실습, TicketFlow 15~18단계, 통합 학습서에서 문항을 고르면 답변과 코드가 열립니다. 문항별 연결은 면접 자료의 earlyPages에 있으며 별도 저장소의 TicketFlow 가이드는 해당 네 절의 링크도 같이 검증합니다.
 
-[31~105단계 75문항](https://ryucho7.github.io/interview.html?set=31-105#q181)은 단계마다 한 문항씩 추가했습니다. 입문 Q181~191, 기초 Q192~207, 중급 Q208~227, 고급 Q228~245, 심화 Q246~255 순서입니다. 면접 연습실의 문항 범위와 난이도를 함께 선택하거나 각 학습서에서 관련 질문을 바로 열 수 있습니다.
+[실무 면접 Q271~300](https://ryucho7.github.io/interview.html?set=271-300#q271)은 입문 4문항, 기초 6문항, 중급 9문항, 고급 7문항, 심화 4문항입니다. 각 문답과 해당 단계의 학습서에서 서로 이동할 수 있습니다.
+
+[전체 학습 자료 ZIP](https://ryucho7.github.io/study-materials.zip)을 풀고 `여기서_시작.html`을 열면 단계별 본문과 면접을 오프라인으로 읽을 수 있습니다. 외부 체험과 GitHub 원본은 인터넷 연결이 필요합니다.
+
+[31~105단계 대표 75문항](https://ryucho7.github.io/interview.html?set=31-105#q181)은 단계마다 한 문항씩 추가했습니다. 입문 Q181~191, 기초 Q192~207, 중급 Q208~227, 고급 Q228~245, 심화 Q246~255 순서입니다. 면접 연습실의 문항 범위와 난이도를 함께 선택하거나 각 학습서에서 관련 질문을 바로 열 수 있습니다.
 
 처음에는 [주문 중복 방지](https://ryucho7.github.io/interview.html#q6), [좌석 선점과 결제 보상](https://ryucho7.github.io/interview.html#q28), [성능 개선 수치 해석](https://ryucho7.github.io/interview.html#q48) 순으로 연습해 보세요.
 

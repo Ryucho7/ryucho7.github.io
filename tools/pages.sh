@@ -155,3 +155,8 @@ grep -Fq '.execute-api.ap-southeast-2.amazonaws.com/city/v1' "$RUNNER_TEMP/site/
 
 # 별도 운영실과 같은 스크립트를 사용하는 상점가 내장 화면을 만든다.
 node cafe-3d/office.cjs "$RUNNER_TEMP/site/flow-city"
+
+# Pages에서만 오프라인 학습 묶음을 추가한다. 비상 사이트는 공개 Pages 다운로드를 연결한다.
+if [[ "${GITHUB_ACTIONS:-}" == "true" && "${GITHUB_WORKFLOW:-}" == "Publish Portfolio" ]]; then
+  python3 tools/study-archive.py "$RUNNER_TEMP/site"
+fi

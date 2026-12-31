@@ -24,11 +24,11 @@ const key='ryucho7:interview:29:v1', errors=[];
     await page.evaluate(k=>localStorage.setItem(k,JSON.stringify({active:79,saved:[5,79],done:[0,79]})),key);
     await goto('/interview.html');
     assert.match(page.url(),/#q80$/);
-    assert.equal(await page.innerText('#count'),'연습 완료 2 / 270');
+    assert.equal(await page.innerText('#count'),'연습 완료 2 / 300');
     for(const id of ['#done','#mark'])assert.equal(await page.getAttribute(id,'aria-pressed'),'true');
     const {questions,levels,refs}=await page.evaluate(()=>JSON.parse(document.querySelector('#bank').textContent));
-    assert.equal(questions.length,270);
-    assert.equal(new Set(questions.map(q=>q[2])).size,270);
+    assert.equal(questions.length,300);
+    assert.equal(new Set(questions.map(q=>q[2])).size,300);
     assert.deepEqual(Object.keys(levels),['입문','기초','중급','고급','심화']);
     assert.deepEqual(Object.values(levels).flat().sort((a,b)=>a-b),questions.map((_,i)=>i+1));
     for(const q of questions){
@@ -51,13 +51,13 @@ const key='ryucho7:interview:29:v1', errors=[];
     await page.click('[data-filter=save]');
     assert(await page.isVisible('#empty'));
     await page.click('#showAll');
-    assert.equal(await page.locator('#list button').count(),270);
+    assert.equal(await page.locator('#list button').count(),300);
     await page.click('#practice');
     assert(await page.isHidden('#answer'));
     await page.click('#reveal');
     assert(await page.isVisible('#answer'));
     await page.click('#study');
-    // 270개 문항을 실제 선택해 렌더링 정보와 참조 경로가 해당 문항의 값인지 대조한다.
+    // 300개 문항을 실제 선택해 렌더링 정보와 참조 경로가 해당 문항의 값인지 대조한다.
     const links=await page.evaluate(()=>{
       const bank=JSON.parse(document.querySelector('#bank').textContent),links=new Set();
       for(const [i,q] of bank.questions.entries()){
@@ -114,6 +114,16 @@ const key='ryucho7:interview:29:v1', errors=[];
     await goto('/classic.html#lessons');
     await page.click('#lessons a[href="./order-study/index.html"]');
     await page.waitForURL('**/order-study/index.html');
+    // 실무 문항의 연속 번호와 난이도별 선택을 기존 필터와 독립적으로 확인한다.
+    await goto('/interview.html?set=271-300#q271');
+    assert.equal(await page.locator('#list button').count(),30);
+    for(const [name,nums] of Object.entries(levels)){
+      await page.selectOption('#level',name);
+      const expected=nums.filter(n=>n>=271);
+      assert(expected.length);
+      assert.deepEqual(await page.locator('#list button span').evaluateAll(els=>els.map(el=>Number(el.innerText))),expected);
+      await widthCheck();
+    }
     // 신규 문항만 연습해도 이전 번호의 완료 상태와 기존 난이도 필터가 유지된다.
     await goto('/interview.html?set=31-105#q181');
     assert.equal(await page.inputValue('#collection'),'31-105');
@@ -133,13 +143,13 @@ const key='ryucho7:interview:29:v1', errors=[];
       await widthCheck();
     }
     await page.click('#clear');
-    assert.equal(await page.locator('#list button').count(),270);
+    assert.equal(await page.locator('#list button').count(),300);
     assert.equal(new URL(page.url()).search,'');
     await goto('/interview.html#q255');
     await page.click('#done');
     await page.reload();
     assert.equal(await page.getAttribute('#done','aria-pressed'),'true');
-    assert.equal(await page.innerText('#count'),'연습 완료 3 / 270');
+    assert.equal(await page.innerText('#count'),'연습 완료 3 / 300');
     await page.click('#stageDetail');
     await page.click('.interviews a[href="../interview.html#q255"]');
     await page.waitForURL('**/interview.html#q255');
@@ -150,6 +160,6 @@ const key='ryucho7:interview:29:v1', errors=[];
     await page.click('#s102 a[href="./interview.html#q180"]');
     await page.waitForURL('**/interview.html#q180');
     assert.deepEqual(errors,[]);
-    console.log('270문답·진도·난이도 5개·인쇄·키보드·29개 본문·PC와 모바일 검증 통과');
+    console.log('300문답·진도·난이도 5개·인쇄·키보드·29개 본문·PC와 모바일 검증 통과');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

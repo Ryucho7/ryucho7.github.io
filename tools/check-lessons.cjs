@@ -43,7 +43,10 @@ const root=path.resolve(process.argv[2]),base='https://preview.invalid';
       const doc=lessons[n];
       await page.goto(base+'/lessons/'+n+'.html');
       const refs=await $('.interviews a').evaluateAll(ls=>ls.map(a=>[Number(a.hash.slice(2)),a.textContent]));
-      assert.equal(refs.filter(([id])=>id>180).length,1);
+      // 단계별 대표 문항은 한 개, 실무 문항을 포함한 전체 연결은 질문 은행과 일치해야 한다.
+      assert.equal(refs.filter(([id])=>bank.collections['31-105'].includes(id)).length,1);
+      assert.deepEqual(refs.map(([id])=>id).sort((a,b)=>a-b),
+        Object.keys(bank.stages).filter(id=>bank.stages[id]===n).map(Number));
       for(const [id,text] of refs){
         const q=bank.questions[id-1];
         assert.equal(bank.stages[id],n);
