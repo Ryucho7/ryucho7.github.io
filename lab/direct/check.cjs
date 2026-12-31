@@ -50,10 +50,10 @@ const errors=[];
     await page.evaluate(()=>localStorage.setItem('ryucho7:interview:29:v1',
       JSON.stringify({active:53,done:[0,53],saved:[5]})));
     await page.goto(base+'/interview.html');
-    assert.match(await page.title(),/73문제/);
+    assert.match(await page.title(),/80문제/);
     assert.match(page.url(),/#q54$/);
     assert.match(await page.innerText('#title'),/조회가 계속/);
-    assert.equal(await page.innerText('#count'),'연습 완료 2 / 73');
+    assert.equal(await page.innerText('#count'),'연습 완료 2 / 80');
     assert.equal(await page.innerText('#saved'),'다시 보기 1');
     assert.equal(await page.getAttribute('#done','aria-pressed'),'true');
     await page.locator('#next').press('Enter');
@@ -94,10 +94,26 @@ const errors=[];
     }
     await page.evaluate(()=>window.dispatchEvent(new Event('beforeprint')));
     assert.equal(await page.locator('#paper section').count(),posts.length);
+    // 기존 73번 다음부터 장애 대응 문항을 열고 꼬리질문·근거 코드와 인쇄 범위를 확인한다.
+    await page.selectOption('#group',{label:'OrderFlow · 장애 대응과 설계 (7)'});
+    assert.equal(await page.locator('#list button').count(),7);
+    for(let n=74;n<=80;n++){
+      assert.equal(new URL(page.url()).hash,'#q'+n);
+      assert.match(await page.innerText('#challenge'),/\?$/);
+      assert((await page.innerText('#reply')).trim().length>0);
+      assert(await page.isHidden('#article') && await page.isHidden('#runLog'));
+      for(const link of ['#source','#extra']){
+        assert.match(await page.getAttribute(link,'href'),/\/orderflow\/blob\/[a-f0-9]{40}\/.+#L\d+-L\d+$/);
+      }
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      if(n<80)await page.click('#next');
+    }
+    await page.evaluate(()=>window.dispatchEvent(new Event('beforeprint')));
+    assert.equal(await page.locator('#paper section').count(),7);
     await page.goto(base+'/interview.html#q6');
     assert.equal(await page.getAttribute('#mark','aria-pressed'),'true');
     assert(await page.isHidden('#article'));
     assert.deepEqual(errors,[]);
-    console.log('비상 사이트 3D 모의 모드, 기술 블로그, 2D, 30단계 네 가지 판단, 면접 73문제와 기존 진도 호환 통과');
+    console.log('비상 사이트 3D 모의 모드, 기술 블로그, 2D, 30단계 네 가지 판단, 면접 80문제와 기존 진도 호환 통과');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e.message.slice(0,600));process.exitCode=1});

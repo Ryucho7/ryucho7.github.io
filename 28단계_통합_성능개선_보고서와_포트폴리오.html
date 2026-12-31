@@ -40,7 +40,7 @@
 <h2>실험 조건과 한계까지 1분 안에 말하기</h2>
 <div class="fact">“예매 서비스에서 좌석 조회와 선점의 정확성을 따로 검증했습니다. 1,000명의 로컬 가상 사용자가 반복 조회했을 때 p95가 58.74ms에서 49.51ms로 줄었습니다. 별도로 한 자리에 40명이 요청했을 때 선점 한 건만 남았습니다. 결제 응답이 유실되는 상황은 두 개의 DB로 재현했습니다. 같은 거래 번호로 원장을 대조하고 이미 만료된 예약의 승인만 한 번 취소했습니다.”</div>
 <p>조회 성능, 정합성, 복구를 각각 나눠 설명하는 예시입니다. 실제 운영 경험과 개인 프로젝트의 합성 실험은 구분해서 소개하세요.</p>
-<div class="links"><a href="https://ryucho7.github.io/interview.html">통합 기술 면접 73문제</a><a href="./studio.html#interview">기존 24문제</a><a href="https://github.com/Ryucho7/ticketflow/compare/0eeacf9...2f8e755208df7c36dd3252ce6cc02841b8f57440">이번 단계의 전체 변경</a></div></article>
+<div class="links"><a href="https://ryucho7.github.io/interview.html">통합 기술 면접 80문제</a><a href="./studio.html#interview">기존 24문제</a><a href="https://github.com/Ryucho7/ticketflow/compare/0eeacf9...2f8e755208df7c36dd3252ce6cc02841b8f57440">이번 단계의 전체 변경</a></div></article>
 <article id="run"><span class="kicker">직접 실행 · 기술 면접</span><h2>같은 결과를 확인하려면</h2>
 <p>실험 스크립트는 전용 Docker 내부망과 새 컨테이너를 사용합니다. 시드니 서버와 개인 DB의 접속 정보는 필요하지 않습니다. 이미지와 의존성은 미리 내려받아 둡니다. D 드라이브가 없다면 기존 버전의 작업 경로를 바꾸세요.</p>
 <div class="links"><a href="https://github.com/Ryucho7/ticketflow/blob/2f8e755208df7c36dd3252ce6cc02841b8f57440/ops/reliability/results.json">로컬 실측 JSON</a><a href="https://github.com/Ryucho7/ticketflow/blob/2f8e755208df7c36dd3252ce6cc02841b8f57440/README.md">실행 소스</a><a href="https://github.com/Ryucho7/ticketflow/tree/2f8e755208df7c36dd3252ce6cc02841b8f57440">해당 커밋</a></div>

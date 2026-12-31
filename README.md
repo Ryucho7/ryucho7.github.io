@@ -127,7 +127,7 @@ TicketFlow를 로컬 Docker 내부망에서 10~1,000 VU로 측정했습니다. �
 
 ## 29단계 · 통합 기술 면접
 
-[기술 면접 연습실](https://ryucho7.github.io/interview.html)에서 여섯 서비스와 3D 상점가, 운영 실습에 관한 73문제와 꼬리질문을 공부할 수 있습니다. 각 답변에는 실제 코드 발췌와 해당 커밋의 행 번호가 있습니다. 모의 면접을 선택하면 답을 가리고 1분 동안 연습할 수 있습니다. 진도와 다시 보기 표시는 브라우저에 저장됩니다.
+[기술 면접 연습실](https://ryucho7.github.io/interview.html)에서 여섯 서비스와 3D 상점가, 운영 실습에 관한 80문제와 꼬리질문을 공부할 수 있습니다. 각 답변에는 실제 코드 발췌와 해당 커밋의 행 번호가 있습니다. 모의 면접을 선택하면 답을 가리고 1분 동안 연습할 수 있습니다. 진도와 다시 보기 표시는 브라우저에 저장됩니다.
 
 처음에는 [주문 중복 방지](https://ryucho7.github.io/interview.html#q6), [좌석 선점과 결제 보상](https://ryucho7.github.io/interview.html#q28), [성능 개선 수치 해석](https://ryucho7.github.io/interview.html#q48) 순으로 연습해 보세요.
 
