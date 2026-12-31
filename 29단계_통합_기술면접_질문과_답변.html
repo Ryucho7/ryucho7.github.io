@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko" id="top"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>백엔드 면접 연습실 · 통합 기술 면접 60문제 | Ryucho7</title>
+<title>백엔드 면접 연습실 · 통합 기술 면접 73문제 | Ryucho7</title>
 <style>
 /* 학습 화면 전체에서 제목과 질문 목록, 실제 코드의 시작선을 맞춘다. */
 @font-face{font-family:Read;src:url('./PretendardVariable.woff2') format('woff2');font-display:swap}
@@ -67,7 +67,7 @@ footer{padding:26px 0 42px;color:var(--muted);font-size:15px}.bottom{border-top:
 <body>
 <header><div class="wrap"><a class="brand" href="./">Ryucho7 · 기술 면접</a><nav aria-label="함께 보기"><a href="./reliability.html">성능 보고서</a><a href="./studio.html#interview">기존 24문제</a><a href="./classic.html">포트폴리오</a></nav></div></header>
 <main>
-<section class="intro split"><div><h1>백엔드 면접 연습실</h1><p>주문부터 장애 복구까지, 실제 구현을 근거로 답하는 60문제와 꼬리질문</p></div>
+<section class="intro split"><div><h1>백엔드 면접 연습실</h1><p>주문부터 장애 복구까지, 실제 구현을 근거로 답하는 73문제와 꼬리질문</p></div>
 <div class="progress"><div class="row"><b id="count"></b><span id="saved"></span></div><div class="track" aria-hidden="true"><div id="fill"></div></div></div></section>
 <section class="mainbar row" aria-label="연습 도구">
 <div class="tabGroup"><button id="study" aria-pressed="true">답변 공부</button><button id="practice" aria-pressed="false">모의 면접</button></div>
@@ -114,7 +114,8 @@ footer{padding:26px 0 42px;color:var(--muted);font-size:15px}.bottom{border-top:
   "PayFlow",
   "3D 상점가",
   "운영·성능",
-  "GitHub Actions · 30단계"
+  "GitHub Actions · 30단계",
+  "기술 블로그 · 운영 사례"
  ],
  "questions": [
   [
@@ -836,6 +837,162 @@ footer{padding:26px 0 42px;color:var(--muted);font-size:15px}.bottom{border-top:
    "응답을 잃으면 전환에 성공했는지, 어느 수정 번호를 받아야 했는지 모릅니다. 그때는 자동 복구를 시작하지 않고 현재 주소가 가리키는 버전과 파일 해시를 다시 조회합니다.",
    "6/site_release:86-97",
    "6/test_direct:119-128"
+  ],
+  [
+   10,
+   "결제 · 권한 만료",
+   "결제사가 승인했는데 브라우저는 401을 받았습니다. 만료된 권한을 다시 열어야 할까요?",
+   "브라우저의 승인 요청은 계속 거절했습니다. 대신 서버가 결제 전에 저장한 참조 번호로 결제사 기록을 조회하고, 매장·주문·금액이 원주문과 일치하는 거래만 처리했습니다. 사용자의 권한과 이미 발생한 거래의 확인 절차를 분리했습니다.",
+   "OrderFlow 실험에서 결제 준비 시점에 토큰은 7초 남았고 모의 결제사는 12초 뒤 승인했습니다. 이때 브라우저는 401을 받았고 POS에 보낼 작업도 없었습니다.",
+   "서버가 확인한 뒤 같은 통지가 다시 오자 DUPLICATE로 끝났습니다. 만료된 브라우저는 여전히 401이었고 모의 POS 접수는 한 건이었습니다.",
+   "결제 직전에 토큰을 갱신하면 충분하지 않나요?",
+   "만료 가능성은 줄지만 고객이 결제창을 닫으면 완료 요청 자체가 오지 않습니다. 서버가 확인할 수 없는 경로는 대사 대상으로 남깁니다. 실험의 120분은 준비한 거래를 대조할 기한이고 로그인 연장 시간이 아닙니다.",
+   "0/PaymentExpiryTest:177-190",
+   "0/PreparedPayment:69-81"
+  ],
+  [
+   10,
+   "결제 · 거래 번호",
+   "결제사 거래 번호부터 저장해 두면 장애 복구가 더 쉬워질까요?",
+   "거래 번호만 먼저 확정하면 전송 대기 행을 저장하지 못한 주문까지 처리 완료로 오인할 수 있습니다. 그래서 거래 번호 연결, 주문 승인, 승인 이벤트, 전송 대기 행을 주문 DB의 한 트랜잭션에서 커밋했습니다.",
+   "테스트용 DB에 전송 대기 행을 거부하는 제약을 걸었습니다. SQL 오류가 나자 주문 쪽 거래 번호 연결도 사라졌고, 별도 모의 결제사에는 원래 승인이 남았습니다.",
+   "제약을 제거한 뒤 기존 승인으로 다시 대조했습니다. 연결된 거래 번호가 모의 결제사의 번호와 같고 POS까지 전달됐는지 확인했습니다.",
+   "같은 주문에 다른 거래 번호가 오면 중복 통지인가요?",
+   "처리한 거래 번호와 같을 때만 중복 통지입니다. 다른 번호는 별개의 결제일 수 있어 REVIEW로 보냅니다. 같은 주문이라는 이유만으로 두 번째 결제를 무시하거나 자동 취소하지 않습니다.",
+   "0/PreparedPayment:82-96",
+   "0/PaymentExpiryTest:262-281"
+  ],
+  [
+   10,
+   "단말별 설정",
+   "단말 번호를 추가할 때 기존 설정과 새 요청에 같은 기본값을 쓰면 어떤 문제가 생기나요?",
+   "예전 프린터 설정을 공통값으로 옮기면 2번 단말의 주문서가 1번 출력기로 나갈 수 있습니다. 기존 단말 전용 값은 1번에 귀속하고, 새 요청이 번호를 생략하면 공통 범위에 저장하도록 구분했습니다.",
+   "조회할 때는 자기 번호의 값을 먼저 찾고 없는 키만 공통값에서 읽습니다. 2번에 값이 없다고 1번 설정을 대신 읽지는 않습니다.",
+   "공개 SQL은 가상 설정으로 이 규칙을 재현합니다. 공통은 A00, 기존 Lite_ 설정은 A01로 옮기고 매장·설정명·단말 번호를 기본 키로 묶었습니다.",
+   "구버전 앱이 오류 없이 저장하면 호환된다고 봐도 될까요?",
+   "매장과 설정명만 조건으로 쓰던 UPDATE는 두 단말의 행을 한꺼번에 바꿀 수 있습니다. 구버전 쓰기 경로를 확인하고 한 단말의 값을 바꾼 뒤 다른 단말과 공통값이 그대로인지 다시 읽어야 합니다.",
+   "0/schema:29-37",
+   "0/stores:40-45"
+  ],
+  [
+   10,
+   "DB별 이관 재개",
+   "209개 DB에 설정을 이관하다가 한 곳에서 잠금 대기가 길어지면 어떻게 하겠습니까?",
+   "DB별로 트랜잭션과 결과를 분리합니다. 잠금을 얻지 못한 곳은 경합이 풀린 뒤 다시 확인합니다. 테이블 구조가 다르거나 기존 키가 중복된 곳은 기다려도 해결되지 않으므로 원인을 확인할 때까지 보류합니다.",
+   "실제 이관 대상 209개 중 127개는 기존 테이블을 바꿨고 82개는 새로 만들었습니다. 이 숫자는 확인한 DB 수이며 실제 단말 전환 수를 뜻하지 않습니다.",
+   "별도 PostgreSQL 실험에서는 다섯 DB 중 하나에 다른 세션이 잠금을 잡았다는 신호를 받은 뒤 실행했습니다. 잠금 해제 후 세 곳까지 완료했고 구조 불일치와 중복이 있는 두 곳은 그대로 남겼습니다.",
+   "재실행할 때 이미 끝난 DB를 다시 쓰지 않았다는 근거는요?",
+   "완료된 세 곳에서 VERIFIED가 반환되고 설정 키·단말·값과 행 버전을 나타내는 xmin이 그대로인지 비교했습니다. 보류한 두 곳에는 새 열이 남지 않았고 중복 행도 삭제되지 않았습니다.",
+   "0/stores:29-39",
+   "0/stores:40-49"
+  ],
+  [
+   10,
+   "복원 성능 · 측정 범위",
+   "저장 시간이 76% 줄었는데 페이지를 만드는 비용까지 재면 왜 더 느릴 수 있나요?",
+   "저장할 때 줄인 비용보다 페이지를 미리 만드는 비용이 클 수 있습니다. 기존 업무에서는 INSERT 호출이 16회에서 2회로 줄었고, 원장 저장 시간도 196.082ms에서 46.810ms로 약 76% 줄었습니다. 별도 PostgreSQL 실험은 양쪽 다 한 번에 저장하므로 그 이점이 없었습니다.",
+   "합성 데이터 6,321행을 98페이지로 묶자 저장 구간 중앙값은 4.886ms에서 2.612ms로 낮아졌습니다. 하지만 배열 조립까지 합친 페이지 방식의 중앙값은 67.687ms였습니다.",
+   "각 회차에서 조립과 저장 시간을 먼저 더한 뒤 중앙값을 냈습니다. 서로 다른 회차에서 나온 중앙값 두 개를 더하면 실제 한 회차의 비용 분포를 놓칠 수 있습니다.",
+   "어떤 조건이면 미리 페이지를 만들겠습니까?",
+   "추가로 든 생성 비용을 한 번 읽을 때 절약하는 시간으로 나눠 손익분기 조회 횟수를 구하겠습니다. 읽기 절감량은 이 실험에서 재지 않았습니다. 단말까지의 복원 시간도 별도 측정해야 합니다.",
+   "0/pages:52-60",
+   "0/pages:19-34"
+  ],
+  [
+   10,
+   "복원 데이터 검증",
+   "6,321행을 98페이지로 바꾼 뒤 단말에 같은 내용이 도착할지 어떻게 검사했나요?",
+   "행 수만 맞아도 두 상품의 위치가 뒤바뀔 수 있습니다. 실험에서는 페이지를 다시 펼쳐 원래 행 번호를 계산하고, 원본과 양쪽을 모두 남기는 FULL JOIN으로 연결해 누락과 값 차이를 검사했습니다.",
+   "한 페이지를 65행으로 고정했습니다. 페이지 번호는 0부터, WITH ORDINALITY로 얻은 배열 위치는 1부터 시작하므로 페이지 번호에 65를 곱하고 위치를 더하면 원래 번호가 됩니다.",
+   "마지막 페이지는 16행입니다. 원래 키 순서로 묶은 뒤 IS DISTINCT FROM으로 값을 비교했습니다. 검증 비용은 저장 시간 측정에서 제외했습니다.",
+   "이 검사만 통과하면 새 형식으로 바로 저장해도 될까요?",
+   "먼저 모든 읽기 경로가 구형 행과 새 페이지를 읽을 수 있어야 합니다. 단말에 전달할 값이 같더라도 구버전 서버가 진행 중인 새 형식 복원 작업을 읽지 못하면 원복할 때 문제가 생깁니다.",
+   "0/pages:35-45",
+   "0/pages:17-23"
+  ],
+  [
+   10,
+   "매출 대사 · 잔여 건",
+   "전송 후보가 0건으로 줄었습니다. 100건을 모두 처리했다고 보고해도 될까요?",
+   "후보가 없다는 건 지금 자동으로 보낼 전표가 없다는 뜻입니다. 합성 실험에서 기존 수락 2건에 새로 수락을 기록한 94건을 더하면 96건입니다. 나머지 네 건은 결과 불명, 원전표 누락, 금액 차이, 식별자 충돌로 한 건씩 남았습니다.",
+   "후보 수 외에 판정별 건수를 더해 처음 요청한 100건과 맞췄습니다. 이 실험은 내부에 합성 수락 이력을 넣었고 외부로 전송하지 않았습니다.",
+   "실제 업무는 별도 집계입니다. 승인 범위 5,254건은 외부 수락과 내부 기록이 일치한 5,253건, 전송 전에 보류한 한 건으로 설명했습니다. 보내지 않은 전표를 외부 거절로 세지 않았습니다.",
+   "두 작업자가 동시에 같은 후보를 읽어도 안전한가요?",
+   "이 테스트는 수락 이력이 보인 뒤 다시 조회한 경우만 확인했습니다. 동시 실행에는 작업을 한 작업자만 선점하도록 만들고, 외부 수락 직후 내부 저장이 실패하면 상대 이력을 대조해야 합니다.",
+   "1/ReceiptRecoveryTest:63-71",
+   "1/ReceiptRecoveryTest:75-78"
+  ],
+  [
+   10,
+   "순차 배포 재개",
+   "서버 13대에 순차 배포하다가 도중에 멈추면 어느 서버부터 다시 시작하나요?",
+   "마지막으로 검증한 노드와 원복을 마친 노드를 구분합니다. 당시에는 먼저 두 대를 배포한 뒤 나머지 11대 중 첫 서버까지 검증을 마쳤습니다. 두 번째 서버는 원복했습니다. 배포본이 같은지 확인한 뒤 원복했던 서버부터 재개했습니다.",
+   "실패한 서버의 JVM 옵션 끝에 빈 항목이 있었습니다. 도구가 그 앞에 유효한 옵션을 넣도록 고쳤습니다. 애플리케이션 파일 목록의 해시가 같아 통과한 서버를 다시 내리지 않았습니다.",
+   "아래는 그때의 운영 도구와 별개인 OrderFlow 배포 코드입니다. 새 JAR과 실행 중인 JAR에서 마이그레이션 파일 이름과 내용을 비교해 다르면 교체를 멈춥니다.",
+   "파일이 같으면 모든 서버가 같은 상태인가요?",
+   "파일 해시로는 JVM 옵션이나 실제 기동 버전을 알 수 없습니다. 서버별 설정과 역할을 확인하고, 기동 후에는 실행 중인 파일과 업무 조회 결과를 대조해야 합니다.",
+   "0/deploy:69-81",
+   "0/deploy:166-178"
+  ],
+  [
+   10,
+   "배포 중 진행 요청",
+   "새 버전이 응답하기 시작하면 이전 컨테이너를 바로 내려도 되나요?",
+   "이전 앱이 이미 받은 요청을 끝내지 못했을 수 있습니다. 로컬 실험에서 구버전의 느린 조회를 일부러 붙들어 두고 새 요청만 신버전으로 보냈습니다. 새 버전의 응답을 확인한 뒤 기존 요청을 풀어 두 응답의 버전을 비교했습니다.",
+   "구버전이 /slow 요청을 받았다는 신호를 기다렸습니다. 요청이 진행 중일 때 Nginx 설정을 검사하고 다시 불러왔습니다. 새 연결에서는 v2:7을 받았습니다.",
+   "이전 요청은 v1:7로 끝났습니다. 둘 다 주문 수는 7건이었습니다. 이 결과로 장기 연결이나 실제 주문 쓰기가 전부 무중단으로 처리된다고 말할 수는 없습니다.",
+   "두 버전을 잠시 함께 띄울 때 조회 외에 무엇을 확인하나요?",
+   "같은 DB를 쓰는 두 앱이 전송이나 배치를 동시에 가져갈 수 있습니다. 별도 AWS 배포 코드에서는 후보 앱의 주문 워커와 정산 자동 배치를 끄고 조회 준비 상태부터 검사합니다.",
+   "0/release:95-106",
+   "0/deploy:123-131"
+  ],
+  [
+   10,
+   "Redis · 쓰기 장애",
+   "Redis가 PING에 PONG으로 응답하면 주문에 필요한 쓰기도 정상이라고 볼 수 있나요?",
+   "PING 응답으로 연결이 살아 있다는 것은 알 수 있지만 새 키를 쓸 수 있는지는 모릅니다. 일회용 Redis에서 PING은 PONG, SET은 OOM을 반환하는 조건을 만들고 주문 DB와 모의 POS 접수까지 따로 확인했습니다.",
+   "격리한 컨테이너에서 noeviction 정책을 확인하고 메모리 상한을 잠시 낮췄습니다. 같은 키로 두 번 주문해 같은 주문 ID를 받았고, 캐시 키가 없어도 주문과 모의 POS 접수는 각각 한 건이었습니다.",
+   "기존 상한을 복구하고 실제 SET 성공까지 확인했습니다. 당시 현장에서 본 백그라운드 저장 실패와 이 실험의 메모리 제한은 원인이 다릅니다. 비슷한 시각에 로그가 남았다는 이유로 주문 장애 원인을 확정하지 않았습니다.",
+   "쓰기 거절 대신 응답이 늦어진다면 같은 결론을 낼 수 있나요?",
+   "거절이 빠른 경우만 검증했습니다. 연결 풀에서 대기하다가 DB에 도달하기 전에 요청 시간이 소진될 수도 있습니다. 주문별 추적 번호로 연결 대기와 명령 지연, DB 커밋과 POS 응답 시점을 나눠 보겠습니다.",
+   "0/OrderFlowTest:582-593",
+   "0/OrderFlowTest:594-603"
+  ],
+  [
+   10,
+   "매장 이관 · 대상 범위",
+   "최근 1년치 매출만 옮기는데 6년 전 가입한 회원도 복사해야 하나요?",
+   "현재 쓸 수 있는 포인트가 남아 있다면 가입일이 오래됐어도 옮겨야 합니다. 매출은 영업일로 범위를 정하고 상세는 선택한 전표 번호를 따라갑니다. 회원이 지금 가진 권리는 별도 기준으로 가져옵니다.",
+   "실험에서는 2026년 1월 1일부터의 매출을 골랐습니다. 매출 헤더 두 건 중 한 건과 그 전표의 상세만 남겼습니다. 2020년에 가입한 회원의 600포인트는 보존했습니다.",
+   "상세를 독립적인 날짜 조건으로 고르면 헤더만 있거나 어느 전표에도 속하지 않는 행이 생길 수 있습니다. 선택한 헤더와 상세의 키가 맞는지 검사했습니다.",
+   "회원 수와 가입일이 같으면 포인트도 맞다고 볼 수 있나요?",
+   "아닙니다. 한 회원의 포인트만 600에서 599로 바꿔도 행 수는 같습니다. 대상의 전체 값을 확정한 원본과 비교했고, 1점 차이가 나자 데이터와 이관 완료 기록을 함께 롤백했습니다.",
+   "0/stores:52-59",
+   "0/stores:95-98"
+  ],
+  [
+   10,
+   "매장 이관 · 쓰기 차단",
+   "복사하는 동안 원본 매장의 포인트가 바뀌면 어느 값을 기준으로 삼나요?",
+   "처음 읽은 값은 복사 도중 낡을 수 있습니다. 로컬 실험에서는 원본 쓰기를 잠시 막고 다시 읽은 값을 최종 기준으로 삼았습니다. 원본과 대상, 접속 경로가 서로 다른 DB여서 한 번의 커밋으로 모두 전환할 수 있다고 가정하지 않았습니다.",
+   "첫 조회 뒤 포인트가 600으로 바뀌었습니다. 세 테이블의 잠금을 잡아 쓰기 차단 상태를 설정한 뒤 다시 읽고, 나중에 700으로 바꾸려는 요청은 트리거가 거절하는지 검사했습니다.",
+   "대상에는 업무 행과 완료 기록을 함께 커밋했습니다. 새 연결에서 완료 기록과 실제 대상 값이 모두 동결된 원본과 일치하는지 확인한 뒤 접속 경로를 바꿨습니다.",
+   "영업 중에 쓰기를 막을 수 없다면요?",
+   "일관된 기준 시점의 복사본을 만들고 이후 변경을 순서대로 반영하는 방법을 검토하겠습니다. 마지막 변경까지 따라잡았는지와 이전 연결이 계속 쓰는지 확인해야 합니다. 이번 실험에서는 쓰기를 차단했습니다.",
+   "0/stores:88-95",
+   "0/stores:121-128"
+  ],
+  [
+   10,
+   "대량 적재 · COPY",
+   "전표 5만 건을 COPY로 넣었을 때 빨라진 이유가 연결 수 차이였나요?",
+   "두 방식 모두 psql을 한 번만 실행하고 한 트랜잭션으로 처리했습니다. 500행씩 묶으면 INSERT 문이 100개이고 COPY FROM STDIN은 한 번입니다. 명령 수와 연결 수를 구분했습니다.",
+   "같은 정수 세 열을 미리 준비하고 빈 테이블에 넣었습니다. 예열을 제외한 6회씩 순서를 번갈아 측정했습니다. 글에 기록한 중앙값은 묶음 INSERT 158.502ms, COPY 103.245ms였습니다.",
+   "커밋 뒤에는 기본 키 순서로 5만 행을 다시 내보내 원본과 비교했습니다. 입력 조립과 결과 대조는 측정에서 뺐고, 컨테이너 명령 실행과 psql 시작, 입력 전송과 커밋은 포함했습니다.",
+   "매장 이관에 걸리는 전체 시간도 34.9% 줄어든다고 말할 수 있나요?",
+   "이 수치는 메모리 파일시스템을 쓴 로컬 적재 구간에만 해당합니다. 실제 환경에서는 네트워크와 디스크, 문자열·이미지 크기, 데이터 대조와 접속 경로 전환까지 따로 측정해야 합니다.",
+   "0/stores:147-154",
+   "0/stores:155-167"
   ]
  ],
  "refs": {
@@ -1737,13 +1894,236 @@ footer{padding:26px 0 42px;color:var(--muted);font-size:15px}.bottom{border-top:
    "hi": 128,
    "rev": "ad4ce89c1096b82b36de1f3b0007535356848c9a",
    "code": "    def test_lost_response_no_second_command(self):\n        with self.assertRaises(TimeoutError):\n            self.switch('lost')\n        self.assertEqual(self.host.calls,['3'])\n\n    def test_concurrent_deploy_blocks_stale_rollback(self):\n        with self.assertRaisesRegex(ValueError,'수정 번호'):\n            self.switch('race')\n        self.assertEqual(self.host.version,'4')\n        self.assertEqual(self.host.calls,['3'])"
+  },
+  "0/PaymentExpiryTest:177-190": {
+   "repo": "orderflow",
+   "path": "src/test/java/io/github/ryucho7/orderflow/adapter/web/PaymentExpiryTest.java",
+   "lo": 177,
+   "hi": 190,
+   "rev": "0cd6ed4351af3e4393c31118ae73894f10cc1c42",
+   "code": "    void expiredBrowserAndServerRecovery() throws Exception {\n        at(12);\n        approveAtProvider();\n        assertThat(browser()).isEqualTo(401);\n        assertThat(worker.deliverNext()).isFalse();\n        observe(\"expired-401\", EMPTY);\n\n        assertThat(server.confirm(reference)).isEqualTo(APPLIED);\n        observe(\"confirmed\", QUEUED);\n        assertThat(server.confirm(reference)).isEqualTo(DUPLICATE);\n        assertThat(browser()).isEqualTo(401);\n        assertThat(worker.deliverNext()).isTrue();\n        assertThat(worker.deliverNext()).isFalse();\n        observe(\"duplicate-401\", DELIVERED);"
+  },
+  "0/PreparedPayment:69-81": {
+   "repo": "orderflow",
+   "path": "src/test/java/io/github/ryucho7/orderflow/adapter/web/PreparedPayment.java",
+   "lo": 69,
+   "hi": 81,
+   "rev": "0cd6ed4351af3e4393c31118ae73894f10cc1c42",
+   "code": "        // 외부 조회를 기다리며 주문을 잠그지 않는다. 이 모형은 확정 후 변경되지 않는 승인만 다룬다.\n        var approval = provider.confirmed(reference);\n        if (approval.isEmpty() || !reference.equals(approval.get().reference())) return Result.REVIEW;\n        Approval pg = approval.get();\n        return tx.execute(status -> {\n            // 콜백끼리의 경쟁과 기존 HTTP 승인과의 경합을 모두 직렬화하고, 잠금 획득 뒤 만료를 판단한다.\n            var match = sql.sql(\"\"\"\n                    select c.transaction_id, c.deadline, o.paid_at\n                    from lab_checkout c join orders o on o.id=c.order_id\n                    where c.reference=? and c.tenant=? and c.order_id=? and c.amount=?\n                      and o.tenant_id=c.tenant and o.owner_id=c.owner_id and o.amount=c.amount\n                    for update of c, o\n                    \"\"\").params(reference, pg.tenant(), pg.orderId(), pg.amount())"
+  },
+  "0/PreparedPayment:82-96": {
+   "repo": "orderflow",
+   "path": "src/test/java/io/github/ryucho7/orderflow/adapter/web/PreparedPayment.java",
+   "lo": 82,
+   "hi": 96,
+   "rev": "0cd6ed4351af3e4393c31118ae73894f10cc1c42",
+   "code": "                    .query((rs, i) -> {\n                        UUID prior = rs.getObject(\"transaction_id\", UUID.class);\n                        if (prior != null) return prior.equals(pg.transactionId()) ? Result.DUPLICATE : Result.REVIEW;\n                        if (rs.getTimestamp(\"paid_at\") != null ||\n                                !clock.instant().isBefore(rs.getTimestamp(\"deadline\").toInstant())) {\n                            return Result.REVIEW;\n                        }\n                        return Result.APPLIED;\n                    }).optional().orElse(Result.REVIEW);\n            if (match != Result.APPLIED) return match;\n            // 거래 연결, 승인 시각, 이벤트, 전송 대기 행이 하나라도 실패하면 로컬 변경 전체를 되돌린다.\n            sql.sql(\"update lab_checkout set transaction_id=? where reference=?\")\n                    .params(pg.transactionId(), reference).update();\n            orders.approve(pg.tenant(), pg.orderId(), pg.amount(), Scenario.NORMAL);\n            return Result.APPLIED;"
+  },
+  "0/PaymentExpiryTest:262-281": {
+   "repo": "orderflow",
+   "path": "src/test/java/io/github/ryucho7/orderflow/adapter/web/PaymentExpiryTest.java",
+   "lo": 262,
+   "hi": 281,
+   "rev": "0cd6ed4351af3e4393c31118ae73894f10cc1c42",
+   "code": "    void rollbackKeepsProviderApproval() {\n        at(12);\n        approveAtProvider();\n        // 전용 컨테이너에서 신규 전송 행을 거부해, 승인 이벤트 기록 이후에 실제 SQL 오류를 낸다.\n        sql.sql(\"alter table delivery_outbox add constraint lab_fail check (attempts \u003c> 0)\").update();\n        try {\n            assertThatThrownBy(() -> server.confirm(reference))\n                    .hasRootCauseInstanceOf(org.postgresql.util.PSQLException.class)\n                    .hasStackTraceContaining(\"lab_fail\");\n        } finally {\n            sql.sql(\"alter table delivery_outbox drop constraint lab_fail\").update();\n        }\n        assertThat(sql.sql(\"select transaction_id is null from lab_checkout where reference=?\")\n                .param(reference).query(Boolean.class).single()).isTrue();\n        observe(\"rollback\", EMPTY);\n        assertThat(server.confirm(reference)).isEqualTo(APPLIED);\n        assertThat(sql.sql(\"select transaction_id from lab_checkout where reference=?\")\n                .param(reference).query(UUID.class).single()).isEqualTo(pg.get(reference).transactionId());\n        assertThat(worker.deliverNext()).isTrue();\n        observe(\"reconciled\", DELIVERED);"
+  },
+  "0/schema:29-37": {
+   "repo": "orderflow",
+   "path": "labs/fleetflow/schema.sql",
+   "lo": 29,
+   "hi": 37,
+   "rev": "0cd6ed4351af3e4393c31118ae73894f10cc1c42",
+   "code": "            create temp table prior on commit drop as select * from settings;\n            alter table settings add column pos text not null default 'A00';\n            update settings set pos='A01' where left(k,5)='Lite_';\n            alter table settings drop constraint settings_pkey;\n            alter table settings add primary key(store_id,k,pos);\n            if exists((select * from prior except all select store_id,k,v from settings)\n                  union all (select store_id,k,v from settings except all select * from prior))\n               or exists(select 1 from settings where pos\u003c>case when left(k,5)='Lite_' then 'A01' else 'A00' end)\n            then raise exception 'source changed'; end if;"
+  },
+  "0/stores:40-45": {
+   "repo": "orderflow",
+   "path": "labs/fleetflow/stores.py",
+   "lo": 40,
+   "hi": 45,
+   "rev": "0cd6ed4351af3e4393c31118ae73894f10cc1c42",
+   "code": "    for name in (\"normal\", \"busy\", \"fresh\"):\n        prior = db.sql(name, \"select k,pos,v,xmin from settings order by k;\")\n        require(db.sql(name, migrate_sql) == \"VERIFIED\", \"완료된 DB 중복 처리\")\n        require(prior == db.sql(name, \"select k,pos,v,xmin from settings order by k;\"), \"재검사 중 행 변경\")\n        actual = db.sql(name, \"select k,pos,v from settings order by k collate \\\"C\\\";\")\n        require(actual == (\"\" if name == \"fresh\" else \"Lite_printer|A01|P1\\ncurrency|A00|KRW\"), \"값 불일치\")"
+  },
+  "0/stores:29-39": {
+   "repo": "orderflow",
+   "path": "labs/fleetflow/stores.py",
+   "lo": 29,
+   "hi": 39,
+   "rev": "0cd6ed4351af3e4393c31118ae73894f10cc1c42",
+   "code": "        holder.stdin.write(\"begin; lock settings in access exclusive mode; select 'locked';\\n\")\n        holder.stdin.flush()\n        require(holder.stdout.readline().strip() == \"locked\", \"시험 잠금 획득 실패\")\n        first = {}\n        for name in names:\n            code = {\"busy\": \"55P03\", \"drift\": \"P1001\", \"duplicate\": \"P1002\"}.get(name)\n            first[name] = db.sql(name, migrate_sql, code)\n        require(first[\"normal\"] == \"MIGRATED\" and first[\"fresh\"] == \"CREATED\", \"최초 이관 실패\")\n    finally:\n        holder.communicate(\"rollback;\\n\", timeout=10)\n    require(db.sql(\"busy\", migrate_sql) == \"MIGRATED\", \"잠금 해제 후 재개 실패\")"
+  },
+  "0/stores:40-49": {
+   "repo": "orderflow",
+   "path": "labs/fleetflow/stores.py",
+   "lo": 40,
+   "hi": 49,
+   "rev": "0cd6ed4351af3e4393c31118ae73894f10cc1c42",
+   "code": "    for name in (\"normal\", \"busy\", \"fresh\"):\n        prior = db.sql(name, \"select k,pos,v,xmin from settings order by k;\")\n        require(db.sql(name, migrate_sql) == \"VERIFIED\", \"완료된 DB 중복 처리\")\n        require(prior == db.sql(name, \"select k,pos,v,xmin from settings order by k;\"), \"재검사 중 행 변경\")\n        actual = db.sql(name, \"select k,pos,v from settings order by k collate \\\"C\\\";\")\n        require(actual == (\"\" if name == \"fresh\" else \"Lite_printer|A01|P1\\ncurrency|A00|KRW\"), \"값 불일치\")\n    for name in (\"drift\", \"duplicate\"):\n        require(db.sql(name, \"select count(*) from information_schema.columns where table_name='settings' and column_name='pos';\") == \"0\", \"보류 DB 변경\")\n    require(db.sql(\"duplicate\", \"select count(*) from settings;\") == \"3\", \"중복 행 유실\")\n    return dict(first=first, after_unlock=3, held=2, rerun_verified=3)"
+  },
+  "0/pages:52-60": {
+   "repo": "orderflow",
+   "path": "labs/fleetflow/pages.sql",
+   "lo": 52,
+   "hi": 60,
+   "rev": "0cd6ed4351af3e4393c31118ae73894f10cc1c42",
+   "code": "-- 총 시간은 각 회차에서 먼저 더한다. 중앙값끼리 더하면 실제 중앙값이 아닐 수 있다.\nselect jsonb_object_agg(mode,summary) from (\n  select mode,jsonb_build_object('runs',count(*),'rows',min(rows),\n    'build_ms',round((percentile_cont(.5) within group(order by build_ms))::numeric,3),\n    'write_ms',round((percentile_cont(.5) within group(order by write_ms))::numeric,3),\n    'combined_ms',round((percentile_cont(.5) within group(order by build_ms+write_ms))::numeric,3),\n    'min_ms',min(build_ms+write_ms),'max_ms',max(build_ms+write_ms)) summary\n  from samples group by mode\n) measured;"
+  },
+  "0/pages:19-34": {
+   "repo": "orderflow",
+   "path": "labs/fleetflow/pages.sql",
+   "lo": 19,
+   "hi": 34,
+   "rev": "0cd6ed4351af3e4393c31118ae73894f10cc1c42",
+   "code": "    for r in 0..10 loop\n        truncate pages;\n        tick=clock_timestamp();\n        insert into pages select (id-1)/65,jsonb_agg(val order by id) from raw group by (id-1)/65;\n        built=extract(epoch from clock_timestamp()-tick)*1000;\n        -- 예열 한 쌍을 버리고 선후 순서를 매번 바꿔 양쪽에 같은 횟수를 부여한다.\n        foreach layout in array (case when r%2=0 then array['row','page'] else array['page','row'] end) loop\n            truncate sink;\n            tick=clock_timestamp();\n            if layout='row' then\n                insert into sink select id,val from raw;\n            else\n                insert into sink select page,val from pages;\n            end if;\n            get diagnostics nr = row_count;\n            written=extract(epoch from clock_timestamp()-tick)*1000;"
+  },
+  "0/pages:35-45": {
+   "repo": "orderflow",
+   "path": "labs/fleetflow/pages.sql",
+   "lo": 35,
+   "hi": 45,
+   "rev": "0cd6ed4351af3e4393c31118ae73894f10cc1c42",
+   "code": "            -- 비교와 행 복원은 저장 시간에서 제외한다. 페이지별 순번으로 원래 키까지 검증한다.\n            if layout='page' then\n                if nr\u003c>98 or exists(\n                    with unpacked as (\n                      select s.id*65+t.ord id,t.val from sink s\n                      cross join lateral jsonb_array_elements(s.val) with ordinality t(val,ord)\n                    )\n                    select 1 from raw full join unpacked u using(id) where raw.val is distinct from u.val\n                ) then raise exception 'wrong page order or values'; end if;\n            elsif nr\u003c>6321 or exists(select 1 from raw full join sink using(id) where raw.val is distinct from sink.val)\n            then raise exception 'wrong rows'; end if;"
+  },
+  "0/pages:17-23": {
+   "repo": "orderflow",
+   "path": "labs/fleetflow/pages.sql",
+   "lo": 17,
+   "hi": 23,
+   "rev": "0cd6ed4351af3e4393c31118ae73894f10cc1c42",
+   "code": "    -- 65행씩 묶고 마지막 페이지에도 같은 순서 규칙을 적용한다.\n    if (select sum(jsonb_array_length(val)) from raw)\u003c>230259 then raise exception 'wrong cells'; end if;\n    for r in 0..10 loop\n        truncate pages;\n        tick=clock_timestamp();\n        insert into pages select (id-1)/65,jsonb_agg(val order by id) from raw group by (id-1)/65;\n        built=extract(epoch from clock_timestamp()-tick)*1000;"
+  },
+  "1/ReceiptRecoveryTest:63-71": {
+   "repo": "settlementflow",
+   "path": "src/test/java/io/github/ryucho7/settlement/ReceiptRecoveryTest.java",
+   "lo": 63,
+   "hi": 71,
+   "rev": "ff8e22988bed7d225e590d218cb5a8386baaf97b",
+   "code": "            assertThat(sql.sql(\"select decision from decisions where order_id\u003c=6 order by order_id\")\n                    .query(String.class).list()).containsExactly(\"SKIP\",\"SKIP\",\"REVIEW\",\"READY\",\"MISSING\",\"AMOUNT\");\n            assertThat(count(sql,\"READY\")).isEqualTo(94);\n            // 합성 이력에만 수락을 기록하고 같은 조건으로 다시 조회한다.\n            sql.sql(\"insert into history select 1,order_id,null,'ACCEPTED' from decisions where decision='READY'\").update();\n            assertThat(count(sql,\"READY\")).isZero();\n            assertThat(count(sql,\"SKIP\")).isEqualTo(96);\n            assertThat(count(sql,\"AMBIGUOUS\")).isOne();\n            System.out.println(\"RECEIPTLAB matched=100 unique=99 ambiguous=1 eligible=94 replay=0\");"
+  },
+  "1/ReceiptRecoveryTest:75-78": {
+   "repo": "settlementflow",
+   "path": "src/test/java/io/github/ryucho7/settlement/ReceiptRecoveryTest.java",
+   "lo": 75,
+   "hi": 78,
+   "rev": "ff8e22988bed7d225e590d218cb5a8386baaf97b",
+   "code": "    /** 전송 후보 조회에는 업무 변경이 없으며 결과는 외부 수락과 구분한다. */\n    private int count(JdbcClient sql, String decision) {\n        return sql.sql(\"select count(*) from decisions where decision=?\").param(decision).query(Integer.class).single();\n    }"
+  },
+  "0/deploy:69-81": {
+   "repo": "orderflow",
+   "path": "infra/aws/deploy.sh",
+   "lo": 69,
+   "hi": 81,
+   "rev": "a213c9dd62cb39b2047d7dcdf15fff358899122d",
+   "code": "# 기존 DB에 새 마이그레이션을 실행하면 JAR만 복구할 수 없다. 변경 시 수동 검토로 분기한다.\ndocker cp \"$old:/app/app.jar\" \"$tmp/before.jar\"\npython3 - \"$tmp/before.jar\" \"$tmp/new.jar\" \u003c\u003c'PY'\nimport sys, zipfile\ndef migrations(path):\n    with zipfile.ZipFile(path) as z:\n        if z.testzip() or 'META-INF/MANIFEST.MF' not in z.namelist():\n            raise ValueError('invalid jar')\n        return {n:z.read(n) for n in z.namelist()\n                if n.startswith('BOOT-INF/classes/db/migration/') and not n.endswith('/')}\na, b = map(migrations, sys.argv[1:])\nif not a or a != b:\n    sys.exit('schema review required')"
+  },
+  "0/deploy:166-178": {
+   "repo": "orderflow",
+   "path": "infra/aws/deploy.sh",
+   "lo": 166,
+   "hi": 178,
+   "rev": "a213c9dd62cb39b2047d7dcdf15fff358899122d",
+   "code": "# 실제 실행 중인 바이트까지 검증한다. 이전 이미지로 기동했을 때의 오판을 방지한다.\nrunning() {\n    local id\n    id=$(project ps -q \"$app\") || return 1\n    docker exec \"$id\" sha256sum /app/app.jar | grep -q \"^$SSM_Digest \"\n}\n# 후보가 요청을 처리하는 사이 기본 슬롯을 교체한다. 실패하면 복구가 끝날 때까지 후보를 유지한다.\nif activate && running && verify && { [[ $routed == false ]] || probe_port \"$blue\"; }; then\n    return_to_blue\n    printf '%s %s\\n' \"$SSM_Sequence\" \"$SSM_Attempt\" > \"$flow/ci.sequence\"\n    rm .delivery-pending\n    outcome=VERIFIED\n    exit 0"
+  },
+  "0/release:95-106": {
+   "repo": "orderflow",
+   "path": "labs/fleetflow/release.py",
+   "lo": 95,
+   "hi": 106,
+   "rev": "0cd6ed4351af3e4393c31118ae73894f10cc1c42",
+   "code": "        with ThreadPoolExecutor(max_workers=1) as pool:\n            old = pool.submit(get, \"relay\", \"/slow\")\n            for _ in range(30):\n                if docker(\"exec\", blue, \"sh\", \"-c\", \"if test -f /tmp/entered; then echo yes; fi\") == \"yes\":\n                    break\n                time.sleep(.1)\n            else:\n                raise RuntimeError(\"기존 요청 진입 대기 초과\")\n            require(promote(\"green\") == \"200 v2:7\", \"후보 업무 검증 실패\")\n            docker(\"exec\", blue, \"touch\", \"/tmp/finish\")\n            previous = old.result(timeout=10)\n            require(previous == \"200 v1:7\", \"기존 요청 손실\")"
+  },
+  "0/deploy:123-131": {
+   "repo": "orderflow",
+   "path": "infra/aws/deploy.sh",
+   "lo": 123,
+   "hi": 131,
+   "rev": "a213c9dd62cb39b2047d7dcdf15fff358899122d",
+   "code": "prepare_green() {\n    # 후보의 백그라운드 전송과 배치 실행은 끈다. 주 앱과 동일한 DB를 조회한다.\n    project run -d --no-deps --name \"$candidate\" --publish \"127.0.0.1:$green:$internal\" \\\n        -e ORDERFLOW_WORKER_ENABLED=false -e SF_AUTO=false \"$app\" >/dev/null 2>&1 || return 1\n    for step in $(seq 1 65); do\n        if probe_port \"$green\" 2>/dev/null; then\n            docker exec \"$candidate\" sha256sum /app/app.jar | grep -q \"^$SSM_Digest \" || return 1\n            return 0\n        fi"
+  },
+  "0/OrderFlowTest:582-593": {
+   "repo": "orderflow",
+   "path": "src/test/java/io/github/ryucho7/orderflow/OrderFlowTest.java",
+   "lo": 582,
+   "hi": 593,
+   "rev": "0cd6ed4351af3e4393c31118ae73894f10cc1c42",
+   "code": "        // 이 클래스 전용 일회성 Redis의 원래 메모리 상한을 보존한다. 실제 운영 장애의 원인은 모사하지 않는다.\n        String limit = cli(\"CONFIG\", \"GET\", \"maxmemory\").lines().reduce((a,b) -> b).orElseThrow();\n        assertThat(cli(\"CONFIG\", \"GET\", \"maxmemory-policy\")).endsWith(\"noeviction\");\n        try {\n            assertThat(cli(\"CONFIG\", \"SET\", \"maxmemory\", \"1\")).isEqualTo(\"OK\");\n            assertThat(cli(\"PING\")).isEqualTo(\"PONG\");\n            assertThat(cli(\"SET\", \"lab:probe\", \"1\")).contains(\"OOM\");\n            UUID id = place(key);\n            assertThat(place(key)).isEqualTo(id);\n            assertThat(output.getOut()).contains(\"Redis write unavailable, order remains committed\");\n            assertThat(cli(\"EXISTS\", cache)).isEqualTo(\"0\");\n            assertThat(sql.sql(\"select count(*) from orders\").query(Integer.class).single()).isOne();"
+  },
+  "0/OrderFlowTest:594-603": {
+   "repo": "orderflow",
+   "path": "src/test/java/io/github/ryucho7/orderflow/OrderFlowTest.java",
+   "lo": 594,
+   "hi": 603,
+   "rev": "0cd6ed4351af3e4393c31118ae73894f10cc1c42",
+   "code": "            approve(id, Scenario.NORMAL);\n            assertThat(worker.deliverNext()).isTrue();\n            assertThat(worker.deliverNext()).isFalse();\n            assertThat(sql.sql(\"select count(*) from pos_receipts\").query(Integer.class).single()).isOne();\n        } finally {\n            assertThat(cli(\"CONFIG\", \"SET\", \"maxmemory\", limit)).isEqualTo(\"OK\");\n        }\n        // 복구 판정에는 실제 쓰기 성공도 포함한다.\n        assertThat(cli(\"SET\", \"lab:probe\", \"1\", \"EX\", \"10\")).isEqualTo(\"OK\");\n        System.out.println(\"REDISLAB ping=PONG write=OOM cache=0 requests=2 orders=1 receipts=1 restored=OK\");"
+  },
+  "0/stores:52-59": {
+   "repo": "orderflow",
+   "path": "labs/fleetflow/stores.py",
+   "lo": 52,
+   "hi": 59,
+   "rev": "0cd6ed4351af3e4393c31118ae73894f10cc1c42",
+   "code": "# 매출 기간과 현재 권리는 별도로 선택한다. 매출 헤더 기준으로 상세 행을 제한한다.\nSNAPSHOT = \"\"\"\n    with chosen as (select * from sales where day >= date '2026-01-01')\n    select jsonb_build_object(\n      'sales',(select jsonb_agg(s order by id) from chosen s),\n      'lines',(select jsonb_agg(l order by sale_id) from lines l where sale_id in (select id from chosen)),\n      'rights',(select jsonb_agg(r order by member) from rights r));\n\"\"\""
+  },
+  "0/stores:95-98": {
+   "repo": "orderflow",
+   "path": "labs/fleetflow/stores.py",
+   "lo": 95,
+   "hi": 98,
+   "rev": "0cd6ed4351af3e4393c31118ae73894f10cc1c42",
+   "code": "    payload = json.loads(locked)\n    require([x[\"id\"] for x in payload[\"sales\"]] == [2] and\n            [x[\"sale_id\"] for x in payload[\"lines\"]] == [2] and\n            payload[\"rights\"] == [dict(member=5, joined=\"2020-01-01\", points=600)], \"기간 또는 권리 필터 실패\")"
+  },
+  "0/stores:88-95": {
+   "repo": "orderflow",
+   "path": "labs/fleetflow/stores.py",
+   "lo": 88,
+   "hi": 95,
+   "rev": "0cd6ed4351af3e4393c31118ae73894f10cc1c42",
+   "code": "    before = db.sql(\"origin\", SNAPSHOT)\n    db.sql(\"origin\", \"update rights set points=600;\")\n    # 소스 쓰기 차단은 이 로컬 모형의 선택이다. 무중단 복제나 실무의 차단 정책과 구별한다.\n    db.sql(\"origin\", \"begin; lock sales,lines,rights in access exclusive mode; update gate set frozen=true; commit;\")\n    locked = db.sql(\"origin\", SNAPSHOT)\n    require(before != locked, \"초기 복사 후 변경 미탐지\")\n    db.sql(\"origin\", \"update rights set points=700;\", \"P1003\")\n    payload = json.loads(locked)"
+  },
+  "0/stores:121-128": {
+   "repo": "orderflow",
+   "path": "labs/fleetflow/stores.py",
+   "lo": 121,
+   "hi": 128,
+   "rev": "0cd6ed4351af3e4393c31118ae73894f10cc1c42",
+   "code": "    # 실제 커밋 이후 클라이언트가 성공 응답을 사용하지 않는 상황을 모사한다. 같은 복사를 다시 실행하지 않는다.\n    db.sql(\"target\", stage + check)\n    proof = db.sql(\"target\", \"select snapshot from receipt where job='move-7';\")\n    require(proof == locked == db.sql(\"target\", SNAPSHOT), \"영수증 또는 재조회 불일치\")\n    change = \"update route set location='target',generation=8 where location='origin' and generation=7 returning generation;\"\n    require(db.sql(\"registry\", change) == \"8\", \"전환 실패\")\n    require(db.sql(\"registry\", change) == \"\", \"이전 세대 재실행\")\n    require(db.sql(\"origin\", \"select count(*) from sales;\") == \"2\", \"원본 손실\")"
+  },
+  "0/stores:147-154": {
+   "repo": "orderflow",
+   "path": "labs/fleetflow/stores.py",
+   "lo": 147,
+   "hi": 154,
+   "rev": "0cd6ed4351af3e4393c31118ae73894f10cc1c42",
+   "code": "    batch = 500\n    statements = [\"insert into tickets values \" + \",\".join(map(str, rows[i:i+batch])) + \";\"\n                  for i in range(0, len(rows), batch)]\n    workloads = {\n        \"insert_500\": \"\\n\".join(statements),\n        \"copy\": \"copy tickets from stdin;\\n\" + raw + \"\\n\\\\.\",\n    }\n    durations = {name: [] for name in workloads}"
+  },
+  "0/stores:155-167": {
+   "repo": "orderflow",
+   "path": "labs/fleetflow/stores.py",
+   "lo": 155,
+   "hi": 167,
+   "rev": "0cd6ed4351af3e4393c31118ae73894f10cc1c42",
+   "code": "    for trial in range(7):\n        # 두 방식 모두 docker exec와 psql을 한 번만 시작한다. 입력 생성, 초기화, 재조회는 측정 밖이다.\n        for name in list(workloads)[::1 if trial % 2 else -1]:\n            db.sql(\"bulk_target\", \"truncate tickets;\")\n            request = \"begin;\\n\" + workloads[name] + \"\\ncommit;\"\n            start = perf_counter()\n            db.sql(\"bulk_target\", request)\n            elapsed = (perf_counter()-start)*1000\n            require(db.sql(\"bulk_target\", export) == raw, \"5만 행 재조회 불일치\")\n            if trial:\n                durations[name].append(round(elapsed, 3))\n    return dict(rows=len(rows), insert_statements=len(statements), trials_ms=durations,\n                median_ms={k: round(median(v), 3) for k,v in durations.items()})"
   }
+ },
+ "articles": {
+  "61": "approval/#part-5",
+  "62": "approval/#part-6",
+  "63": "settings/#part-1",
+  "64": "settings/#part-3",
+  "65": "pages/#part-4",
+  "66": "pages/#part-3",
+  "67": "receipts/#part-4",
+  "68": "deployment/#part-1",
+  "69": "deployment/#part-4",
+  "70": "redis/#part-3",
+  "71": "migration/#part-1",
+  "72": "migration/#part-3",
+  "73": "migration/#part-7"
  }
 }
 </script>
 <script>
 // 개인 프로젝트의 공개 코드만 담은 오프라인 학습 자료. 외부 API로 입력을 보내지 않는다.
-const {groups,questions,refs}=JSON.parse(document.getElementById('bank').textContent);
+const {groups,questions,refs,articles}=JSON.parse(document.getElementById('bank').textContent);
 const byId=id=>document.getElementById(id);
 const key='ryucho7:interview:29:v1';
 const mobile=matchMedia('(max-width:820px)');
@@ -1853,8 +2233,13 @@ function select(i,focus=false){
   byId('lesson').hidden=!lesson;
   byId('lesson').textContent=incident?'30단계 실습 보기':'관련 실험 보기';
   const article=byId('article'),log=byId('runLog'),run=runs[i+1];
-  article.hidden=!incident;log.hidden=!run;
-  if(incident)article.href=localLink('./blog/actions/');else article.removeAttribute('href');
+  // 문항별 원글의 해당 절로 이동한다. 기존 30단계 회고와 오프라인 파일 경로를 유지한다.
+  const post=articles[i+1];
+  article.hidden=!incident&&!post;log.hidden=!run;
+  article.textContent=incident?'장애 회고 읽기':'기술 블로그에서 근거 보기';
+  if(post)article.href=localLink('./blog/'+post);
+  else if(incident)article.href=localLink('./blog/actions/');
+  else article.removeAttribute('href');
   if(run)log.href='https://github.com/Ryucho7/ryucho7.github.io/actions/runs/'+run;else log.removeAttribute('href');
   if(lesson)byId('lesson').href=localLink('./'+lesson+'.html');else byId('lesson').removeAttribute('href');
   const pre=byId('snippet');pre.replaceChildren();
@@ -1929,7 +2314,8 @@ const files={"./direct.html":"30단계_배포_대기와_긴급_복구.html","./b
 function localLink(url){
   if(location.protocol!=='file:')return url;
   const [name,fragment]=url.split('#');
-  return (files[name]||name)+(fragment?'#'+fragment:'');
+  const file=name.startsWith('./blog/')&&name.endsWith('/')?name+'index.html':files[name]||name;
+  return file+(fragment?'#'+fragment:'');
 }
 for(const a of document.querySelectorAll('header a'))a.href=localLink(a.getAttribute('href'));
 const direct=()=>/^#q\d+$/.test(location.hash)?Number(location.hash.slice(2))-1:-1;

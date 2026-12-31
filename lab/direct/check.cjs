@@ -50,10 +50,10 @@ const errors=[];
     await page.evaluate(()=>localStorage.setItem('ryucho7:interview:29:v1',
       JSON.stringify({active:53,done:[0,53],saved:[5]})));
     await page.goto(base+'/interview.html');
-    assert.match(await page.title(),/60문제/);
+    assert.match(await page.title(),/73문제/);
     assert.match(page.url(),/#q54$/);
     assert.match(await page.innerText('#title'),/조회가 계속/);
-    assert.equal(await page.innerText('#count'),'연습 완료 2 / 60');
+    assert.equal(await page.innerText('#count'),'연습 완료 2 / 73');
     assert.equal(await page.innerText('#saved'),'다시 보기 1');
     assert.equal(await page.getAttribute('#done','aria-pressed'),'true');
     await page.locator('#next').press('Enter');
@@ -76,10 +76,28 @@ const errors=[];
     }
     await page.evaluate(()=>window.dispatchEvent(new Event('beforeprint')));
     assert.equal(await page.locator('#paper section').count(),6);
+    // 주제를 바꿔도 이전 장애 기록이 남지 않고 각 문항이 원글의 해당 절을 가리켜야 한다.
+    await page.selectOption('#group',{label:'기술 블로그 · 운영 사례 (13)'});
+    const posts=['approval','approval','settings','settings','pages','pages','receipts',
+      'deployment','deployment','redis','migration','migration','migration'];
+    assert.equal(await page.locator('#list button').count(),posts.length);
+    for(const [offset,slug] of posts.entries()){
+      assert.equal(new URL(page.url()).hash,'#q'+(61+offset));
+      assert(await page.isHidden('#runLog') && await page.isHidden('#lesson'));
+      assert(await page.isVisible('#article'));
+      const url=new URL(await page.getAttribute('#article','href'),base);
+      assert.equal(url.href,base+'/blog/'+slug+'/'+url.hash);
+      assert.match(url.hash,/^#part-\d+$/);
+      assert(fs.readFileSync(path.join(root,'blog',slug,'index.html'),'utf8').includes('id="'+url.hash.slice(1)+'"'));
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      if(offset+1<posts.length)await page.click('#next');
+    }
+    await page.evaluate(()=>window.dispatchEvent(new Event('beforeprint')));
+    assert.equal(await page.locator('#paper section').count(),posts.length);
     await page.goto(base+'/interview.html#q6');
     assert.equal(await page.getAttribute('#mark','aria-pressed'),'true');
     assert(await page.isHidden('#article'));
     assert.deepEqual(errors,[]);
-    console.log('비상 사이트 3D 모의 모드, 기술 블로그, 2D, 30단계 네 가지 판단, 면접 60문제와 기존 진도 호환 통과');
+    console.log('비상 사이트 3D 모의 모드, 기술 블로그, 2D, 30단계 네 가지 판단, 면접 73문제와 기존 진도 호환 통과');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e.message.slice(0,600));process.exitCode=1});
