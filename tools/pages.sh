@@ -56,7 +56,7 @@ node cafe-3d/publish.cjs "$RUNNER_TEMP/site/cafe-3d" --home
 # 개인 체험과 별도 경로로 배포하고 공통 3D 자산은 기존 파일을 참조한다.
 test ! -L together || exit 1
 mkdir "$RUNNER_TEMP/site/together"
-for file in index.html square.js square.css crowd.js cat.svg; do
+for file in index.html square.js square.css crowd.js cat.svg pipeline.js pipeline.css; do
   publish_lesson "together/$file" "together/$file"
 done
 

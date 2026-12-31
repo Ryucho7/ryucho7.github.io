@@ -9,11 +9,13 @@
 <title>함께 여는 상점가 · 3D 공동 매장</title>
 <link rel="icon" href="cat.svg" type="image/svg+xml">
 <link rel="stylesheet" href="square.css">
+<link rel="stylesheet" href="pipeline.css">
 <script defer src="../cafe-3d/shops.js"></script>
 <script defer src="../cafe-3d/actors.js"></script>
 <script defer src="../cafe-3d/three.js"></script>
 <script defer src="crowd.js"></script>
 <script defer src="../cafe-3d/scene.js"></script>
+<script defer src="pipeline.js"></script>
 <script defer src="square.js"></script>
 </head>
 <body>
@@ -58,6 +60,33 @@
     <h2>영업일별 마감</h2><p class="note">한국시간 자정에 마감합니다. 음식을 건넨 날의 매출에서 주문별 수수료 3%를 뺀 정산액입니다.</p><div id="days"></div>
    </section>
    <section id="dataTab" hidden>
+    <!-- 실습용 서버를 명시적으로 시작해야 하며 기존 40건 분석과 독립적으로 동작한다. -->
+    <section id="pipeline" aria-labelledby="pipelineTitle">
+     <div class="row"><h2 id="pipelineTitle">분산 처리 체험</h2><b id="runState">확인 중</b></div>
+     <p class="note" id="flowHint">공동 주문을 Kafka, Flink, Temporal로 처리합니다.</p>
+     <div class="row" id="controls">
+      <button class="primary" id="bootFlow" disabled>분산 처리 시작</button>
+      <button id="leaveFlow" hidden>참여 종료</button>
+     </div>
+     <div id="flowTime" class="note"></div>
+     <div id="engines" role="group" aria-label="처리 단계별 현황">
+      <button data-engine="kafka">Kafka<small>주문 전송</small></button>
+      <button data-engine="flink">Flink<small>매출 집계</small></button>
+      <button data-engine="temporal">Temporal<small>작업 이력</small></button>
+     </div>
+     <div id="observations"></div>
+     <section id="fault">
+      <div class="row"><b>장애와 복구</b><button id="drill" disabled>장애 재현</button></div>
+      <p class="note">마지막 이벤트를 다시 보내고 별도 작업의 첫 시도를 실패시킵니다. 주문과 결제는 바뀌지 않습니다.</p>
+      <p id="attempt" role="status"></p>
+     </section>
+     <details id="budget">
+      <summary>이번 달 비용과 크레딧 <b id="estimate"></b></summary>
+      <div id="spending"></div>
+     <p class="note">분산 처리 전용 서버와 공인 IP 가동 시간, 30GB 디스크 월액을 포함한 추정치입니다. 세금·환율 여유를 두고 1달러를 1,700원으로 계산합니다. 예약액은 부대비용 여유분 1,020원을 포함합니다. 실제 AWS 청구서와 차이가 날 수 있습니다.</p>
+     </details>
+    </section>
+    <h2>공동 매장 서버</h2>
     <div id="metrics"></div>
     <h2>EC2 실시간 분석</h2><div id="machine"></div>
     <div id="machineActions"><button class="primary" id="start">실시간 분석 시작</button><button id="leave" hidden>분석 참여 종료</button></div>

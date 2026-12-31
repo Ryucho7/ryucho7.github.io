@@ -523,7 +523,7 @@ function createCafe(canvas) {
   plant(hall,1.94,1.23,.45,.51,ivory);
   pack(hall);
   // 카페 서쪽의 데이터센터. 내부 모니터는 선택한 층만 보여 주고 실측값을 꾸며내지 않는다.
-  let liveDisplay;
+  let liveDisplay,loadBars;
   const dcX=-18.6,tower=group(scene,dcX),displays=[],blue='#203858',sky='#7de5db',coral='#ff885f';
   shade(tower,0,0,1,12,5);
   box(tower,blue,0,5.54,-2.32,8.76,11.08,3.23,.14);
@@ -1633,7 +1633,20 @@ function createCafe(canvas) {
     events(rows,now,seats){street.sync(shop,rows,now,seats);dirty=true},
     dataFloor(index){displays.forEach((s,i)=>s.visible=i===index);dirty=true},
     // 전용 운영실에서만 임시 전광판을 쓰고 퇴장 시 원래 층별 화면을 복원한다.
-    liveFloor(value){
+    liveFloor(value,usage=null){
+      // 공동 서버 화면에서만 왼쪽 랙은 CPU, 오른쪽 랙은 메모리 실측 비율로 점등한다.
+      if(usage&&!loadBars){
+        loadBars=[-1,1].map((side,index)=>{
+          const root=group(scene,dcX+side*1.83,0,.94);
+          label(root,index?'RAM':'CPU',cream,0,3.16,0,.75,.27);
+          const bars=Array.from({length:10},(_,i)=>box(root,i>=8?coral:'#6dfed2',0,.31+i*.268,0,.86,.14,.042,.018));
+          return {root,bars};
+        });
+      }
+      loadBars?.forEach(({root,bars},index)=>{
+        root.visible=!!usage;
+        if(usage)bars.forEach((m,i)=>m.visible=i*10<usage[index]);
+      });
       if(!value){
         if(liveDisplay)liveDisplay.visible=false;
         this.dataFloor(0);return;

@@ -1,0 +1,24 @@
+/* 기존 매장 버튼과 같은 촉감을 유지하고 분산 처리 단계와 영업 실적을 한 열로 읽는다. */
+#pipeline{border-bottom:1px solid var(--line);padding-bottom:16px}
+#pipelineTitle{margin:0;font-size:22px}
+#runState{color:var(--sub);font-size:14px}
+#runState.on{color:#00684f}
+#flowHint,#pipeline .note,#flowTime{margin:8px 0}
+#controls button{width:100%;margin:4px 0}
+#engines{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:8px;margin:18px 0 4px}
+#engines button{padding:8px 0;min-height:64px}
+#engines small,.trace small{display:block;font-weight:500;color:inherit}
+#observations{font-size:15px}
+#observations .note{margin:14px 0}
+#observations .line{padding:9px 0;flex-wrap:wrap}
+.rank{display:grid;align-items:center;gap:12px;grid-template-columns:1.5fr 1fr auto;margin:6px 0}
+#budget progress,.rank meter{accent-color:var(--green);width:100%;min-width:0}
+#fault{background:var(--wash);border-radius:16px;padding:14px 16px;margin:18px 0 8px}
+#fault button{background:var(--paper)}
+#attempt{font-size:14px;font-weight:650}
+#budget{font-size:14px}
+#budget summary{padding:15px 0;cursor:pointer;font-size:15px}
+#estimate{float:right;color:var(--green)}
+.trace{margin:14px 0}
+.trace small{margin:3px 0}
+@media(max-width:360px){#engines button{font-size:14px}#estimate{float:none;display:block}}
