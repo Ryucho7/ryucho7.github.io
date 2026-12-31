@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>13-4 장애와 복구 이메일 알림 · OrderFlow</title>
+<link rel="stylesheet" href="학습.css"><script defer src="실습.js"></script>
+<style>
+/* 앞선 학습 노트의 색과 글꼴을 유지하고, 긴 명령은 모바일에서도 읽히도록 줄바꿈한다. */
+h1,h2,h3{letter-spacing:-.038em;text-wrap:balance}
+.code pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.code header span{min-width:0;overflow-wrap:anywhere}
+h3{margin-top:26px}.choices button,.copy,.check label{min-height:48px}
+.check{margin-top:24px;padding:16px 20px;background:var(--wash);border-radius:10px}
+.check label{display:flex;align-items:center;gap:12px;cursor:pointer}
+.check input{flex:none;width:20px;height:20px;accent-color:var(--teal)}
+.check h3{margin-top:0}
+.tablebox{overflow:auto}td,th{vertical-align:top}td:first-child{width:24%}
+.intro p,section>p{max-width:70ch}
+.notice{padding:16px 20px;margin:20px 0;background:#fff2d5;border-radius:8px;color:#563715}
+.lab .result p{max-width:68ch}.result strong{overflow-wrap:anywhere}
+.arch{background:#f0f6f4;padding:24px;border-radius:12px;margin:22px 0}
+.route{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.route div{flex:1;min-width:0}.route small,.arch figcaption{display:block;color:#405f5b}
+.route i{color:var(--teal);font-size:22px;font-style:normal}
+.arch figcaption{border-top:1px solid #cbded8;padding-top:14px;margin-top:16px;font-size:14px}
+@media(max-width:650px){.route{align-items:start;flex-direction:column;gap:6px}.route i{transform:rotate(90deg);line-height:1}.arch{padding:18px}.route small{display:inline;margin-left:10px}th,td{padding:10px 5px;font-size:14px}.check{padding:14px}.result strong{font-size:16px}.code button.copy{min-height:48px;min-width:48px}.lab .choices{padding-inline:12px}}
+@media print{.arch,.code,details,tr,.check{break-inside:avoid}.code pre,.result{color:#142d32;background:white}.result .flow,.result strong,.result p{color:#142d32}.code header span{color:#142d32}.code header{background:#e9f3f0}}
+
+/* 코드의 긴 경로와 숫자도 모바일에서 읽을 수 있게 줄을 바꾼다. */
+article,td,.code,.notice,.code a,.lab,.flow,summary,li{overflow-wrap:anywhere}
+.code header a{color:inherit;text-decoration:underline;text-underline-offset:4px}
+nav a span{min-width:30px}
+@media(min-width:821px){aside nav a{min-height:32px;padding-block:5px}}
+h2{line-height:1.36}summary{cursor:pointer;padding:14px 0;font-weight:700}
+section>details{border-top:1px solid var(--line)}
+#trial .choices{flex-wrap:wrap}
+#trial .choices button{min-height:48px;flex:1 1 122px}
+#trial .flow{flex-wrap:wrap;white-space:normal}
+#manage li,#host li{margin-bottom:10px}
+@media(max-width:560px){td,th{font-size:14px}#change td:first-child{width:20%}.code header span{font-size:12px}#proof table{table-layout:fixed}}
+
+/* 새 운영 실습은 과거 단계와 같은 글꼴과 복사·인쇄 방식을 유지한다. */
+.lab{margin:32px 0}.lab .choices{flex-wrap:wrap}.lab .choices button{min-height:48px}
+.lab .flow{white-space:normal;flex-wrap:wrap;line-height:1.65}
+section>h2{margin-top:38px}section h2{letter-spacing:-.04em}
+section>p{line-height:1.85}section .compare{margin-top:28px}
+#nav nav a span{min-width:36px}
+.guide-end{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:25px 0}
+@media(max-width:600px){.code header span{font-size:12px}td:first-child{width:34%}}
+
+/* 새 운영 실습은 과거 단계와 같은 글꼴과 복사·인쇄 방식을 유지한다. */
+.budget input{width:100%;min-height:48px;display:block;accent-color:#086a5a}.budget label{display:block;margin-top:16px}.budget b{color:#07594c}
+.diagram{padding:24px;background:#eef6f2;text-align:center;line-height:1.8;border-radius:12px}.diagram>div:not(.fork),.fork div{border:1px solid #bbd3c8;border-radius:8px;background:white;padding:12px}.diagram>b{display:block;margin:12px 0;color:#07594c}.fork{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.fork strong{color:#07594c}
+@media(max-width:550px){.fork{grid-template-columns:1fr}.diagram{padding:12px}td,th{padding:8px 4px;overflow-wrap:anywhere}table{table-layout:fixed}}
+.lab{margin:32px 0}.lab .choices{flex-wrap:wrap}.lab .choices button{min-height:48px}
+.lab .flow{white-space:normal;flex-wrap:wrap;line-height:1.65}
+section>h2{margin-top:38px}section h2{letter-spacing:-.04em}
+section>p{line-height:1.85}section .compare{margin-top:28px}
+#nav nav a span{min-width:36px}
+#nav nav.toc a{display:grid;grid-template-columns:40px 1fr;gap:8px;align-items:baseline;padding:12px 8px;min-height:48px;line-height:1.55;word-break:keep-all}
+#nav nav.toc a span{font-weight:700;color:#086a5a}
+.guide-end{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:25px 0}
+@media(max-width:600px){.code header span{font-size:12px}td:first-child{width:34%}}
+</style></head><body>
+<!-- 별도 브라우저에서 강의를 열어도 AWS 요청이나 비용이 발생하지 않는다. -->
+<aside id="nav"><div class="brand"><svg aria-hidden="true" viewBox="0 0 30 34"><path d="M2 2h26v30l-6-4-7 4-7-4-6 4Z" fill="#086a5a"/><path d="M8 10h14M8 16h9M8 22h5" stroke="white" stroke-width="2.4" stroke-linecap="round"/></svg>OrderFlow<button class="menu" aria-label="목차 닫기">닫기</button></div><nav aria-label="학습 순서"><a href="학습_시작.html" ><span>☰</span>학습 목차</a><div class="label navlabel">주문과 매출</div><a href="01_Spring_Boot_프로젝트_시작.html" ><span>01</span>Spring Boot 시작</a><a href="02_주문_생성과_모의_승인.html" ><span>02</span>주문 생성과 모의 승인</a><a href="03_상품별_매출_조회.html" ><span>03</span>상품별 매출 조회</a><div class="label navlabel">설계와 보안</div><a href="04_상품과_주문에_DDD_적용.html" ><span>04</span>상품과 주문에 DDD 적용</a><a href="05_여러_상품을_한_번에_주문하기.html" ><span>05</span>여러 상품 주문하기</a><a href="06_클린_코드와_클린_아키텍처.html" ><span>06</span>클린 코드와 아키텍처</a><a href="07_시큐어_코딩과_Spring_Security.html" ><span>07</span>Spring Security</a><div class="label navlabel">서비스 확장과 운영</div><a href="08_JWT_인증과_권한_관리.html" ><span>08</span>JWT 인증과 권한</a><a href="09_SaaS_멀티테넌트_구조.html" ><span>09</span>SaaS 멀티테넌트</a><a href="10_MSA_서비스_분리.html" ><span>10</span>MSA 서비스 분리</a><a href="11_Kafka_이벤트_처리.html" ><span>11</span>Kafka 이벤트 처리</a><a href="12_APM과_서비스_모니터링.html" ><span>12</span>APM과 모니터링</a><a href="13_부하_테스트와_성능_개선.html"><span>13</span>부하 테스트와 성능 개선</a><a href="14_Maven에서_Gradle로_전환.html" ><span>14</span>Maven에서 Gradle로</a><div class="label navlabel">포트폴리오 실습</div><a href="AWS_인프라_구축과_배포_실습.html"><span>07</span>AWS 인프라와 배포</a><a href="12-2_GitHub_Actions와_Spring_Boot_AWS_자동_배포.html"><span>12-2</span>Spring Boot 자동 배포</a><a href="12-3_실제_API_연결.html"><span>12-3</span>실제 API 연결</a><a href="12-4_방문자_분리와_자동_삭제.html"><span>12-4</span>방문자 분리와 자동 삭제</a><a href="13_AWS_모니터링과_장애_대응.html"><span>13</span>AWS 모니터링과 장애 대응</a><a href="13-1_무중단_전환과_복구.html"><span>13-1</span>무중단 전환과 복구</a><a href="13-2_정산_조회_부하_테스트와_성능_개선.html"><span>13-2</span>정산 조회 부하 테스트와 성능 개선</a><a href="13-3_AWS_비용_분석과_조회_최적화.html"><span>13-3</span>AWS 비용 분석과 조회 최적화</a><a href="13-4_장애와_복구_이메일_알림.html" aria-current="page"><span>13-4</span>장애와 복구 이메일 알림</a><a href="13-5_전체_아키텍처와_면접_연습.html"><span>13-5</span>전체 아키텍처와 면접 연습</a><a href="14-1_주문과_정산_연결.html"><span>14-1</span>주문과 정산 연결</a><a href="14-2_일별·월별_자동_정산.html"><span>14-2</span>일별·월별 자동 정산</a><a href="14-3_취소·부분_환불과_수수료.html"><span>14-3</span>취소·부분 환불과 수수료</a><a href="14-4_마감과_차액_재정산.html"><span>14-4</span>마감과 차액 재정산</a><a href="14-5_매출·정산_대시보드.html"><span>14-5</span>매출·정산 대시보드</a></nav></aside>
+<main><article><div class="toolbar"><button class="menu" aria-controls="nav" aria-expanded="false">☰ 목차</button>
+<div class="crumb"><a href="학습_시작.html">OrderFlow 학습 노트</a>　/　포트폴리오 13-4단계</div>
+<div class="right"><a href="학습_시작.html" class="mobile">전체 과정</a><button class="print">인쇄 · PDF</button></div></div>
+
+<section id="part2"><header class="intro"><p>포트폴리오 13-4 · 장애와 복구 이메일 알림</p><h1>매번 콘솔을 열지 않아도 알 수 있을까요?</h1><p>경보 발생부터 정상 복귀까지 어떤 조건에서 메일이 가는지 연습합니다.</p></header>
+<div class="compare"><div><b>기존 소스</b><p>CloudWatch가 수치를 보고 경보 상태를 바꿉니다. 담당자가 콘솔을 열어야 알 수 있었습니다.</p></div><div><b>변경한 소스</b><p>경보 상태가 바뀌면 SNS 주제에 소식을 보내고, 구독을 확인한 이메일로 전달합니다.</p></div></div>
+<h2>1. 경보 기준은 그대로 두고 전달 경로를 붙입니다</h2>
+<div class="code"><header><span><a href="https://github.com/Ryucho7/orderflow/blob/57ed3855faa1c5113641776fa5d5f5e989a8b1b3/infra/aws/public_demo.py#L58-L61">기존 경보 정의 · public_demo.py 58–61행</a></span><button class="copy">복사</button></header><pre><code>    def alarm(key,space,metric,dim,value,period=60,threshold=1):
+        add(key,&quot;CloudWatch::Alarm&quot;,Namespace=&quot;AWS/&quot;+space,MetricName=metric,
+            Dimensions=[dict(Name=dim,Value=value)],Period=period,Statistic=&quot;Sum&quot;,EvaluationPeriods=1,
+            ComparisonOperator=&quot;GreaterThanOrEqualToThreshold&quot;,Threshold=threshold,TreatMissingData=&quot;notBreaching&quot;)</code></pre></div>
+<div class="code"><header><span><a href="https://github.com/Ryucho7/orderflow/blob/866ad227683d28953e5ce25204715f3ad08452d8/infra/aws/public_demo.py#L58-L65">알림을 연결한 경보 · public_demo.py 58–65행</a></span><button class="copy">복사</button></header><pre><code>    topic=add(&quot;Alerts&quot;,&quot;SNS::Topic&quot;,DisplayName=&quot;Flow Lab&quot;)
+    alarm_ids=[]
+    def alarm(key,space,metric,dim,value,period=60,threshold=1):
+        alarm_ids.append(key)
+        add(key,&quot;CloudWatch::Alarm&quot;,Namespace=&quot;AWS/&quot;+space,MetricName=metric,
+            AlarmActions=[topic],OKActions=[topic],
+            Dimensions=[dict(Name=dim,Value=value)],Period=period,Statistic=&quot;Sum&quot;,EvaluationPeriods=1,
+            ComparisonOperator=&quot;GreaterThanOrEqualToThreshold&quot;,Threshold=threshold,TreatMissingData=&quot;notBreaching&quot;)</code></pre></div>
+<p>알림을 모으는 창구가 SNS 주제입니다. AlarmActions는 ALARM 진입 때, OKActions는 OK 진입 때 동작합니다. 같은 장애가 이어진다고 매분 같은 메일을 보내지는 않습니다. INSUFFICIENT_DATA 전용 알림은 연결하지 않았습니다.</p>
+<table><thead><tr><th scope="col">1분 합계</th><th scope="col">경보 조건</th><th scope="col">먼저 볼 곳</th></tr></thead><tbody><tr><td>API 5xx</td><td>1건 이상</td><td>중계 응답·앱 상태</td></tr><tr><td>API 4xx</td><td>15건 이상</td><td>잘못된 입력·요청 제한</td></tr><tr><td>Lambda Errors</td><td>1건 이상</td><td>함수 로그·시간 초과</td></tr><tr><td>EC2 상태 검사 실패</td><td>합계 1 이상</td><td>인스턴스와 기반 시스템 상태</td></tr></tbody></table>
+<p>함수가 예외를 잡고 503으로 응답하면 Lambda Errors가 증가하지 않을 수 있습니다. 이때 API의 5xx도 함께 봅니다. 지표가 없을 때는 notBreaching으로 처리하므로 OK만 보고 실제 주문 성공을 단정하지 않습니다.</p>
+<h2>2. 알림을 보낼 주체와 받을 사람을 나눕니다</h2>
+<div class="code"><header><span><a href="https://github.com/Ryucho7/orderflow/blob/866ad227683d28953e5ce25204715f3ad08452d8/infra/aws/public_demo.py#L71-L76">주제 정책 · public_demo.py 71–76행</a></span><button class="copy">복사</button></header><pre><code>    add(&quot;AlertsPolicy&quot;,&quot;SNS::TopicPolicy&quot;,Topics=[topic],PolicyDocument={
+        &quot;Version&quot;:&quot;2012-10-17&quot;,&quot;Statement&quot;:[{
+            &quot;Effect&quot;:&quot;Allow&quot;,&quot;Principal&quot;:{&quot;Service&quot;:&quot;cloudwatch.amazonaws.com&quot;},
+            &quot;Action&quot;:&quot;sns:Publish&quot;,&quot;Resource&quot;:topic,
+            &quot;Condition&quot;:{&quot;StringEquals&quot;:{&quot;aws:SourceAccount&quot;:{&quot;Ref&quot;:&quot;AWS::AccountId&quot;}},
+                         &quot;ArnEquals&quot;:{&quot;aws:SourceArn&quot;:[arn(key) for key in alarm_ids]}}</code></pre></div>
+<p>CloudWatch 서비스에서 올 때 같은 계정의 네 경보 ARN을 대조합니다. 구독자 주소는 공개 코드와 분리합니다. SNS 콘솔에서 주제를 열고 구독의 확인 상태를 봅니다. 이미 확인된 구독은 다시 만들 필요가 없습니다.</p>
+<h2>3. 메일을 받으면 이렇게 확인합니다</h2>
+<ol><li>시드니 리전 CloudWatch의 모든 경보에서 메일과 같은 이름을 찾습니다. 상태 변경 시각과 지표 구간을 한국시간으로 맞춥니다.</li>
+<li>대시보드에서 요청량과 오류, 응답 시간, 함수와 EC2 상태를 함께 봅니다. 바로 전 배포가 있었으면 Actions 기록과 비교합니다.</li>
+<li>주문 전송 결과가 모호하면 기존 번호를 보존합니다. 재전송부터 하지 않습니다. 조회는 체험판의 다시 조회로 확인하고 저장된 예시와 구별합니다.</li>
+<li>OK로 돌아온 뒤에도 새 조회가 정상인지 확인합니다. 시작·종료 시각, 영향, 원인과 재발 방지 조치를 남깁니다.</li></ol>
+<div class="lab"><header><h2>메일이 오는 순간을 골라 보세요</h2><p class="hint">버튼으로 상황을 바꿔 보세요. 이 연습은 AWS나 주문 서버에 요청을 보내지 않습니다.</p></header><div class="choices"><button>4xx 14건</button><button>5xx 1건</button><button>오류 지속</button><button>지표 회복</button></div><div aria-live="polite"><div class="result"><div class="flow">OK → OK</div><p>다른 오류는 없다고 가정합니다. 1분 합계가 15건에 못 미칩니다.</p><strong>상태 변화가 없어 알림도 없습니다.</strong></div><div class="result"><div class="flow">OK → ALARM</div><p>서버 오류 경보가 주제에 메시지를 발행합니다.</p><strong>장애 알림 대상입니다.</strong></div><div class="result"><div class="flow">ALARM → ALARM</div><p>같은 경보가 다음 분에도 계속 울리는 상황입니다.</p><strong>같은 상태를 반복 통지하지 않습니다.</strong></div><div class="result"><div class="flow">ALARM → OK</div><p>경보 조건에서 벗어났습니다. 데이터 누락도 함께 살핍니다.</p><strong>정상 전환 알림 뒤 실제 조회를 확인합니다.</strong></div></div></div>
+<p><b>실습에서 확인한 범위</b>　네 경보의 두 동작과 구독 확인 상태를 조회했습니다. SNS 주제에 시험 메시지를 한 번 발행했고 전달 실패 지표는 0건이었습니다. 실제 장애를 일으키지 않았으며 개인 받은편지함과 열람 여부는 확인하지 않았습니다.</p>
+<p><a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Notify_Users_Alarm_Changes.html">경보 상태 변경 알림</a> · <a href="https://docs.aws.amazon.com/sns/latest/dg/sns-email-notifications.html">이메일 구독과 확인</a></p>
+</section><footer class="guide-end"><a href="13-3_AWS_비용_분석과_조회_최적화.html">이전 실습</a><a href="13-5_전체_아키텍처와_면접_연습.html">전체 아키텍처와 면접 연습</a></footer></article></main></body></html>

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>백엔드 학습 목차 · OrderFlow</title>
+<link rel="stylesheet" href="학습.css"><script defer src="실습.js"></script>
+</head>
+<body>
+<!-- 로컬 파일에서도 읽을 수 있도록 본문과 결과를 HTML에 모두 담았다. -->
+<aside id="nav"><div class="brand"><svg aria-hidden="true" viewBox="0 0 30 34"><path d="M2 2h26v30l-6-4-7 4-7-4-6 4Z" fill="#086a5a"/><path d="M8 10h14M8 16h9M8 22h5" stroke="white" stroke-width="2.4" stroke-linecap="round"/></svg>OrderFlow<button class="menu" aria-label="목차 닫기">닫기</button></div><nav aria-label="학습 순서"><a href="학습_시작.html" aria-current="page"><span>☰</span>학습 목차</a><div class="label navlabel">주문과 매출</div><a href="01_Spring_Boot_프로젝트_시작.html" ><span>01</span>Spring Boot 시작</a><a href="02_주문_생성과_모의_승인.html" ><span>02</span>주문 생성과 모의 승인</a><a href="03_상품별_매출_조회.html" ><span>03</span>상품별 매출 조회</a><div class="label navlabel">설계와 보안</div><a href="04_상품과_주문에_DDD_적용.html" ><span>04</span>상품과 주문에 DDD 적용</a><a href="05_여러_상품을_한_번에_주문하기.html" ><span>05</span>여러 상품 주문하기</a><a href="06_클린_코드와_클린_아키텍처.html" ><span>06</span>클린 코드와 아키텍처</a><a href="07_시큐어_코딩과_Spring_Security.html" ><span>07</span>Spring Security</a><div class="label navlabel">서비스 확장과 운영</div><a href="08_JWT_인증과_권한_관리.html" ><span>08</span>JWT 인증과 권한</a><a href="09_SaaS_멀티테넌트_구조.html" ><span>09</span>SaaS 멀티테넌트</a><a href="10_MSA_서비스_분리.html" ><span>10</span>MSA 서비스 분리</a><a href="11_Kafka_이벤트_처리.html" ><span>11</span>Kafka 이벤트 처리</a><a href="12_APM과_서비스_모니터링.html" ><span>12</span>APM과 모니터링</a><a href="13_부하_테스트와_성능_개선.html" ><span>13</span>부하 테스트와 성능 개선</a><a href="14_Maven에서_Gradle로_전환.html"><span>14</span>Maven에서 Gradle로</a></nav><div class="toc"><div class="label">이 페이지에서</div><a href="#part0">단계별 학습</a><a href="#part1">실행 환경</a><a href="#part2">실습 데이터 안내</a><a href="#part3">자주 묻는 질문</a></div></aside>
+<main><article>
+<div class="toolbar"><button class="menu" aria-controls="nav" aria-expanded="false">☰ 목차</button><div class="crumb"><a href="학습_시작.html">OrderFlow 학습 노트</a>　/　전체 과정</div><div class="right"><button class="print">인쇄 · PDF</button></div></div>
+<div class="welcome"><div><div class="chapter">백엔드 개발 실습 · 1–14단계</div>
+<h1>주문 한 건으로 배우는<br>백엔드 설계</h1>
+<p>차 한 잔을 주문하는 코드부터 시작합니다. 상품별 매출을 계산하고, 주문자를 구분하고, 서비스 장애와 성능 문제를 해결하는 과정을 따라가 보세요.</p>
+<a class="primary" href="01_Spring_Boot_프로젝트_시작.html">1단계부터 읽기 <span aria-hidden="true">→</span></a><a class="build-jump" href="14_Maven에서_Gradle로_전환.html">14단계 Gradle 전환</a></div><svg class="art" viewBox="0 0 398 325" role="img" aria-label="주문 한 건이 주문 서버와 집계 서버로 전달되는 모습">
+<defs><pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r=".85" fill="#aecfc3"/></pattern></defs>
+<rect width="398" height="325" rx="22" fill="#e3f1eb"/><rect width="398" height="325" rx="22" fill="url(#dots)"/>
+<path d="M86 100H50V265H310V82H126" stroke="#157361" stroke-width="2" stroke-dasharray="6 6" fill="none"/>
+<g transform="rotate(-7 176 123)">
+<path d="M105 44h165v189l-12 8-11-8-12 8-11-8-12 8-12-8-12 8-12-8-12 8-12-8-12 8-12-8-12 8-11-8Z" fill="#bddbd1"/>
+<path d="M95 35h165v189l-12 8-11-8-12 8-11-8-12 8-12-8-12 8-12-8-12 8-12-8-12 8-12-8-12 8-11-8Z" fill="#fff" stroke="#b8d5cb"/>
+<g fill="#15373c" font-family="Arial,Malgun Gothic,sans-serif"><text x="115" y="65" font-size="16" font-weight="bold">OrderFlow</text><text x="115" y="104" font-size="13">차 한 잔</text><text x="236" y="104" font-size="13" text-anchor="end">× 1</text><text x="115" y="140" font-size="20" font-weight="bold">3,000원</text></g>
+<path d="M115 80H240M115 116H240" stroke="#afc8c1" stroke-dasharray="4 3"/><path d="M116 164h83m-83 10h56" stroke="#d4e3dd" stroke-width="4"/>
+<path d="M117 191v20m4-20v20m7-20v20m6-20v20m9-20v20m5-20v20m4-20v20m7-20v20m6-20v20m5-20v20m9-20v20m4-20v20m7-20v20m8-20v20m4-20v20" stroke="#173e40" stroke-width="2.8"/></g>
+<g transform="translate(242 120)"><circle cx="50" cy="50" r="57" fill="#bfdad0"/><circle cx="48" cy="46" r="56" fill="#0b695a"/><path d="M22 34h45v13q0 23-22 23T22 47Z" fill="#fff"/><path d="M66 39q26 0 10 15q-6 5-12 4M18 75h54" stroke="white" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M36 26q-5-6 0-12m14 12q-5-6 0-12" stroke="#99dbc3" stroke-width="4" stroke-linecap="round" fill="none"/></g>
+<circle cx="50" cy="100" r="6" fill="#126958"/><circle cx="310" cy="82" r="6" fill="#126958"/>
+<rect x="80" y="249" width="86" height="32" rx="6" fill="#12373b"/><rect x="222" y="249" width="86" height="32" rx="6" fill="#12373b"/>
+<g fill="white" font-family="Malgun Gothic,sans-serif" font-size="13" text-anchor="middle"><text x="123" y="270">주문 서버</text><text x="265" y="270">집계 서버</text></g><path d="m201 259 7 6-7 6" stroke="#0a5d51" stroke-width="2" fill="none"/></svg></div>
+<section id="part0" style="margin-top:8px"><h2>단계별 학습 순서</h2>
+<a class="lesson" href="01_Spring_Boot_프로젝트_시작.html"><span>1</span><div><b>Spring Boot 프로젝트 시작</b><small>Spring Boot와 빌드 도구의 역할을 구분하고 앱을 실행하는 첫 줄을 찾습니다.</small></div><span aria-hidden="true">→</span></a>
+<a class="lesson" href="02_주문_생성과_모의_승인.html"><span>2</span><div><b>주문 생성과 모의 승인</b><small>요청 키로 주문 중복을 막고 모의 승인과 POS 응답을 따로 확인합니다.</small></div><span aria-hidden="true">→</span></a>
+<a class="lesson" href="03_상품별_매출_조회.html"><span>3</span><div><b>상품별 매출 조회</b><small>한국시간 승인일과 상품 코드로 조회하고 주문 수, 판매 수량, 매출액을 구분합니다.</small></div><span aria-hidden="true">→</span></a>
+<a class="lesson" href="04_상품과_주문에_DDD_적용.html"><span>4</span><div><b>상품과 주문에 DDD 적용</b><small>상품 가격, 주문 당시 금액, 승인 규칙을 각각 어떤 객체가 책임질지 정합니다.</small></div><span aria-hidden="true">→</span></a>
+<a class="lesson" href="05_여러_상품을_한_번에_주문하기.html"><span>5</span><div><b>여러 상품을 한 번에 주문하기</b><small>V1 호환성을 유지하며 V2 장바구니 한 건에 여러 품목을 담습니다.</small></div><span aria-hidden="true">→</span></a>
+<a class="lesson" href="06_클린_코드와_클린_아키텍처.html"><span>6</span><div><b>클린 코드와 클린 아키텍처</b><small>긴 메서드를 나누고 주문 규칙을 HTTP, Redis, JPA에서 분리합니다.</small></div><span aria-hidden="true">→</span></a>
+<a class="lesson" href="07_시큐어_코딩과_Spring_Security.html"><span>7</span><div><b>시큐어 코딩과 Spring Security</b><small>인증, 역할, 주문 소유권을 차례로 확인하고 401·403·404를 구분합니다.</small></div><span aria-hidden="true">→</span></a>
+<a class="lesson" href="08_JWT_인증과_권한_관리.html"><span>8</span><div><b>JWT 인증과 권한 관리</b><small>로그인부터 토큰 갱신과 로그아웃까지, 누가 어떤 일을 할 수 있는지 확인합니다.</small></div><span aria-hidden="true">→</span></a>
+<a class="lesson" href="09_SaaS_멀티테넌트_구조.html"><span>9</span><div><b>SaaS 멀티테넌트 구조</b><small>같은 주문 키가 다른 매장의 주문이나 매출을 가리키지 않게 만듭니다.</small></div><span aria-hidden="true">→</span></a>
+<a class="lesson" href="10_MSA_서비스_분리.html"><span>10</span><div><b>MSA 서비스 분리</b><small>주문과 승인 집계를 독립된 Spring Boot 앱으로 나누고 장애의 영향을 확인합니다.</small></div><span aria-hidden="true">→</span></a>
+<a class="lesson" href="11_Kafka_이벤트_처리.html"><span>11</span><div><b>Kafka 이벤트 처리</b><small>승인 기록을 Kafka로 보내고, 장애 후 같은 이벤트를 다시 받아도 한 번만 집계합니다.</small></div><span aria-hidden="true">→</span></a>
+<a class="lesson" href="12_APM과_서비스_모니터링.html"><span>12</span><div><b>APM과 서비스 모니터링</b><small>한 요청이 두 서버를 통과하는 경로와 전체 요청의 지연 분포를 각각 확인합니다.</small></div><span aria-hidden="true">→</span></a>
+<a class="lesson" href="13_부하_테스트와_성능_개선.html"><span>13</span><div><b>부하 테스트와 성능 개선</b><small>합성 주문 24만 건에서 복합 인덱스의 실행 계획과 응답 시간을 대조합니다.</small></div><span aria-hidden="true">→</span></a>
+<a class="lesson" href="14_Maven에서_Gradle로_전환.html"><span>14</span><div><b>Maven에서 Gradle로 전환</b><small>Android의 모듈 구성과 비교해 두 앱을 빌드하고, QueryDSL과 테스트 의존성을 확인합니다.</small></div><span aria-hidden="true">→</span></a></section>
+<section id="part1"><h2>읽기와 실행을 나눠서 시작하세요</h2>
+<p>본문과 상황 선택 예제는 브라우저에서 바로 열립니다. 설치하거나 로그인할 필요가 없습니다. 1단계와 2단계는 첫 커밋을 실행 환경과 주문 처리로 나누어 읽습니다. 변경 전후 비교의 파일명은 당시 GitHub 소스로, 순서대로 설명하는 파일명은 현재 로컬 소스로 연결됩니다. 실습 명령은 현재 소스 기준입니다. 코드 일부는 흐름이 보이도록 줄바꿈과 주석을 정리했습니다.</p>
+<div class="table"><table><thead><tr><th scope="col">목적</th><th scope="col">준비할 도구</th><th scope="col">실행 위치</th></tr></thead><tbody><tr><td>본문·상황 예제·복습</td><td>웹 브라우저</td><td>현재 폴더</td></tr><tr><td>Java 테스트</td><td>JDK 21 · Gradle Wrapper · Docker</td><td>저장소 루트</td></tr><tr><td>두 서비스와 Kafka·APM</td><td>Node.js 22.12 이상 · Docker Compose</td><td>저장소 루트</td></tr></tbody></table></div>
+<h3>현재 소스 빌드</h3><p>Windows PowerShell에서 아래 명령을 실행합니다. macOS와 Linux에서는 <code>./gradlew</code>를 쓰세요. 최초 실행에는 네트워크 연결이 필요합니다. 과거 Maven과 비교할 때만 Maven 3.9가 필요합니다.</p><div class="code"><header><span>PowerShell</span><button type="button" class="copy">복사</button></header><pre tabindex="0"><code>.\gradlew.bat clean build</code></pre></div><h3>1~7단계의 기본 데모</h3><p>처음 받은 프로젝트에서 주문 앱을 시작하고 매출만 조회합니다. 이전 버전의 데모 DB가 있다면 실행 전 <a href="../../README.md">README의 업그레이드 안내</a>를 확인하고 먼저 백업하세요.</p>
+<div class="code"><header><span>PowerShell</span><button type="button" class="copy">복사</button></header><pre tabindex="0"><code>./scripts/demo.ps1 -Start -SalesOnly</code></pre></div>
+<h3>8~13단계의 확장 실습</h3>
+<div class="code"><header><span>PowerShell</span><button type="button" class="copy">복사</button></header><pre tabindex="0"><code>node scripts/lab.mjs up
+node scripts/lab.mjs ps
+node scripts/verify-lab.mjs
+node scripts/monitor.mjs</code></pre></div>
+<p>최초 기동에는 이미지 다운로드가 필요합니다. 기본 데모는 18081, 확장 실습은 18108, Jaeger는 18109, Prometheus는 18110 포트를 사용합니다. 모두 이 PC에서 사용하는 주소입니다.</p>
+</section>
+<section id="part2"><h2>실습 데이터는 어디에 남을까요?</h2><p>확장 실습은 orderflow-lab이라는 별도 Compose 프로젝트와 .env.lab을 사용합니다. 키 파일은 Git에 포함하지 않습니다. 검증 명령은 매번 모의 회원과 주문을 추가하며 집계 서비스만 잠시 중단했다가 시작합니다. 데이터베이스의 숫자는 누적됩니다.</p>
+<div class="code"><header><span>PowerShell</span><button type="button" class="copy">복사</button></header><pre tabindex="0"><code><span class="comment"># 확장 실습을 종료하고 DB 볼륨은 유지합니다.</span>
+node scripts/lab.mjs down
+
+<span class="comment"># 부하 측정은 별도의 임시 환경을 사용합니다.</span>
+node scripts/load.mjs</code></pre></div>
+<p>부하 측정에는 18113 포트와 독립된 DB를 사용하고 완료 후 해당 임시 환경만 정리합니다. 실제 PG 승인이나 실제 POS 전송은 수행하지 않습니다.</p></section>
+<!-- 백엔드 1~14단계와 포트폴리오 로드맵 번호를 구분한다. -->
+<section id="aws"><h2>포트폴리오 배포 실습</h2>
+<a class="lesson" href="AWS_인프라_구축과_배포_실습.html"><span>07</span><div><b>AWS 인프라 구축과 배포</b><small>내 PC의 주문·정산 앱을 EC2로 옮기고, SSM을 통해 접속하는 과정을 살펴봅니다.</small></div><span aria-hidden="true">→</span></a>
+<a class="lesson" href="12-2_GitHub_Actions와_Spring_Boot_AWS_자동_배포.html"><span>12-2</span><div><b>GitHub Actions와 Spring Boot 자동 배포</b><small>테스트를 통과한 앱만 AWS에 올리고 실패 시 복구 과정을 따라갑니다.</small></div><span aria-hidden="true">→</span></a>
+<a class="lesson" href="12-3_실제_API_연결.html"><span>12-3</span><div><b>실제 API 연결</b><small>주문 버튼을 누르면 어떤 요청이 어디까지 가는지 따라갑니다.</small></div><span aria-hidden="true">→</span></a>
+<a class="lesson" href="12-4_방문자_분리와_자동_삭제.html"><span>12-4</span><div><b>방문자 분리와 자동 삭제</b><small>주문 중복 방지와 방문자별 데이터 수명을 실제 SQL로 비교합니다.</small></div><span aria-hidden="true">→</span></a>
+<a class="lesson" href="13_AWS_모니터링과_장애_대응.html"><span>13</span><div><b>AWS 모니터링과 장애 대응</b><small>CloudWatch 그래프와 경보를 읽고 서버 실패와 잘못된 입력을 구분합니다.</small></div><span aria-hidden="true">→</span></a>
+<a class="lesson" href="13-1_무중단_전환과_복구.html"><span>13-1</span><div><b>무중단 전환과 복구</b><small>공개 요청을 후보 앱에 넘긴 뒤 기본 앱을 교체합니다.</small></div><span aria-hidden="true">→</span></a>
+<a class="lesson" href="13-2_정산_조회_부하_테스트와_성능_개선.html"><span>13-2</span><div><b>정산 조회 부하 테스트와 성능 개선</b><small>같은 정산 첫 화면을 두 번 측정하고 결과와 순서까지 대조합니다.</small></div><span aria-hidden="true">→</span></a>
+<a class="lesson" href="13-3_AWS_비용_분석과_조회_최적화.html"><span>13-3</span><div><b>AWS 비용 분석과 조회 최적화</b><small>항상 켜 둔 서버 비용과 화면을 누를 때 드는 비용을 나눠 봅니다.</small></div><span aria-hidden="true">→</span></a>
+<a class="lesson" href="13-4_장애와_복구_이메일_알림.html"><span>13-4</span><div><b>장애와 복구 이메일 알림</b><small>경보 발생부터 정상 복귀까지 어떤 조건에서 메일이 가는지 연습합니다.</small></div><span aria-hidden="true">→</span></a>
+<a class="lesson" href="13-5_전체_아키텍처와_면접_연습.html"><span>13-5</span><div><b>전체 아키텍처와 면접 연습</b><small>손님이 누른 버튼부터 서버와 두 장부, 배포와 장애 알림까지 설명해 봅니다.</small></div><span aria-hidden="true">→</span></a>
+<a class="lesson" href="14-1_주문과_정산_연결.html"><span>14-1</span><div><b>주문과 정산 연결</b><small>커피 두 잔을 주문하고 같은 번호가 정산에 한 번만 잡히는지 확인합니다.</small></div><span aria-hidden="true">→</span></a>
+<a class="lesson" href="14-2_일별·월별_자동_정산.html"><span>14-2</span><div><b>일별·월별 자동 정산</b><small>한국시간 자정과 월말을 기준으로 같은 주문을 두 가지 기간으로 집계합니다.</small></div><span aria-hidden="true">→</span></a>
+<a class="lesson" href="14-3_취소·부분_환불과_수수료.html"><span>14-3</span><div><b>취소·부분 환불과 수수료</b><small>체험 수수료 3%를 남은 금액에 적용하고 같은 환불의 중복 차감을 막습니다.</small></div><span aria-hidden="true">→</span></a>
+<a class="lesson" href="14-4_마감과_차액_재정산.html"><span>14-4</span><div><b>마감과 차액 재정산</b><small>처음 마감한 금액을 남겨 두고 바뀐 금액만 이력에 추가합니다.</small></div><span aria-hidden="true">→</span></a>
+<a class="lesson" href="14-5_매출·정산_대시보드.html"><span>14-5</span><div><b>매출·정산 대시보드</b><small>주문 금액과 환불, 수수료, 예상액, 마감액을 한 화면에서 비교합니다.</small></div><span aria-hidden="true">→</span></a></section>
+<section id="part3"><h2>자주 묻는 질문</h2>
+<details><summary>Spring Boot인데 왜 pom.xml을 쓰나요?</summary><div>Spring Boot는 애플리케이션 프레임워크, Maven은 빌드 도구입니다. 1~13단계의 Maven POM은 비교용으로 보존했습니다. 14단계부터는 Gradle Wrapper로 주문과 집계 앱을 함께 검증합니다.</div></details>
+<details><summary>이전 코드와 비교하려면 어디를 볼까요?</summary><div>장마다 아래쪽의 변경 내역 링크에서 해당 단계의 Git 커밋을 확인합니다. 변경 내역 링크는 GitHub에서 열립니다. 본문과 예제, 실행 결과는 오프라인으로 읽을 수 있습니다.</div></details>
+<details><summary>다른 PC에서 열려면 어떻게 옮기나요?</summary><div>학습 폴더 전체를 옮기면 설명과 예제가 작동합니다. 실제 소스 파일 링크까지 사용하려면 저장소를 같은 폴더 구조로 복제해 주세요. 비밀값이 들어 있는 환경 파일은 공유하지 마세요.</div></details></section>
+<footer><a href="#part0">학습 순서로 돌아가기</a><a class="primary" href="01_Spring_Boot_프로젝트_시작.html">1단계 Spring Boot 프로젝트 시작　→</a></footer>
+</article></main></body></html>

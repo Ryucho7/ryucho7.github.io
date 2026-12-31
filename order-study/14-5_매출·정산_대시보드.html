@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>14-5 매출·정산 대시보드 · OrderFlow</title>
+<link rel="stylesheet" href="학습.css"><script defer src="실습.js"></script>
+<style>
+/* 앞선 학습 노트의 색과 글꼴을 유지하고, 긴 명령은 모바일에서도 읽히도록 줄바꿈한다. */
+h1,h2,h3{letter-spacing:-.038em;text-wrap:balance}
+.code pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.code header span{min-width:0;overflow-wrap:anywhere}
+h3{margin-top:26px}.choices button,.copy,.check label{min-height:48px}
+.check{margin-top:24px;padding:16px 20px;background:var(--wash);border-radius:10px}
+.check label{display:flex;align-items:center;gap:12px;cursor:pointer}
+.check input{flex:none;width:20px;height:20px;accent-color:var(--teal)}
+.check h3{margin-top:0}
+.tablebox{overflow:auto}td,th{vertical-align:top}td:first-child{width:24%}
+.intro p,section>p{max-width:70ch}
+.notice{padding:16px 20px;margin:20px 0;background:#fff2d5;border-radius:8px;color:#563715}
+.lab .result p{max-width:68ch}.result strong{overflow-wrap:anywhere}
+.arch{background:#f0f6f4;padding:24px;border-radius:12px;margin:22px 0}
+.route{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.route div{flex:1;min-width:0}.route small,.arch figcaption{display:block;color:#405f5b}
+.route i{color:var(--teal);font-size:22px;font-style:normal}
+.arch figcaption{border-top:1px solid #cbded8;padding-top:14px;margin-top:16px;font-size:14px}
+@media(max-width:650px){.route{align-items:start;flex-direction:column;gap:6px}.route i{transform:rotate(90deg);line-height:1}.arch{padding:18px}.route small{display:inline;margin-left:10px}th,td{padding:10px 5px;font-size:14px}.check{padding:14px}.result strong{font-size:16px}.code button.copy{min-height:48px;min-width:48px}.lab .choices{padding-inline:12px}}
+@media print{.arch,.code,details,tr,.check{break-inside:avoid}.code pre,.result{color:#142d32;background:white}.result .flow,.result strong,.result p{color:#142d32}.code header span{color:#142d32}.code header{background:#e9f3f0}}
+
+/* 코드의 긴 경로와 숫자도 모바일에서 읽을 수 있게 줄을 바꾼다. */
+article,td,.code,.notice,.code a,.lab,.flow,summary,li{overflow-wrap:anywhere}
+.code header a{color:inherit;text-decoration:underline;text-underline-offset:4px}
+nav a span{min-width:30px}
+@media(min-width:821px){aside nav a{min-height:32px;padding-block:5px}}
+h2{line-height:1.36}summary{cursor:pointer;padding:14px 0;font-weight:700}
+section>details{border-top:1px solid var(--line)}
+#trial .choices{flex-wrap:wrap}
+#trial .choices button{min-height:48px;flex:1 1 122px}
+#trial .flow{flex-wrap:wrap;white-space:normal}
+#manage li,#host li{margin-bottom:10px}
+@media(max-width:560px){td,th{font-size:14px}#change td:first-child{width:20%}.code header span{font-size:12px}#proof table{table-layout:fixed}}
+
+/* 새 운영 실습은 과거 단계와 같은 글꼴과 복사·인쇄 방식을 유지한다. */
+.lab{margin:32px 0}.lab .choices{flex-wrap:wrap}.lab .choices button{min-height:48px}
+.lab .flow{white-space:normal;flex-wrap:wrap;line-height:1.65}
+section>h2{margin-top:38px}section h2{letter-spacing:-.04em}
+section>p{line-height:1.85}section .compare{margin-top:28px}
+#nav nav a span{min-width:36px}
+.guide-end{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:25px 0}
+@media(max-width:600px){.code header span{font-size:12px}td:first-child{width:34%}}
+
+/* 새 운영 실습은 과거 단계와 같은 글꼴과 복사·인쇄 방식을 유지한다. */
+.budget input{width:100%;min-height:48px;display:block;accent-color:#086a5a}.budget label{display:block;margin-top:16px}.budget b{color:#07594c}
+.diagram{padding:24px;background:#eef6f2;text-align:center;line-height:1.8;border-radius:12px}.diagram>div:not(.fork),.fork div{border:1px solid #bbd3c8;border-radius:8px;background:white;padding:12px}.diagram>b{display:block;margin:12px 0;color:#07594c}.fork{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.fork strong{color:#07594c}
+@media(max-width:550px){.fork{grid-template-columns:1fr}.diagram{padding:12px}td,th{padding:8px 4px;overflow-wrap:anywhere}table{table-layout:fixed}}
+.lab{margin:32px 0}.lab .choices{flex-wrap:wrap}.lab .choices button{min-height:48px}
+.lab .flow{white-space:normal;flex-wrap:wrap;line-height:1.65}
+section>h2{margin-top:38px}section h2{letter-spacing:-.04em}
+section>p{line-height:1.85}section .compare{margin-top:28px}
+#nav nav a span{min-width:36px}
+#nav nav.toc a{display:grid;grid-template-columns:40px 1fr;gap:8px;align-items:baseline;padding:12px 8px;min-height:48px;line-height:1.55;word-break:keep-all}
+#nav nav.toc a span{font-weight:700;color:#086a5a}
+.guide-end{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:25px 0}
+@media(max-width:600px){.code header span{font-size:12px}td:first-child{width:34%}}
+</style></head><body>
+<!-- 별도 브라우저에서 강의를 열어도 AWS 요청이나 비용이 발생하지 않는다. -->
+<aside id="nav"><div class="brand"><svg aria-hidden="true" viewBox="0 0 30 34"><path d="M2 2h26v30l-6-4-7 4-7-4-6 4Z" fill="#086a5a"/><path d="M8 10h14M8 16h9M8 22h5" stroke="white" stroke-width="2.4" stroke-linecap="round"/></svg>OrderFlow<button class="menu" aria-label="목차 닫기">닫기</button></div><nav aria-label="학습 순서"><a href="학습_시작.html" ><span>☰</span>학습 목차</a><div class="label navlabel">주문과 매출</div><a href="01_Spring_Boot_프로젝트_시작.html" ><span>01</span>Spring Boot 시작</a><a href="02_주문_생성과_모의_승인.html" ><span>02</span>주문 생성과 모의 승인</a><a href="03_상품별_매출_조회.html" ><span>03</span>상품별 매출 조회</a><div class="label navlabel">설계와 보안</div><a href="04_상품과_주문에_DDD_적용.html" ><span>04</span>상품과 주문에 DDD 적용</a><a href="05_여러_상품을_한_번에_주문하기.html" ><span>05</span>여러 상품 주문하기</a><a href="06_클린_코드와_클린_아키텍처.html" ><span>06</span>클린 코드와 아키텍처</a><a href="07_시큐어_코딩과_Spring_Security.html" ><span>07</span>Spring Security</a><div class="label navlabel">서비스 확장과 운영</div><a href="08_JWT_인증과_권한_관리.html" ><span>08</span>JWT 인증과 권한</a><a href="09_SaaS_멀티테넌트_구조.html" ><span>09</span>SaaS 멀티테넌트</a><a href="10_MSA_서비스_분리.html" ><span>10</span>MSA 서비스 분리</a><a href="11_Kafka_이벤트_처리.html" ><span>11</span>Kafka 이벤트 처리</a><a href="12_APM과_서비스_모니터링.html" ><span>12</span>APM과 모니터링</a><a href="13_부하_테스트와_성능_개선.html"><span>13</span>부하 테스트와 성능 개선</a><a href="14_Maven에서_Gradle로_전환.html" ><span>14</span>Maven에서 Gradle로</a><div class="label navlabel">포트폴리오 실습</div><a href="AWS_인프라_구축과_배포_실습.html"><span>07</span>AWS 인프라와 배포</a><a href="12-2_GitHub_Actions와_Spring_Boot_AWS_자동_배포.html"><span>12-2</span>Spring Boot 자동 배포</a><a href="12-3_실제_API_연결.html"><span>12-3</span>실제 API 연결</a><a href="12-4_방문자_분리와_자동_삭제.html"><span>12-4</span>방문자 분리와 자동 삭제</a><a href="13_AWS_모니터링과_장애_대응.html"><span>13</span>AWS 모니터링과 장애 대응</a><a href="13-1_무중단_전환과_복구.html"><span>13-1</span>무중단 전환과 복구</a><a href="13-2_정산_조회_부하_테스트와_성능_개선.html"><span>13-2</span>정산 조회 부하 테스트와 성능 개선</a><a href="13-3_AWS_비용_분석과_조회_최적화.html"><span>13-3</span>AWS 비용 분석과 조회 최적화</a><a href="13-4_장애와_복구_이메일_알림.html"><span>13-4</span>장애와 복구 이메일 알림</a><a href="13-5_전체_아키텍처와_면접_연습.html"><span>13-5</span>전체 아키텍처와 면접 연습</a><a href="14-1_주문과_정산_연결.html"><span>14-1</span>주문과 정산 연결</a><a href="14-2_일별·월별_자동_정산.html"><span>14-2</span>일별·월별 자동 정산</a><a href="14-3_취소·부분_환불과_수수료.html"><span>14-3</span>취소·부분 환불과 수수료</a><a href="14-4_마감과_차액_재정산.html"><span>14-4</span>마감과 차액 재정산</a><a href="14-5_매출·정산_대시보드.html" aria-current="page"><span>14-5</span>매출·정산 대시보드</a></nav></aside>
+<main><article><div class="toolbar"><button class="menu" aria-controls="nav" aria-expanded="false">☰ 목차</button>
+<div class="crumb"><a href="학습_시작.html">OrderFlow 학습 노트</a>　/　포트폴리오 14-5단계</div>
+<div class="right"><a href="학습_시작.html" class="mobile">전체 과정</a><button class="print">인쇄 · PDF</button></div></div>
+
+<section id="part4"><header class="intro"><p>포트폴리오 14-5 · 매출·정산 대시보드</p><h1>손님 화면에서 사장님 화면으로 넘어가 볼까요?</h1><p>주문 금액과 환불, 수수료, 예상액, 마감액을 한 화면에서 비교합니다.</p></header>
+<p><a href="https://ryucho7.github.io/orderflow/#order" target="_blank" rel="noopener noreferrer">커피 주문 체험 열기 ↗</a>　이 문서는 오프라인에서 읽을 수 있습니다. 서버에 주문하고 실제 계산 결과를 볼 때만 공개 체험판을 열어 주세요. 예시 금액으로만 동작하며 결제나 송금은 없습니다.</p>
+<div class="compare"><div><b>기존 소스</b><p>1월 장부는 마감한 가상 매장 3곳의 합계와 보류 5만 건을 살펴봅니다. 같은 자료를 60초간 재사용합니다.</p></div><div><b>변경한 소스</b><p>내 정산은 현재 페이지의 주문을 서버에서 매번 확인합니다. 마감액과 예상액을 구분하고 일별·월별 금액을 선택할 수 있습니다.</p></div></div>
+<h2>1. 한 번에 따라 하기</h2>
+<ol><li>두 잔을 선택하고 <b>주문 보내기</b>를 누릅니다. 알림이 끊긴 상황이라면 같은 번호로 다시 보냅니다.</li>
+<li>같은 페이지의 <b>내 정산</b>을 선택합니다. 한 건, 원금 7,000원, 예상액 6,790원이 보입니다.</li>
+<li><b>마감하기</b>를 누릅니다. 마감액이 예상액과 같아집니다.</li>
+<li><b>한 잔 환불</b>을 누릅니다. 마감액은 6,790원, 예상액은 3,395원입니다.</li>
+<li><b>재정산</b>을 누릅니다. 최근 반영 −3,395원과 2차 마감을 확인합니다.</li>
+<li>정산 기간을 <b>월별</b>로 바꿔 봅니다. 남은 잔까지 취소한 뒤 재정산하면 0원입니다.</li></ol>
+<h2>2. 경로가 바뀌면 보여 줄 장부를 고릅니다</h2>
+<div class="code"><header><span><a href="https://github.com/Ryucho7/orderflow/blob/3f67275372a40b94958589954a582a689baaf2fb/demo/app.js#L246-L247">변경 전 화면 전환 · app.js 246–247행</a></span><button class="copy">복사</button></header><pre><code>    const sales=location.hash===&#x27;#sales&#x27;;
+    byId(&#x27;order-panel&#x27;).hidden=sales;byId(&#x27;sales-panel&#x27;).hidden=!sales;</code></pre></div>
+<div class="code"><header><span><a href="https://github.com/Ryucho7/orderflow/blob/bab2e227b537eb72804529aae5319120a4f0b6c2/demo/app.js#L358-L362">변경 후 화면 전환 · app.js 358–362행</a></span><button class="copy">복사</button></header><pre><code>    const sales=location.hash===&#x27;#sales&#x27;;
+    const personal=location.hash===&#x27;#book&#x27;;
+    byId(&#x27;book-panel&#x27;).hidden=!personal;
+    if(personal)loadBook();
+    byId(&#x27;order-panel&#x27;).hidden=sales||personal;byId(&#x27;sales-panel&#x27;).hidden=!sales;</code></pre></div>
+<p>주소 끝의 #book은 내 정산, #sales는 1월 장부입니다. 같은 탭의 화면만 전환하면 방문 키가 유지됩니다. 새로고침하거나 링크를 다른 사람에게 보내도 원래 방문자의 주문 내역은 전달되지 않습니다.</p>
+<h2>3. 서버에서 확인한 값을 표시합니다</h2>
+<div class="code"><header><span><a href="https://github.com/Ryucho7/orderflow/blob/bab2e227b537eb72804529aae5319120a4f0b6c2/demo/app.js#L322-L327">쓰기 후 조회 · app.js 322–327행</a></span><button class="copy">복사</button></header><pre><code>        const headers=visitHeaders();
+        let data;
+        if(action){
+            data=await read(action,{method:&#x27;POST&#x27;,headers,body:JSON.stringify(body)});
+        }
+        if(action!==&#x27;statement&#x27;)data=await read(&#x27;statement&#x27;,{headers});</code></pre></div>
+<div class="code"><header><span><a href="https://github.com/Ryucho7/orderflow/blob/bab2e227b537eb72804529aae5319120a4f0b6c2/demo/app.js#L263-L273">기간 선택과 비율 · app.js 263–273행</a></span><button class="copy">복사</button></header><pre><code>    const period=book.periods.find(r=&gt;r.period===byId(&#x27;period&#x27;).value);
+    if(!period)return;
+    show(&#x27;book-count&#x27;,&#x27;· &#x27;+period.orders+&#x27;건&#x27;);
+    for(const key of [&#x27;gross&#x27;,&#x27;net&#x27;,&#x27;closed&#x27;,&#x27;refund&#x27;,&#x27;fee&#x27;]){
+        show(&#x27;book-&#x27;+key,won([&#x27;refund&#x27;,&#x27;fee&#x27;].includes(key)?-period[key]:period[key]));
+    }
+    const pct=n=&gt;(100*n/period.gross).toFixed(1)+&#x27;%&#x27;;
+    byId(&#x27;net-bar&#x27;).style.width=pct(period.net);
+    byId(&#x27;fee-bar&#x27;).style.width=pct(period.fee);
+    show(&#x27;portions&#x27;,&#x27;정산 &#x27;+pct(period.net)+&#x27; · 수수료 &#x27;+pct(period.fee)+&#x27; · 환불 &#x27;+pct(period.refund));
+    const gap=period.net-period.closed;</code></pre></div>
+<p>주문 두 잔 중 한 잔을 환불했다면 원금 중 48.5%가 예상 정산액, 1.5%가 수수료, 50%가 환불액입니다. 표시 비율의 분모는 최초 원금입니다. 수수료율 3%의 기준은 환불 후 남은 금액입니다.</p>
+<div class="lab"><header><h2>화면에 보이는 것의 의미</h2><p class="hint">버튼으로 상황을 바꿔 보세요. 이 연습은 AWS나 주문 서버에 요청을 보내지 않습니다.</p></header><div class="choices"><button>마감 전</button><button>재정산 필요</button><button>조회 실패</button></div><div aria-live="polite"><div class="result"><div class="flow">예상 6,790원 · 마감 0원</div><p>주문은 확인했지만 마감 기록은 없습니다.</p><strong>마감하기</strong></div><div class="result"><div class="flow">예상 3,395원 · 마감 6,790원</div><p>환불이 정산 장부에 들어왔습니다.</p><strong>재정산</strong></div><div class="result"><div class="flow">서버 확인 필요</div><p>통신이 끊기면 기존 숫자를 숨깁니다. 실패한 쓰기를 다시 보내지 않습니다.</p><strong>다시 조회</strong></div></div></div>
+<h2>4. 어디까지 검증했을까요?</h2>
+<p>공개 사이트에서 중복 접수 방지, 마감, 한 잔 환불, 재정산, 전액 취소, 0원 재정산과 새 방문 분리를 확인했습니다. 일별과 월별 집계는 화면 조회 없이도 별도로 확인했습니다. 자정과 월말은 합성 데이터로 검증했습니다.</p>
+<details><summary>면접에서 이 프로젝트의 한계를 어떻게 말할까요?</summary><p>두 앱은 별도 DB를 사용하지만 한 EC2에서 실행됩니다. 이 체험은 30분짜리 방문 장부이고 실제 지급은 없습니다. 현재 규모에서는 잠금으로 동시 처리를 제어합니다. 주문량이 늘면 방문자별 잠금과 변경분만 전달하는 방법을 먼저 비교하겠습니다.</p></details>
+</section><footer class="guide-end"><a href="14-4_마감과_차액_재정산.html">이전 실습</a><a href="학습_시작.html">전체 목차</a></footer></article></main></body></html>

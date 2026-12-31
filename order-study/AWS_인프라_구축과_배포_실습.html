@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AWS 인프라 구축과 배포 실습 · OrderFlow와 SettlementFlow</title>
+<link rel="stylesheet" href="학습.css"><script defer src="실습.js"></script>
+<style>
+/* 앞선 학습 노트의 색과 글꼴을 유지하고, 긴 명령은 모바일에서도 읽히도록 줄바꿈한다. */
+h1,h2,h3{letter-spacing:-.038em;text-wrap:balance}
+.code pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.code header span{min-width:0;overflow-wrap:anywhere}
+h3{margin-top:26px}.choices button,.copy,.check label{min-height:48px}
+.check{margin-top:24px;padding:16px 20px;background:var(--wash);border-radius:10px}
+.check label{display:flex;align-items:center;gap:12px;cursor:pointer}
+.check input{flex:none;width:20px;height:20px;accent-color:var(--teal)}
+.check h3{margin-top:0}
+.tablebox{overflow:auto}td,th{vertical-align:top}td:first-child{width:24%}
+.intro p,section>p{max-width:70ch}
+.notice{padding:16px 20px;margin:20px 0;background:#fff2d5;border-radius:8px;color:#563715}
+.lab .result p{max-width:68ch}.result strong{overflow-wrap:anywhere}
+.arch{background:#f0f6f4;padding:24px;border-radius:12px;margin:22px 0}
+.route{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.route div{flex:1;min-width:0}.route small,.arch figcaption{display:block;color:#405f5b}
+.route i{color:var(--teal);font-size:22px;font-style:normal}
+.arch figcaption{border-top:1px solid #cbded8;padding-top:14px;margin-top:16px;font-size:14px}
+@media(max-width:650px){.route{align-items:start;flex-direction:column;gap:6px}.route i{transform:rotate(90deg);line-height:1}.arch{padding:18px}.route small{display:inline;margin-left:10px}th,td{padding:10px 5px;font-size:14px}.check{padding:14px}.result strong{font-size:16px}.code button.copy{min-height:48px;min-width:48px}.lab .choices{padding-inline:12px}}
+@media print{.arch,.code,details,tr,.check{break-inside:avoid}.code pre,.result{color:#142d32;background:white}.result .flow,.result strong,.result p{color:#142d32}.code header span{color:#142d32}.code header{background:#e9f3f0}}
+</style></head><body>
+<!-- 별도 브라우저에서 강의를 열어도 AWS 요청이나 비용이 발생하지 않는다. -->
+<aside id="nav"><div class="brand"><svg aria-hidden="true" viewBox="0 0 30 34"><path d="M2 2h26v30l-6-4-7 4-7-4-6 4Z" fill="#086a5a"/><path d="M8 10h14M8 16h9M8 22h5" stroke="white" stroke-width="2.4" stroke-linecap="round"/></svg>OrderFlow<button class="menu" aria-label="목차 닫기">닫기</button></div><nav aria-label="학습 순서"><a href="학습_시작.html" ><span>☰</span>학습 목차</a><div class="label navlabel">주문과 매출</div><a href="01_Spring_Boot_프로젝트_시작.html" ><span>01</span>Spring Boot 시작</a><a href="02_주문_생성과_모의_승인.html" ><span>02</span>주문 생성과 모의 승인</a><a href="03_상품별_매출_조회.html" ><span>03</span>상품별 매출 조회</a><div class="label navlabel">설계와 보안</div><a href="04_상품과_주문에_DDD_적용.html" ><span>04</span>상품과 주문에 DDD 적용</a><a href="05_여러_상품을_한_번에_주문하기.html" ><span>05</span>여러 상품 주문하기</a><a href="06_클린_코드와_클린_아키텍처.html" ><span>06</span>클린 코드와 아키텍처</a><a href="07_시큐어_코딩과_Spring_Security.html" ><span>07</span>Spring Security</a><div class="label navlabel">서비스 확장과 운영</div><a href="08_JWT_인증과_권한_관리.html" ><span>08</span>JWT 인증과 권한</a><a href="09_SaaS_멀티테넌트_구조.html" ><span>09</span>SaaS 멀티테넌트</a><a href="10_MSA_서비스_분리.html" ><span>10</span>MSA 서비스 분리</a><a href="11_Kafka_이벤트_처리.html" ><span>11</span>Kafka 이벤트 처리</a><a href="12_APM과_서비스_모니터링.html" ><span>12</span>APM과 모니터링</a><a href="13_부하_테스트와_성능_개선.html"><span>13</span>부하 테스트와 성능 개선</a><a href="14_Maven에서_Gradle로_전환.html" ><span>14</span>Maven에서 Gradle로</a><div class="label navlabel">포트폴리오 실습</div><a href="AWS_인프라_구축과_배포_실습.html" aria-current="page"><span>07</span>AWS 인프라와 배포</a><a href="12-2_GitHub_Actions와_Spring_Boot_AWS_자동_배포.html"><span>12-2</span>Spring Boot 자동 배포</a></nav><div class="toc"><div class="label">이 페이지에서</div><a href="#map">요청 경로</a><a href="#source">소스 비교</a><a href="#local">로컬 리허설</a><a href="#aws">AWS 생성과 접속</a><a href="#bill">비용과 정리</a><a href="#review">장애 대응과 면접</a></div></aside>
+<main><article><div class="toolbar"><button class="menu" aria-controls="nav" aria-expanded="false">☰ 목차</button>
+<div class="crumb"><a href="학습_시작.html">OrderFlow 학습 노트</a>　/　포트폴리오 7단계</div>
+<div class="right"><a href="학습_시작.html" class="mobile">전체 과정</a><button class="print">인쇄 · PDF</button></div></div>
+<header class="intro"><h1>내 PC에서 돌던 두 앱을<br>AWS에 배포하려면?</h1>
+<p>브라우저에 <b>127.0.0.1</b>을 입력했는데 어떻게 시드니 리전의 정산 화면이 열릴까요? 요청 한 건을 따라가며 네트워크, 서버, 배포 파일, 접속 권한이 각각 어떤 일을 하는지 살펴봅니다.</p>
+<p><a href="12-2_GitHub_Actions와_Spring_Boot_AWS_자동_배포.html">12-2단계 자동 배포로 이어서 보기</a></p>
+<p><a href="#proof">실제 AWS 검증 결과</a>　·　<a href="http://127.0.0.1:38160/">터널로 정산 화면 열기</a>　·　<a href="#reconnect">다시 연결하기</a></p></header>
+<div class="compare"><div><b>지금까지 · 로컬 Docker</b><p>내 PC가 서버입니다. 정산 화면을 볼 때 브라우저가 이 PC의 18160번 포트에 직접 연결합니다.</p></div><div><b>이번 실습 · AWS 시드니 리전</b><p>EC2가 서버입니다. 내 PC의 38160번 포트를 세션으로 연결하면 EC2 내부의 18160번 포트로 요청이 전달됩니다.</p></div></div>
+<section id="map" style="margin-top:0"><div class="lab"><header><h2>어느 서버에 접속하고 있을까요?</h2>
+<p class="hint">경로를 골라 예상 결과를 비교하세요. 화면에서 AWS 명령을 실행하지 않습니다.</p></header>
+<div class="choices"><button>정산 화면</button><button>주문 API</button><button>공인 IP 직접 접속</button><button>터널 종료</button></div>
+<div aria-live="polite">
+<div class="result"><div class="flow">브라우저 <i>→</i> 내 PC 38160 <i>→</i> SSM <i>→</i> EC2 18160</div><p>dashboard 명령을 실행해 둔 동안 아래 주소를 엽니다. 매장 2, 1월 2일, 결제 누락을 선택하면 주문 1번이 첫 행에 나타납니다.</p><strong>http://127.0.0.1:38160</strong></div>
+<div class="result" hidden><div class="flow">내 PC 38081 <i>→</i> SSM <i>→</i> Nginx <i>→</i> Spring Boot</div><p>orders 명령은 네트워크 통로만 만듭니다. 주문 앱의 권한 검사는 그대로 적용됩니다. 요청에 키를 넣지 않고 매출을 조회하면 인증이 필요합니다.</p><strong>예상 응답 HTTP 401</strong></div>
+<div class="result" hidden><div class="flow">인터넷 <i>→</i> 보안 그룹에서 차단</div><p>공인 IPv4는 EC2가 AWS와 패키지 저장소에 접속할 때 필요합니다. 외부에서 들어오는 규칙은 비워 두고, 앱도 서버 내부 주소에만 연결합니다.</p><strong>22 · 80 · 18081 · 18160 모두 외부 미개방</strong></div>
+<div class="result" hidden><div class="flow">내 PC에서 Ctrl+C <i>→</i> 연결 종료</div><p>브라우저를 새로 고치면 연결할 수 없습니다. 서버는 계속 실행됩니다. 다시 로그인하거나 터널을 연결하기 전에 스택 상태를 확인하세요.</p><strong>터널 종료 후에도 서버 비용 발생</strong></div>
+</div></div>
+<figure class="arch"><div class="route"><div><b>내 PC</b><small>두 앱의 이미지 빌드</small></div><i aria-hidden="true">→</i>
+<div><b>비공개 S3</b><small>release.tar 보관</small></div><i aria-hidden="true">→</i><div><b>EC2 한 대</b><small>파일 검증과 실행</small></div><i aria-hidden="true">→</i><div><b>컨테이너 6개</b><small>주문 4개 · 정산 2개</small></div></div>
+<figcaption>배포 파일은 S3를 거칩니다. 사용자가 정산 화면을 조회할 때는 위의 SSM 경로를 사용합니다.</figcaption></figure>
+<p>OrderFlow는 Nginx, 주문 API, Redis, PostgreSQL로 구성합니다. SettlementFlow는 React 화면을 포함한 Spring Boot 앱과 독립된 PostgreSQL을 사용합니다. 두 프로젝트는 같은 EC2에서 실행되지만 서로 다른 네트워크와 볼륨을 쓰며 정산 데이터는 별도로 생성합니다.</p></section>
+<section id="source"><h2>실제 소스를 읽는 순서</h2>
+<h3>1. 기존 Docker 설정을 얼마나 바꿨을까?</h3>
+<p><a href="../../compose.yaml">기존 compose.yaml</a>의 <code>build: .</code>은 현재 폴더에서 Dockerfile을 찾아 빌드하라는 뜻입니다. <a href="../../infra/aws/package.py">package.py</a>의 <code>build()</code>는 원본을 읽고 배포용 복사본만 변경합니다.</p>
+<div class="code"><header><span>package.py · 로컬 빌드를 이미지 참조로 전환</span><button class="copy">복사</button></header><pre><code>svc = config["services"][app]
+if svc.pop("build") != ".":
+    raise ValueError("Docker 빌드 경로가 바뀌었습니다.")
+svc["image"] = "ryu07-" + name + ":lab"</code></pre></div>
+<p>두 앱을 로컬에서 Linux x86_64용으로 빌드합니다. <code>docker image save</code>로 앱 이미지 두 개와 공통 이미지 세 개를 묶습니다. PostgreSQL 이미지는 한 번 담아 두 컨테이너가 각각 사용합니다. 기존 DB와 .env는 배포 목록에서 빠집니다.</p>
+<h3>2. CloudFormation이 만드는 자원</h3>
+<p><a href="../../infra/aws/lab.yaml">lab.yaml</a>은 AWS가 생성할 자원과 관계를 적은 설계도입니다. CloudFormation은 함께 생성한 자원을 스택이라는 단위로 추적합니다. 파일을 열어 다음 이름을 차례로 찾아보세요.</p>
+<table><thead><tr><th>리소스 이름</th><th>이 실습에서 하는 일</th></tr></thead><tbody>
+<tr><td>LabNetwork<br>Subnet</td><td>VPC는 실습 전용 네트워크입니다. 서브넷은 그 안에서 EC2가 주소를 받는 구역입니다. 기존 VPC는 수정하지 않습니다.</td></tr>
+<tr><td>Gateway<br>Outside</td><td>인터넷 게이트웨이와 경로표입니다. 외부 목적지로 향하는 패킷이 나갈 길을 지정합니다.</td></tr>
+<tr><td>HostGroup</td><td>서버에 붙는 보안 그룹입니다. 서버가 시작하는 HTTPS 연결을 허용하고 외부에서 들어오는 새 연결은 허용하지 않습니다.</td></tr>
+<tr><td>Bundle</td><td>배포 파일 하나를 임시로 둘 비공개 S3 버킷입니다. 객체에 이틀 만료 규칙을 설정합니다.</td></tr>
+<tr><td>HostRole<br>Profile</td><td>서버용 IAM 역할과 이를 전달하는 인스턴스 프로필입니다. 서버에는 해당 파일 읽기, SSM 등록과 세션 통신에 필요한 권한을 부여합니다.</td></tr>
+<tr><td>Host</td><td>Amazon Linux 2023, t3.small 한 대와 암호화한 gp3 디스크 24GiB입니다. 메모리는 2GiB입니다. 일시적인 메모리 부족에 대비해 루트 디스크에 2GiB 스왑을 만들고 DB는 이 서버의 Docker 볼륨에 저장합니다.</td></tr></tbody></table>
+<div class="code"><header><span>lab.yaml · 서버에 들어오는 포트는 열지 않음</span><button class="copy">복사</button></header><pre><code>SecurityGroupEgress:
+  - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0 }</code></pre></div>
+<p><code>0.0.0.0/0</code>은 모든 IPv4 주소를 가리킵니다. 여기서는 <b>Egress</b> 아래에 있으므로 서버가 접속할 수 있는 목적지를 뜻합니다. Ingress에 같은 내용을 넣으면 의미가 달라집니다. <a href="https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html">AWS 보안 그룹 설명</a></p>
+<h3>3. 서버가 생긴 다음에는 누가 앱을 시작할까?</h3>
+<p><code>Host.UserData</code>는 새 서버의 첫 부팅 때 실행하는 명령입니다. AWS에 서버를 요청한 뒤 스택의 버킷 이름을 알아내 파일을 올리므로 서버 쪽에서는 다운로드를 기다립니다.</p>
+<div class="code"><header><span>lab.yaml · 파일이 맞는지 확인한 후 실행</span><button class="copy">복사</button></header><pre><code>echo '${ReleaseHash}  release.tar' | sha256sum --check -
+tar -xf release.tar
+install -D -m 755 docker-compose /usr/local/lib/docker/cli-plugins/docker-compose
+docker load -i images.tar
+bash start.sh
+touch ready</code></pre></div>
+<p>체크섬이 다르면 실행을 멈춥니다. <a href="../../infra/aws/start.sh">start.sh</a>는 서버에서 새 키를 만들고 두 앱이 준비될 때까지 기다립니다. <a href="../../infra/aws/verify.sh">verify.sh</a>가 매출과 정산을 조회해 결과를 확인한 다음에만 <code>ready</code> 파일이 생깁니다.</p>
+<h3>4. 서버 생성 성공과 앱 검증 성공을 나누기</h3>
+<p><a href="../../infra/aws/lab.py">lab.py</a>의 <code>create()</code> → <code>upload()</code> → <code>verify()</code> 순서로 읽으세요. CREATE_COMPLETE는 인프라가 준비됐다는 뜻입니다. 마지막 검증에서는 SSM으로 서버 안의 조회 스크립트를 한 번 요청하고 같은 명령의 결과만 기다립니다.</p>
+<details><summary>배포 파일을 54개 구간으로 나눈 이유는 무엇인가요?</summary><div>
+<p>이번 파일은 447,979,520바이트였습니다. 시드니로 파일 하나를 보내는 데 시간이 오래 걸려 <code>upload()</code>를 바꿨습니다. 8MiB씩 나누면 53개 구간과 마지막 나머지 구간이 생깁니다. 작업 스레드 12개가 나눠 전송합니다.</p>
+<p>처음에는 같은 이름의 파일이 있는지 확인합니다. 전송 중에는 S3가 구간을 따로 보관합니다. 각 구간의 순번과 ETag를 모아 완료 요청을 보내면 하나의 파일이 됩니다. 완료 시 <code>IfNoneMatch="*"</code> 조건으로 같은 키를 덮어쓰지 않게 하고, EC2에서는 전체 파일 해시를 다시 확인합니다.</p>
+<p>이 숫자는 이번 빌드의 예입니다. 소스를 고쳐 다시 빌드하면 파일 크기와 구간 수가 달라집니다. <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html">S3 멀티파트 업로드 설명</a></p></div></details>
+<p>정산액은 정상 94만 건 × 10,000원에 부분 환불 1만 건 × 7,000원을 더한 9,470,000,000원입니다. 보류와 전액 취소는 합산하지 않습니다. <a href="https://github.com/Ryucho7/settlementflow/blob/60e42da753a1309e8f9de00d2ed36fabcce50aaa/src/main/resources/sql/match.sql">정산 판정 SQL 보기</a></p></section>
+<section id="local"><h2>먼저 내 PC에서 검증하기</h2>
+<p>이 실습의 PowerShell 명령은 OrderFlow의 Gradle 브랜치 루트에서 실행합니다. 두 저장소가 나란히 있어야 합니다. 이 PC에는 전용 Python 환경과 배포 파일을 준비했습니다. 다른 PC에서는 Python 3.12, PowerShell 7, Linux 컨테이너를 실행하는 Docker Desktop과 AWS Session Manager 플러그인을 준비하세요.</p>
+<div class="code"><header><span>PowerShell · 프로젝트 폴더로 이동</span><button class="copy">복사</button></header><pre><code>Set-Location "$HOME/git/JUNE_PROJECT"</code></pre></div>
+<div class="code"><header><span>다른 PC에서 최초 준비하거나 소스를 고친 경우</span><button class="copy">복사</button></header><pre><code>./infra/aws/lab.ps1 prepare
+./infra/aws/lab.ps1 pack</code></pre></div>
+<div class="code"><header><span>과금 없는 로컬 리허설</span><button class="copy">복사</button></header><pre><code>./infra/aws/lab.ps1 local</code></pre></div>
+<p><a href="../../infra/aws/rehearse.py">rehearse.py</a>가 배포 파일 목록과 이미지 태그를 확인합니다. 이어서 로컬 이미지와 압축에서 꺼낸 설정을 이용해 28081, 28160 포트에 새 컨테이너를 띄웁니다. 검증이 끝나면 임의의 이름을 붙여 만든 테스트 컨테이너와 임시 볼륨을 정리합니다.</p>
+<div class="compare"><div><b>로컬에서 확인한 결과</b><p>미인증 요청 401, 인증한 빈 매출 목록, 새 DB에서 101만 건과 94억 7천만 원이 모두 일치했습니다.</p></div><div><b>시드니 EC2에서 확인한 결과</b><p>SSM으로 접속했습니다. 같은 합계를 재현했고 실제 브라우저에서 필터와 엑셀 내려받기까지 확인했습니다.</p></div></div>
+<p>시드니 리전용 템플릿 정적 검사와 <a href="../../infra/aws/test_lab.py">배포 방어 로직 모의 테스트</a>도 수행했습니다. 정적 검사로 계정 권한이나 실제 생성 성공 여부를 알 수는 없습니다.</p></section>
+<section id="proof"><h2>시드니 서버에서 직접 확인한 결과</h2>
+<p>2026년 12월 30일 오전 10시 35분 한국시간에 확인한 실습 기록입니다. 이 페이지는 실시간 모니터링 화면이 아닙니다. 데이터의 영업일은 2026년 1월로 고정했습니다.</p>
+<table><thead><tr><th>확인한 곳</th><th>관찰 결과</th></tr></thead><tbody>
+<tr><td>인프라</td><td>스택 생성 완료, t3.small 실행, 외부 인바운드 규칙 0개, SSM 온라인, 컨테이너 6개 실행을 확인했습니다.</td></tr>
+<tr><td>주문</td><td>키 없는 매출 요청은 401입니다. 서버 안에서 새 키를 넣어 2000년 1월 1일 매출을 조회하면 빈 배열이 나왔습니다.</td></tr>
+<tr><td>정산 마감 전</td><td>상태 확인 API는 200, 집계 API는 503이었습니다. 이때 DB에 30만 건이 판정된 시점에도 공개 집계는 0행이었습니다.</td></tr>
+<tr><td>정산 마감 후</td><td>집계 API가 200을 반환했습니다. 원본 주문 100만 건, 결제 이벤트 104만 건을 41개 구간에서 대사했습니다. 101만 건 중 5만 건을 보류했고 합계는 9,470,000,000원이었습니다.</td></tr>
+<tr><td>엑셀</td><td>매장 2 → 1월 2일 → 결제 누락으로 좁혀 108건을 확인했습니다. 첫 주문은 1번이고, XLSX 본문 108행에서 매장·날짜·사유와 결제 금액이 비어 있는지 검사했습니다.</td></tr></tbody></table>
+<p>배치 테이블에 기록된 한 차례의 소요 시간은 원본 생성 9.76초, 대사 25.79초, 집계 공개 0.60초였습니다. 서버 생성, 이미지 전송, 브라우저 접속은 제외한 값입니다. 이 결과만으로 운영 처리량을 예측할 수는 없습니다.</p>
+<div class="notice"><b>이미 생성한 서버를 사용할 때</b>는 아래의 생성 명령을 건너뛰고 <a href="#reconnect">다시 연결하기</a>로 이동하세요. 기존 터널이 열려 있다면 바로 38160번 주소를 엽니다.</div></section>
+<section id="aws"><h2>시드니 리전에 배포하고 접속하기</h2>
+<p>첫 시도에서 서울을 지정하자 프로젝트에서 지원하지 않는 리전이라는 안내가 나왔습니다. AWS 프로젝트는 생성 시 지역이 정해집니다. 이 프로젝트에 지정된 <b>시드니(ap-southeast-2)</b>로 로그인과 배포 지역을 맞췄습니다. 영업일 집계는 계속 한국시간을 사용합니다. <a href="https://docs.aws.amazon.com/accounts/latest/reference/project-regions.html">AWS 프로젝트 리전 안내</a></p>
+<h3>1. 웹 콘솔과 명령줄 로그인 구분하기</h3>
+<p>웹 콘솔은 브라우저에서 AWS를 관리할 때 씁니다. <a href="../../infra/aws/login.ps1">login.ps1</a>은 명령줄에서 쓸 개인 프로필 <code>ryucho7-lab</code>을 만듭니다. AWS CLI가 없으면 공식 Docker 이미지에서 로그인합니다. 인증 코드는 터미널에만 입력하세요. 이 실습은 루트 사용자를 거절합니다.</p>
+<div class="code"><header><span>PowerShell · 개인 프로필</span><button class="copy">복사</button></header><pre><code>./infra/aws/login.ps1</code></pre></div>
+<p>터미널에 <code>AWS Region [ap-southeast-2]:</code>가 보이면 Enter를 눌러 대괄호 안의 기본값을 저장합니다. 이때는 지역 설정을 마치는 중입니다. 완료 문구가 나온 다음 아래의 상태 조회로 실제 연결을 확인합니다.</p>
+<details><summary>웹 콘솔까지 로그인했는데 인증 코드가 보이지 않아요.</summary><div><ol><li>처음 뜨는 Agent Toolkit 안내는 닫아도 됩니다. PowerShell에 표시된 주소를 이 브라우저에서 여세요.</li><li>AWS 로그인 목록에서 본인이 실습에 사용할 프로젝트 이름을 클릭합니다. 목록의 × 버튼은 누르지 마세요.</li><li>직접 시작한 CLI 요청인지 확인합니다. Docker의 <code>--remote</code> 방식은 브라우저의 승인 코드를 원래 PowerShell 창에 붙여넣고 Enter를 누릅니다. 설치형 CLI는 브라우저에서 터미널로 자동 복귀할 수도 있습니다.</li><li>인증 코드, 세션 정보, 승인 URL은 공유하지 않습니다. 만료되면 로그인만 다시 진행합니다.</li></ol></div></details>
+<p>이미 로그인했다면 다음 명령부터 시작합니다. 계정 ID 끝 네 자리를 입력받아 실제 호출 계정과 대조합니다. 콘솔 우측 상단에서도 <b>아시아 태평양(시드니)</b>을 선택하세요. 다른 리전에서 목록이 비어 있어도 시드니에 스택이 있을 수 있습니다.</p>
+<div class="code"><header><span>조회 전용 · 같은 PowerShell 창에서 실행</span><button class="copy">복사</button></header><pre><code>$suffix = Read-Host '개인 AWS 계정 ID 끝 네 자리'
+./infra/aws/lab.ps1 status -Suffix $suffix</code></pre></div>
+<p>실습 권한에는 CloudFormation, VPC와 EC2, S3, IAM 역할·인스턴스 프로필 생성 및 전달, Systems Manager가 필요합니다. 로그인 권한만으로 모든 자원을 만들 수 있는 것은 아닙니다. 권한 오류가 나면 거절된 작업과 리소스를 확인하세요. <a href="https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html">AWS 로그인 안내</a></p>
+<h3>2. 새 스택 한 개 만들기</h3>
+<div class="notice"><b>여기부터 비용이 발생할 수 있습니다.</b> 계정과 리전, 예산을 먼저 확인하세요. 이미 CREATE_COMPLETE라면 생성 단계를 건너뛰고 검증합니다. 서버 자동 종료 예약은 없습니다.</div>
+<div class="code"><header><span>최초 1회 · 생성, 업로드, 검증</span><button class="copy">복사</button></header><pre><code>./infra/aws/lab.ps1 create -Suffix $suffix -ConfirmStack ryucho7-flow-lab-07</code></pre></div>
+<p>콘솔에서 <b>CloudFormation → 스택 → ryucho7-flow-lab-07 → 이벤트</b>를 엽니다. CREATE_IN_PROGRESS는 생성 중입니다. 실패하면 가장 먼저 나온 CREATE_FAILED의 사유를 확인하세요. ROLLBACK_COMPLETE는 생성에 실패해 되돌린 상태입니다.</p>
+<h3>3. 서버 안의 조회 결과 확인하기</h3>
+<div class="code"><header><span>기존 스택 점검 · 앱 재설치 없음</span><button class="copy">복사</button></header><pre><code>./infra/aws/lab.ps1 check -Suffix $suffix</code></pre></div>
+<p>서버가 SSM에 등록되면 검증 스크립트가 두 API를 확인합니다. <code>ORDERS_OK SETTLEMENT_OK</code>를 받아야 통과합니다. 연결이 끊기면 콘솔의 Systems Manager → Run Command 이력에서 먼저 상태를 대조하세요.</p>
+<h3 id="reconnect">4. 정산 화면 터널 열기 · 다시 연결하기</h3>
+<p>터널은 로그인 세션이나 유휴 시간에 따라 끊길 수 있습니다. 새 PowerShell에서 다음 명령을 실행하세요. 인증이 만료됐다면 위의 <code>login.ps1</code>부터 실행합니다. 포트가 이미 사용 중이면 기존 터널에서 화면이 열리는지 먼저 확인합니다.</p>
+<div class="code"><header><span>새 PowerShell에서 재접속 준비</span><button class="copy">복사</button></header><pre><code>Set-Location "$HOME/git/JUNE_PROJECT"
+$suffix = Read-Host '개인 AWS 계정 ID 끝 네 자리'
+./infra/aws/lab.ps1 status -Suffix $suffix</code></pre></div>
+<div class="code"><header><span>연결을 유지하는 동안 이 창을 열어 두세요</span><button class="copy">복사</button></header><pre><code>./infra/aws/lab.ps1 dashboard -Suffix $suffix</code></pre></div>
+<p>포트가 열렸다는 메시지를 확인하고 <a href="http://127.0.0.1:38160/">AWS 정산 대시보드</a>에 접속하세요. 화면이 비슷하다면 주소 끝자리를 보세요. PC에서 실행 중인 원래 데모는 <a href="http://127.0.0.1:18160/">18160</a>, EC2로 연결하는 터널은 <b>38160</b>입니다.</p>
+<h3>5. 주문 API가 인증을 요구하는지 확인하기</h3>
+<div class="code"><header><span>정산 터널을 Ctrl+C로 닫거나 별도 PowerShell 창 사용</span><button class="copy">복사</button></header><pre><code>./infra/aws/lab.ps1 orders -Suffix $suffix</code></pre></div>
+<p><a href="http://127.0.0.1:38081/api/v1/sales?date=2000-01-01">키 없이 주문 매출 조회</a>를 열면 401을 예상합니다. 브라우저에서 인증을 요구하는 것과 서버에 연결조차 되지 않는 현상을 구분하세요. 기존 PC의 키는 서버에서 만든 키와 다릅니다. <a href="https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-sessions-start.html">Session Manager 포트 전달 안내</a></p>
+<div class="check"><h3>직접 확인한 항목 <span id="progress"></span></h3>
+<p>체크는 이 브라우저의 학습 기록입니다. 서버 상태나 요금을 바꾸지 않습니다.</p>
+<label><input type="checkbox">개인 계정과 시드니 리전을 대조했다.</label>
+<label><input type="checkbox">CloudFormation에서 생성 완료를 확인했다.</label>
+<label><input type="checkbox">서버의 주문·정산 검증이 통과했다.</label>
+<label><input type="checkbox">38160에서 매장 2의 주문 1번을 찾았다.</label>
+<label><input type="checkbox">38081에서 인증 없는 요청의 응답을 확인했다.</label>
+<label><input type="checkbox">비용과 실습 종료 시점을 검토했다.</label></div></section>
+<section id="bill"><p class="notice">12-2단계 자동 배포까지 설치했다면 서버 삭제 전 <a href="12-2_GitHub_Actions와_Spring_Boot_AWS_자동_배포.html#manage">자동 배포 종료 순서</a>를 먼저 확인하세요.</p><h2>비용은 언제까지 발생할까?</h2>
+<p>이 구성은 실습 후에도 켜 두는 방식입니다. EC2 실행 시간, gp3 디스크, 공인 IPv4, S3 사용량, 데이터 전송 등을 확인합니다. T3의 CPU 크레딧과 계정별 크레딧 적용 여부도 실제 청구액에 영향을 줄 수 있습니다.</p>
+<div class="check"><label for="hours">한 달 동안 서버를 켜 둘 시간 <b id="runtime">730시간</b></label>
+<input id="hours" style="width:100%;margin:0;min-height:44px" type="range" min="0" max="744" value="730">
+<p id="breakdown">서버 $19.27 + 주소 $3.65 + 디스크 $2.30</p>
+<p><b>기본 비용 예상액 <output id="estimate" for="hours">$25.23</output></b></p></div>
+<p>시드니 Linux t3.small 시간당 $0.0264, 공인 IPv4 시간당 $0.005, gp3 24GiB를 한 달 유지하는 조건으로 계산합니다. 전체 금액은 합산 후 반올림합니다. 0시간으로 바꾸면 디스크 비용만 남는 이유를 확인해 보세요. 세금, S3, 전송, 추가 CPU 사용량, 할인과 크레딧은 제외했습니다. 슬라이더는 서버를 조작하지 않습니다.</p>
+<p><a href="https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/ap-southeast-2/index.csv">시드니 단가표 CSV</a> · <a href="https://aws.amazon.com/ko/vpc/pricing/">공인 주소 요금</a> · <a href="https://calculator.aws/">AWS 요금 계산기</a></p>
+<table><thead><tr><th>조작</th><th>남는 것과 주의점</th></tr></thead><tbody>
+<tr><td>터널 닫기</td><td>내 PC 연결만 종료됩니다. EC2와 두 DB는 계속 실행됩니다.</td></tr>
+<tr><td>EC2 중지</td><td>중지 중에는 인스턴스 실행 요금이 멈추지만 EBS 저장 비용이 남습니다. 다시 켜면 앱 상태를 확인하고 터널을 재연결합니다. <a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-instance-lifecycle.html">인스턴스 수명 주기</a></td></tr>
+<tr><td>스택 삭제</td><td>이 구성의 EC2와 루트 EBS, 그 안의 두 DB가 함께 사라집니다. 삭제할 때 필요한 데이터는 먼저 별도로 보존하세요.</td></tr></tbody></table>
+<details><summary>실습을 완전히 끝낼 때만 사용하는 삭제 명령</summary><div><p>실행 중인 세션을 먼저 닫습니다. 삭제는 되돌릴 수 없습니다. 서버를 유지할 때는 아래 명령을 실행하지 마세요.</p>
+<div class="code"><header><span>직접 선택한 경우에만 실행 · DB 삭제 포함</span><button class="copy">복사</button></header><pre><code>./infra/aws/lab.ps1 destroy -Suffix $suffix -ConfirmStack ryucho7-flow-lab-07
+./infra/aws/lab.ps1 status -Suffix $suffix</code></pre></div>
+<p>스택이 없다는 응답과 콘솔의 삭제 이벤트를 확인하세요. 수동으로 추가한 파일이 있다면 버킷 삭제가 실패할 수 있습니다. 추가 자료를 자동 삭제하지 않습니다.</p></div></details></section>
+<section id="review"><h2>장애 상황과 면접 질문</h2>
+<details><summary>첫 번째 서버 생성이 실패한 이유는 무엇인가요?</summary><div>
+<p>처음에는 4GiB 메모리의 t3.medium을 선택했습니다. 템플릿 문법 검사는 통과했지만 AWS가 이 계정의 프리 티어 허용 목록을 적용하면서 Host 생성이 실패했습니다. CloudFormation의 이벤트에서 <code>Host CREATE_FAILED</code>와 인스턴스 유형 오류를 확인했습니다.</p>
+<p>EC2의 <code>DescribeInstanceTypes</code> 응답을 페이지 끝까지 확인하니 t3.medium은 제외됐고 t3.small은 허용됐습니다. 기존 x86_64 이미지를 쓸 수 있는 2GiB 서버를 선택했습니다. 대사와 엑셀 생성이 겹치면 메모리 사용량이 늘 수 있어 스왑도 설정했습니다. 스왑은 디스크를 쓰므로 RAM보다 느립니다.</p>
+<p>계정에서 허용하는 유형과 비용이 모두 면제되는 유형은 의미가 다릅니다. <a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-free-tier-usage.html">EC2 프리 티어 안내</a>와 결제 콘솔에서 실제 사용량을 확인하세요.</p></div></details>
+<details><summary>나중에 시드니에서 서울로 옮길 수 있을까요?</summary><div>
+<p>가능합니다. 현재 프로젝트에는 리전 제한이 있습니다. 서울을 쓸 수 있는 별도 계정을 이용하거나 기존 계정의 <a href="https://docs.aws.amazon.com/accounts/latest/reference/activate-advanced-features.html">고급 기능과 리전 허용 정책</a>을 검토합니다. 고급 기능 활성화는 되돌릴 수 없으므로 실제 전환 전에 비용과 계정 관리 범위를 확인합니다.</p>
+<ol><li>서울에 리소스를 만들 권한이 있는지 확인합니다. 로그인 프로필과 배포 리전, 테스트 기대값을 별도로 맞춥니다.</li>
+<li>서울에서 <code>lab.yaml</code>을 다시 검증하고 독립된 스택을 만듭니다. 시드니의 EC2와 EBS는 그대로 남아 있습니다.</li>
+<li>지금처럼 합성 데이터만 쓰면 같은 정산 장부를 다시 생성합니다. 따로 만든 주문까지 보존할 때는 쓰기를 멈추고 DB를 백업해 복구한 뒤 건수·금액·미처리 상태를 비교합니다.</li>
+<li>새 서버의 인증 응답, 일자별 금액, 정산 101만 건, 터널 연결을 확인합니다. 양쪽을 동시에 쓰면 비용도 양쪽에 발생합니다. 기존 스택은 전환과 보존 여부를 확인한 후 정리합니다.</li></ol></div></details>
+<details><summary>CREATE_COMPLETE인데 왜 접속할 수 없나요?</summary><div>서버가 생긴 뒤에 파일 다운로드, Docker 시작, 정산 배치가 진행됩니다. SSM 관리 노드의 연결 상태와 Run Command 결과를 확인하세요. 서버에서는 <code>/var/log/cloud-init-output.log</code>와 <code>/opt/flow/ready</code>를 확인합니다. 로그에서 키나 토큰은 공유하지 마세요.</div></details>
+<details><summary>생성 도중 업로드만 실패하면 다시 create를 실행할까요?</summary><div>먼저 스택 상태와 S3에 release.tar가 있는지 확인합니다. 서버가 다운로드를 기다리는 중이고 파일이 없을 때만 같은 묶음으로 <code>./infra/aws/lab.ps1 upload -Suffix $suffix -ConfirmStack ryucho7-flow-lab-07</code>을 사용합니다. 이미 업로드한 파일은 덮어쓰지 않습니다. 첫 부팅의 재시도 시간이 지났다면 원인을 확인한 뒤 서버 복구 절차를 따로 결정합니다.</div></details>
+<details><summary>매출 조회는 401인데 정산 화면은 누구나 볼 수 있나요?</summary><div>정산 앱에는 별도 로그인 기능이 없습니다. 이 실습에서는 터널 권한과 서버의 로컬 바인딩으로 경로를 제한합니다. 공용 서비스를 운영하려면 사용자 인증, 매장별 권한, 감사 기록을 별도로 갖춰야 합니다.</div></details>
+<details><summary>한 대에 서비스 두 개를 배포한 이유는 무엇인가요?</summary><div>기존 Compose 설정을 재사용해 이미지 이동과 권한, 통신, 상태 점검을 한 번에 연습할 수 있습니다. 대신 한 서버에 장애가 나면 두 서비스가 같이 영향을 받습니다. 이번 실습에서는 다중 가용 영역, 관리형 DB와 무중단 배포를 검증하지 않았습니다.</div></details>
+</section><footer><a href="학습_시작.html">전체 학습 목차</a><a href="../OrderFlow_면접_질문과_답변.html">면접 문답으로 이동 →</a></footer>
+</article></main><script>
+// 확인한 항목 번호만 로컬에 기록한다. 인증 정보는 입력받지 않는다.
+const items=Array.from(document.querySelectorAll('.check input[type=checkbox]'));
+// 공인 주소와 인스턴스는 실행 시간, 디스크는 한 달 보유량 기준으로 추산한다.
+const slider=document.getElementById('hours');
+function estimate(){
+    const hours=Number(slider.value),vm=hours*0.0264,ip=hours*0.005,disk=24*0.096;
+    document.getElementById('runtime').textContent=hours+'시간';
+    document.getElementById('breakdown').textContent='서버 $'+vm.toFixed(2)+' + 주소 $'+ip.toFixed(2)+' + 디스크 $'+disk.toFixed(2);
+    document.getElementById('estimate').textContent='$'+(vm+ip+disk).toFixed(2);
+}
+slider.addEventListener('input',estimate);
+estimate();
+const key='flow-aws-lab-v1';
+function count(){document.querySelector('#progress').textContent=items.filter(item=>item.checked).length+' / '+items.length}
+items.forEach((item,index)=>{
+    try{item.checked=localStorage.getItem(key+index)==='yes'}catch{}
+    item.addEventListener('change',()=>{try{localStorage.setItem(key+index,item.checked?'yes':'no')}catch{}count()});
+});
+count();
+</script></body></html>

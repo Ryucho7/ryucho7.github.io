@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>13-3 AWS 비용 분석과 조회 최적화 · OrderFlow</title>
+<link rel="stylesheet" href="학습.css"><script defer src="실습.js"></script>
+<style>
+/* 앞선 학습 노트의 색과 글꼴을 유지하고, 긴 명령은 모바일에서도 읽히도록 줄바꿈한다. */
+h1,h2,h3{letter-spacing:-.038em;text-wrap:balance}
+.code pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.code header span{min-width:0;overflow-wrap:anywhere}
+h3{margin-top:26px}.choices button,.copy,.check label{min-height:48px}
+.check{margin-top:24px;padding:16px 20px;background:var(--wash);border-radius:10px}
+.check label{display:flex;align-items:center;gap:12px;cursor:pointer}
+.check input{flex:none;width:20px;height:20px;accent-color:var(--teal)}
+.check h3{margin-top:0}
+.tablebox{overflow:auto}td,th{vertical-align:top}td:first-child{width:24%}
+.intro p,section>p{max-width:70ch}
+.notice{padding:16px 20px;margin:20px 0;background:#fff2d5;border-radius:8px;color:#563715}
+.lab .result p{max-width:68ch}.result strong{overflow-wrap:anywhere}
+.arch{background:#f0f6f4;padding:24px;border-radius:12px;margin:22px 0}
+.route{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.route div{flex:1;min-width:0}.route small,.arch figcaption{display:block;color:#405f5b}
+.route i{color:var(--teal);font-size:22px;font-style:normal}
+.arch figcaption{border-top:1px solid #cbded8;padding-top:14px;margin-top:16px;font-size:14px}
+@media(max-width:650px){.route{align-items:start;flex-direction:column;gap:6px}.route i{transform:rotate(90deg);line-height:1}.arch{padding:18px}.route small{display:inline;margin-left:10px}th,td{padding:10px 5px;font-size:14px}.check{padding:14px}.result strong{font-size:16px}.code button.copy{min-height:48px;min-width:48px}.lab .choices{padding-inline:12px}}
+@media print{.arch,.code,details,tr,.check{break-inside:avoid}.code pre,.result{color:#142d32;background:white}.result .flow,.result strong,.result p{color:#142d32}.code header span{color:#142d32}.code header{background:#e9f3f0}}
+
+/* 코드의 긴 경로와 숫자도 모바일에서 읽을 수 있게 줄을 바꾼다. */
+article,td,.code,.notice,.code a,.lab,.flow,summary,li{overflow-wrap:anywhere}
+.code header a{color:inherit;text-decoration:underline;text-underline-offset:4px}
+nav a span{min-width:30px}
+@media(min-width:821px){aside nav a{min-height:32px;padding-block:5px}}
+h2{line-height:1.36}summary{cursor:pointer;padding:14px 0;font-weight:700}
+section>details{border-top:1px solid var(--line)}
+#trial .choices{flex-wrap:wrap}
+#trial .choices button{min-height:48px;flex:1 1 122px}
+#trial .flow{flex-wrap:wrap;white-space:normal}
+#manage li,#host li{margin-bottom:10px}
+@media(max-width:560px){td,th{font-size:14px}#change td:first-child{width:20%}.code header span{font-size:12px}#proof table{table-layout:fixed}}
+
+/* 새 운영 실습은 과거 단계와 같은 글꼴과 복사·인쇄 방식을 유지한다. */
+.lab{margin:32px 0}.lab .choices{flex-wrap:wrap}.lab .choices button{min-height:48px}
+.lab .flow{white-space:normal;flex-wrap:wrap;line-height:1.65}
+section>h2{margin-top:38px}section h2{letter-spacing:-.04em}
+section>p{line-height:1.85}section .compare{margin-top:28px}
+#nav nav a span{min-width:36px}
+.guide-end{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:25px 0}
+@media(max-width:600px){.code header span{font-size:12px}td:first-child{width:34%}}
+
+/* 새 운영 실습은 과거 단계와 같은 글꼴과 복사·인쇄 방식을 유지한다. */
+.budget input{width:100%;min-height:48px;display:block;accent-color:#086a5a}.budget label{display:block;margin-top:16px}.budget b{color:#07594c}
+.diagram{padding:24px;background:#eef6f2;text-align:center;line-height:1.8;border-radius:12px}.diagram>div:not(.fork),.fork div{border:1px solid #bbd3c8;border-radius:8px;background:white;padding:12px}.diagram>b{display:block;margin:12px 0;color:#07594c}.fork{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.fork strong{color:#07594c}
+@media(max-width:550px){.fork{grid-template-columns:1fr}.diagram{padding:12px}td,th{padding:8px 4px;overflow-wrap:anywhere}table{table-layout:fixed}}
+.lab{margin:32px 0}.lab .choices{flex-wrap:wrap}.lab .choices button{min-height:48px}
+.lab .flow{white-space:normal;flex-wrap:wrap;line-height:1.65}
+section>h2{margin-top:38px}section h2{letter-spacing:-.04em}
+section>p{line-height:1.85}section .compare{margin-top:28px}
+#nav nav a span{min-width:36px}
+#nav nav.toc a{display:grid;grid-template-columns:40px 1fr;gap:8px;align-items:baseline;padding:12px 8px;min-height:48px;line-height:1.55;word-break:keep-all}
+#nav nav.toc a span{font-weight:700;color:#086a5a}
+.guide-end{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:25px 0}
+@media(max-width:600px){.code header span{font-size:12px}td:first-child{width:34%}}
+</style></head><body>
+<!-- 별도 브라우저에서 강의를 열어도 AWS 요청이나 비용이 발생하지 않는다. -->
+<aside id="nav"><div class="brand"><svg aria-hidden="true" viewBox="0 0 30 34"><path d="M2 2h26v30l-6-4-7 4-7-4-6 4Z" fill="#086a5a"/><path d="M8 10h14M8 16h9M8 22h5" stroke="white" stroke-width="2.4" stroke-linecap="round"/></svg>OrderFlow<button class="menu" aria-label="목차 닫기">닫기</button></div><nav aria-label="학습 순서"><a href="학습_시작.html" ><span>☰</span>학습 목차</a><div class="label navlabel">주문과 매출</div><a href="01_Spring_Boot_프로젝트_시작.html" ><span>01</span>Spring Boot 시작</a><a href="02_주문_생성과_모의_승인.html" ><span>02</span>주문 생성과 모의 승인</a><a href="03_상품별_매출_조회.html" ><span>03</span>상품별 매출 조회</a><div class="label navlabel">설계와 보안</div><a href="04_상품과_주문에_DDD_적용.html" ><span>04</span>상품과 주문에 DDD 적용</a><a href="05_여러_상품을_한_번에_주문하기.html" ><span>05</span>여러 상품 주문하기</a><a href="06_클린_코드와_클린_아키텍처.html" ><span>06</span>클린 코드와 아키텍처</a><a href="07_시큐어_코딩과_Spring_Security.html" ><span>07</span>Spring Security</a><div class="label navlabel">서비스 확장과 운영</div><a href="08_JWT_인증과_권한_관리.html" ><span>08</span>JWT 인증과 권한</a><a href="09_SaaS_멀티테넌트_구조.html" ><span>09</span>SaaS 멀티테넌트</a><a href="10_MSA_서비스_분리.html" ><span>10</span>MSA 서비스 분리</a><a href="11_Kafka_이벤트_처리.html" ><span>11</span>Kafka 이벤트 처리</a><a href="12_APM과_서비스_모니터링.html" ><span>12</span>APM과 모니터링</a><a href="13_부하_테스트와_성능_개선.html"><span>13</span>부하 테스트와 성능 개선</a><a href="14_Maven에서_Gradle로_전환.html" ><span>14</span>Maven에서 Gradle로</a><div class="label navlabel">포트폴리오 실습</div><a href="AWS_인프라_구축과_배포_실습.html"><span>07</span>AWS 인프라와 배포</a><a href="12-2_GitHub_Actions와_Spring_Boot_AWS_자동_배포.html"><span>12-2</span>Spring Boot 자동 배포</a><a href="12-3_실제_API_연결.html"><span>12-3</span>실제 API 연결</a><a href="12-4_방문자_분리와_자동_삭제.html"><span>12-4</span>방문자 분리와 자동 삭제</a><a href="13_AWS_모니터링과_장애_대응.html"><span>13</span>AWS 모니터링과 장애 대응</a><a href="13-1_무중단_전환과_복구.html"><span>13-1</span>무중단 전환과 복구</a><a href="13-2_정산_조회_부하_테스트와_성능_개선.html"><span>13-2</span>정산 조회 부하 테스트와 성능 개선</a><a href="13-3_AWS_비용_분석과_조회_최적화.html" aria-current="page"><span>13-3</span>AWS 비용 분석과 조회 최적화</a><a href="13-4_장애와_복구_이메일_알림.html"><span>13-4</span>장애와 복구 이메일 알림</a><a href="13-5_전체_아키텍처와_면접_연습.html"><span>13-5</span>전체 아키텍처와 면접 연습</a><a href="14-1_주문과_정산_연결.html"><span>14-1</span>주문과 정산 연결</a><a href="14-2_일별·월별_자동_정산.html"><span>14-2</span>일별·월별 자동 정산</a><a href="14-3_취소·부분_환불과_수수료.html"><span>14-3</span>취소·부분 환불과 수수료</a><a href="14-4_마감과_차액_재정산.html"><span>14-4</span>마감과 차액 재정산</a><a href="14-5_매출·정산_대시보드.html"><span>14-5</span>매출·정산 대시보드</a></nav></aside>
+<main><article><div class="toolbar"><button class="menu" aria-controls="nav" aria-expanded="false">☰ 목차</button>
+<div class="crumb"><a href="학습_시작.html">OrderFlow 학습 노트</a>　/　포트폴리오 13-3단계</div>
+<div class="right"><a href="학습_시작.html" class="mobile">전체 과정</a><button class="print">인쇄 · PDF</button></div></div>
+
+<section id="part1"><header class="intro"><p>포트폴리오 13-3 · AWS 비용 분석과 조회 최적화</p><h1>요청을 줄이면 청구액도 그만큼 줄까요?</h1><p>항상 켜 둔 서버 비용과 화면을 누를 때 드는 비용을 나눠 봅니다.</p></header>
+<h2>1. 시드니에서 한 달 켜 두는 비용</h2>
+<p>2026년 12월 30일 한국시간 기준으로 실습 서버 사양과 시드니 공개 단가를 대조했습니다. 아래 금액은 미국 달러 기준 단순 추정입니다. 실제 사용료는 AWS 결제 콘솔의 청구서에서 같은 달과 리전을 선택해 확인합니다.</p>
+<table><thead><tr><th scope="col">항목</th><th scope="col">계산 조건</th><th scope="col">월 추정액</th></tr></thead><tbody><tr><td>Linux t3.small</td><td>730시간 × $0.0264</td><td>$19.272</td></tr><tr><td>gp3 볼륨</td><td>24GB × $0.096</td><td>$2.304</td></tr><tr><td>공인 IPv4 한 개</td><td>730시간 × $0.005</td><td>$3.650</td></tr><tr><td>세 항목 소계</td><td>상시 실행 가정</td><td>$25.226</td></tr></tbody></table>
+<p>볼륨은 기본 3,000 IOPS와 125MiB/s 조건입니다. 공인 주소를 쓴다고 외부에서 서버나 DB 포트에 접속할 수 있는 것은 아닙니다. 공개 체험용 중계 포트에는 Lambda 보안 그룹이 보낸 요청만 허용합니다.</p>
+<h2>2. 1쪽 → 2쪽 → 3쪽 → 2쪽 → 1쪽</h2>
+<div class="compare"><div><b>기존 소스</b><p>페이지가 바뀔 때마다 월 집계와 20건짜리 목록을 함께 받았습니다. 3쪽은 목록을 두 번 요청했습니다.</p></div><div><b>변경한 소스</b><p>서버 응답과 예시를 대조한 뒤 최대 12묶음을 탭 메모리에 60초간 보관합니다. 다시 조회하면 즉시 비웁니다.</p></div></div>
+<div class="code"><header><span><a href="https://github.com/Ryucho7/orderflow/blob/b5312a4f5cf7d0ff09f49b02920ce8a0b4f55422/demo/app.js#L201-L203">변경 전 · app.js 201–203행</a></span><button class="copy">복사</button></header><pre><code>            const query=i=&gt;read(&#x27;issues?&#x27;+new URLSearchParams({store,day,reason,page:i}));
+            const [agg,a,b]=await Promise.all([read(&#x27;summary&#x27;),query(first),
+                offset%20+size&gt;20?query(first+1):Promise.resolve([])]);</code></pre></div>
+<div class="code"><header><span><a href="https://github.com/Ryucho7/orderflow/blob/3f67275372a40b94958589954a582a689baaf2fb/demo/app.js#L188-L193">변경 후 · app.js 188–193행</a></span><button class="copy">복사</button></header><pre><code>const reportCache=new Map();
+async function reportPart(key){
+    const prior=reportCache.get(key);
+    const now=Date.now();
+    if(prior&amp;&amp;now&gt;=prior.at&amp;&amp;now-prior.at&lt;60000)return {...prior,reused:true};
+    return {key,data:await read(key),at:Date.now()};</code></pre></div>
+<div class="code"><header><span><a href="https://github.com/Ryucho7/orderflow/blob/3f67275372a40b94958589954a582a689baaf2fb/demo/app.js#L241-L241">강제 조회 · app.js 241–241행</a></span><button class="copy">복사</button></header><pre><code>byId(&#x27;reload&#x27;).onclick=()=&gt;{reportCache.clear();lookup()};</code></pre></div>
+<p>공개 체험판에서 같은 순서로 눌러 HTTP GET만 셌습니다. 변경 전에는 2 + 2 + 3 + 2 + 2 = 11회, 변경 후에는 2 + 0 + 1 + 0 + 0 = 3회였습니다. 다시 조회하면 두 번을 새로 요청합니다. 주문 접수와 결과 확인에는 재사용을 적용하지 않았습니다.</p>
+<div class="lab budget"><header><h2>3. 방문 횟수로 비용 계산하기</h2><p>한 사람이 위의 다섯 화면을 60초 안에 한 번씩 봅니다. 슬라이더를 움직여 보세요. 서버에 요청을 보내지 않습니다.</p>
+<label>하루 방문 <b id="visitsOut"></b><input type="range" id="visits" min="0" max="10000" step="100" value="1000"></label>
+<label>Lambda 한 번의 과금 시간 <b id="durationOut"></b><input type="range" id="duration" min="10" max="1000" step="10" value="100"></label>
+<div aria-live="polite"><p id="countOut"></p><p id="costOut"></p><b id="delta"></b></div></header></div>
+<p>30일 기준으로 요청당 HTTP API $0.00000129와 Lambda $0.0000002에 실행비를 더합니다. 실행비는 192 ÷ 1,024GB × 초 × $0.0000166667입니다. 작은 요청 하나당 Lambda 호출 한 번으로 가정합니다. 실제 과금 시간은 함수 로그에서 확인해야 합니다.</p>
+<div class="code"><header><span><a href="https://github.com/Ryucho7/orderflow/blob/866ad227683d28953e5ce25204715f3ad08452d8/infra/aws/public_demo.py#L39-L42">메모리와 로그 보존 · public_demo.py 39–42행</a></span><button class="copy">복사</button></header><pre><code>        MemorySize=192,Role=arn(&quot;RelayRole&quot;),Code={&quot;ZipFile&quot;:(lab.HERE/&quot;edge.py&quot;).read_text(encoding=&quot;utf-8&quot;)},
+        Environment={&quot;Variables&quot;:{&quot;HOST&quot;:host}},
+        VpcConfig={&quot;SubnetIds&quot;:[vm[&quot;SubnetId&quot;]],&quot;SecurityGroupIds&quot;:[sg]})
+    add(&quot;Logs&quot;,&quot;Logs::LogGroup&quot;,LogGroupName={&quot;Fn::Join&quot;:[&quot;&quot;,[&quot;/aws/lambda/&quot;,function]]},RetentionInDays=7)</code></pre></div>
+<p>표준 경보 4개는 무료분 차감 전 월 $0.40, 표준 로그 수집은 GB당 $0.67입니다. SNS 이메일 발송은 월 첫 1,000건 무료 구간 이후 10만 건당 $2입니다. 로그는 7일 뒤 정리합니다. 이 항목들과 대시보드, S3, 데이터 전송, 초과 CPU 크레딧, 세금, 할인 및 무료분은 계산기에서 제외했습니다.</p>
+<div class="lab"><header><h2>무엇을 먼저 줄일까요?</h2><p class="hint">버튼으로 상황을 바꿔 보세요. 이 연습은 AWS나 주문 서버에 요청을 보내지 않습니다.</p></header><div class="choices"><button>방문자가 적다</button><button>같은 화면을 자주 본다</button><button>자료가 계속 바뀐다</button></div><div aria-live="polite"><div class="result"><div class="flow">주된 지출 → 상시 실행</div><p>서버를 유지하는 조건이므로 자동 종료를 설정하지 않았습니다.</p><strong>배포 중에는 앱이 두 개 뜹니다. 메모리 여유부터 확인합니다.</strong></div><div class="result"><div class="flow">중복 요청 → 짧은 재사용</div><p>요청 수는 약 73% 줄었지만 기본 서버 비용은 같습니다.</p><strong>월 총액이 73% 줄었다고 말할 수 없습니다.</strong></div><div class="result"><div class="flow">마감본 → 버전별 분리</div><p>서로 다른 월이나 수정 마감본을 섞지 않도록 마감 버전을 키에 포함해야 합니다.</p><strong>현재 구현은 한 달치 고정 자료 전용입니다.</strong></div></div></div>
+<p>시드니 공식 단가표(CSV)　<a href="https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/ap-southeast-2/index.csv">EC2·EBS</a> · <a href="https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/current/ap-southeast-2/index.csv">IPv4</a> · <a href="https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonApiGateway/current/ap-southeast-2/index.csv">HTTP API</a> · <a href="https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSLambda/current/ap-southeast-2/index.csv">Lambda</a> · <a href="https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/current/ap-southeast-2/index.csv">CloudWatch</a> · <a href="https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSNS/current/ap-southeast-2/index.csv">SNS</a></p>
+</section><footer class="guide-end"><a href="13-2_정산_조회_부하_테스트와_성능_개선.html">이전 실습</a><a href="13-4_장애와_복구_이메일_알림.html">장애와 복구 이메일 알림</a></footer></article></main><script>
+// 비용 예시는 브라우저에서만 계산한다. 실제 청구 내역은 읽지 않는다.
+(()=>{
+ const el=id=>document.getElementById(id), fmt=n=>n.toLocaleString('ko-KR');
+ function update(){
+  const n=+el('visits').value, ms=+el('duration').value;
+  const per=1.29e-6+2e-7+192/1024*ms/1000*0.0000166667;
+  const old=n*30*11, current=n*30*3;
+  el('visitsOut').textContent=fmt(n)+'회';
+  el('durationOut').textContent=ms+'ms';
+  el('countOut').textContent='월 조회 '+fmt(old)+'회 → '+fmt(current)+'회';
+  el('costOut').textContent='API와 함수 비용 $'+(old*per).toFixed(3)+' → $'+(current*per).toFixed(3);
+  el('delta').textContent='월 $'+((old-current)*per).toFixed(3)+' 절감 예상 · 서버 세 항목은 그대로';
+ }
+ for(const id of ['visits','duration'])el(id).addEventListener('input',update);
+ update();
+})();
+</script></body></html>

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>12-3 실제 API 연결 · OrderFlow</title>
+<link rel="stylesheet" href="학습.css"><script defer src="실습.js"></script>
+<style>
+/* 앞선 학습 노트의 색과 글꼴을 유지하고, 긴 명령은 모바일에서도 읽히도록 줄바꿈한다. */
+h1,h2,h3{letter-spacing:-.038em;text-wrap:balance}
+.code pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.code header span{min-width:0;overflow-wrap:anywhere}
+h3{margin-top:26px}.choices button,.copy,.check label{min-height:48px}
+.check{margin-top:24px;padding:16px 20px;background:var(--wash);border-radius:10px}
+.check label{display:flex;align-items:center;gap:12px;cursor:pointer}
+.check input{flex:none;width:20px;height:20px;accent-color:var(--teal)}
+.check h3{margin-top:0}
+.tablebox{overflow:auto}td,th{vertical-align:top}td:first-child{width:24%}
+.intro p,section>p{max-width:70ch}
+.notice{padding:16px 20px;margin:20px 0;background:#fff2d5;border-radius:8px;color:#563715}
+.lab .result p{max-width:68ch}.result strong{overflow-wrap:anywhere}
+.arch{background:#f0f6f4;padding:24px;border-radius:12px;margin:22px 0}
+.route{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.route div{flex:1;min-width:0}.route small,.arch figcaption{display:block;color:#405f5b}
+.route i{color:var(--teal);font-size:22px;font-style:normal}
+.arch figcaption{border-top:1px solid #cbded8;padding-top:14px;margin-top:16px;font-size:14px}
+@media(max-width:650px){.route{align-items:start;flex-direction:column;gap:6px}.route i{transform:rotate(90deg);line-height:1}.arch{padding:18px}.route small{display:inline;margin-left:10px}th,td{padding:10px 5px;font-size:14px}.check{padding:14px}.result strong{font-size:16px}.code button.copy{min-height:48px;min-width:48px}.lab .choices{padding-inline:12px}}
+@media print{.arch,.code,details,tr,.check{break-inside:avoid}.code pre,.result{color:#142d32;background:white}.result .flow,.result strong,.result p{color:#142d32}.code header span{color:#142d32}.code header{background:#e9f3f0}}
+
+/* 코드의 긴 경로와 숫자도 모바일에서 읽을 수 있게 줄을 바꾼다. */
+article,td,.code,.notice,.code a,.lab,.flow,summary,li{overflow-wrap:anywhere}
+.code header a{color:inherit;text-decoration:underline;text-underline-offset:4px}
+nav a span{min-width:30px}
+@media(min-width:821px){aside nav a{min-height:32px;padding-block:5px}}
+h2{line-height:1.36}summary{cursor:pointer;padding:14px 0;font-weight:700}
+section>details{border-top:1px solid var(--line)}
+#trial .choices{flex-wrap:wrap}
+#trial .choices button{min-height:48px;flex:1 1 122px}
+#trial .flow{flex-wrap:wrap;white-space:normal}
+#manage li,#host li{margin-bottom:10px}
+@media(max-width:560px){td,th{font-size:14px}#change td:first-child{width:20%}.code header span{font-size:12px}#proof table{table-layout:fixed}}
+
+/* 새 운영 실습은 과거 단계와 같은 글꼴과 복사·인쇄 방식을 유지한다. */
+.lab{margin:32px 0}.lab .choices{flex-wrap:wrap}.lab .choices button{min-height:48px}
+.lab .flow{white-space:normal;flex-wrap:wrap;line-height:1.65}
+section>h2{margin-top:38px}section h2{letter-spacing:-.04em}
+section>p{line-height:1.85}section .compare{margin-top:28px}
+#nav nav a span{min-width:36px}
+.guide-end{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:25px 0}
+@media(max-width:600px){.code header span{font-size:12px}td:first-child{width:34%}}
+</style></head><body>
+<!-- 별도 브라우저에서 강의를 열어도 AWS 요청이나 비용이 발생하지 않는다. -->
+<aside id="nav"><div class="brand"><svg aria-hidden="true" viewBox="0 0 30 34"><path d="M2 2h26v30l-6-4-7 4-7-4-6 4Z" fill="#086a5a"/><path d="M8 10h14M8 16h9M8 22h5" stroke="white" stroke-width="2.4" stroke-linecap="round"/></svg>OrderFlow<button class="menu" aria-label="목차 닫기">닫기</button></div><nav aria-label="학습 순서"><a href="학습_시작.html" ><span>☰</span>학습 목차</a><div class="label navlabel">주문과 매출</div><a href="01_Spring_Boot_프로젝트_시작.html" ><span>01</span>Spring Boot 시작</a><a href="02_주문_생성과_모의_승인.html" ><span>02</span>주문 생성과 모의 승인</a><a href="03_상품별_매출_조회.html" ><span>03</span>상품별 매출 조회</a><div class="label navlabel">설계와 보안</div><a href="04_상품과_주문에_DDD_적용.html" ><span>04</span>상품과 주문에 DDD 적용</a><a href="05_여러_상품을_한_번에_주문하기.html" ><span>05</span>여러 상품 주문하기</a><a href="06_클린_코드와_클린_아키텍처.html" ><span>06</span>클린 코드와 아키텍처</a><a href="07_시큐어_코딩과_Spring_Security.html" ><span>07</span>Spring Security</a><div class="label navlabel">서비스 확장과 운영</div><a href="08_JWT_인증과_권한_관리.html" ><span>08</span>JWT 인증과 권한</a><a href="09_SaaS_멀티테넌트_구조.html" ><span>09</span>SaaS 멀티테넌트</a><a href="10_MSA_서비스_분리.html" ><span>10</span>MSA 서비스 분리</a><a href="11_Kafka_이벤트_처리.html" ><span>11</span>Kafka 이벤트 처리</a><a href="12_APM과_서비스_모니터링.html" ><span>12</span>APM과 모니터링</a><a href="13_부하_테스트와_성능_개선.html"><span>13</span>부하 테스트와 성능 개선</a><a href="14_Maven에서_Gradle로_전환.html" ><span>14</span>Maven에서 Gradle로</a><div class="label navlabel">포트폴리오 실습</div><a href="AWS_인프라_구축과_배포_실습.html"><span>07</span>AWS 인프라와 배포</a><a href="12-2_GitHub_Actions와_Spring_Boot_AWS_자동_배포.html"><span>12-2</span>Spring Boot 자동 배포</a><a href="12-3_실제_API_연결.html" aria-current="page"><span>12-3</span>실제 API 연결</a><a href="12-4_방문자_분리와_자동_삭제.html"><span>12-4</span>방문자 분리와 자동 삭제</a><a href="13_AWS_모니터링과_장애_대응.html"><span>13</span>AWS 모니터링과 장애 대응</a><a href="13-1_무중단_전환과_복구.html"><span>13-1</span>무중단 전환과 복구</a><a href="13-2_정산_조회_부하_테스트와_성능_개선.html"><span>13-2</span>정산 조회 부하 테스트와 성능 개선</a><a href="13-3_AWS_비용_분석과_조회_최적화.html"><span>13-3</span>AWS 비용 분석과 조회 최적화</a><a href="13-4_장애와_복구_이메일_알림.html"><span>13-4</span>장애와 복구 이메일 알림</a><a href="13-5_전체_아키텍처와_면접_연습.html"><span>13-5</span>전체 아키텍처와 면접 연습</a><a href="14-1_주문과_정산_연결.html"><span>14-1</span>주문과 정산 연결</a><a href="14-2_일별·월별_자동_정산.html"><span>14-2</span>일별·월별 자동 정산</a><a href="14-3_취소·부분_환불과_수수료.html"><span>14-3</span>취소·부분 환불과 수수료</a><a href="14-4_마감과_차액_재정산.html"><span>14-4</span>마감과 차액 재정산</a><a href="14-5_매출·정산_대시보드.html"><span>14-5</span>매출·정산 대시보드</a></nav></aside>
+<main><article><div class="toolbar"><button class="menu" aria-controls="nav" aria-expanded="false">☰ 목차</button>
+<div class="crumb"><a href="학습_시작.html">OrderFlow 학습 노트</a>　/　포트폴리오 12-3단계</div>
+<div class="right"><a href="학습_시작.html" class="mobile">전체 과정</a><button class="print">인쇄 · PDF</button></div></div>
+
+<section id="part0"><header class="intro"><p>포트폴리오 12-3 · 실제 API 연결</p><h1>커피 두 잔이 서버까지 가는 길</h1><p>주문 버튼을 누르면 어떤 요청이 어디까지 가는지 따라갑니다.</p></header>
+<div class="compare"><div><b>기존 소스</b><p>브라우저가 주문 번호 042를 Set에 담았습니다. PC를 닫으면 가게 역할을 하던 데이터도 사라졌습니다.</p></div><div><b>변경한 소스</b><p>공개 사이트는 HTTPS로 주문서를 보냅니다. 서버가 수량을 검사하고 PostgreSQL에 저장한 결과를 받아야 접수 건수가 바뀝니다.</p></div></div>
+<h2>1. 주문을 누르기 전에</h2>
+<p><a href="https://ryucho7.github.io/orderflow/#order">카페 체험판</a>에서 아메리카노 두 잔을 골라 보세요. 첫 번째 확인 알림은 연습용으로 화면에서 숨깁니다. 실제로 서버에 주문이 한 번 들어갔는지는 아래 ‘내 합계 조회’로도 확인할 수 있습니다. 결제나 매장 출력은 없습니다.</p>
+<figure class="arch"><div class="route"><div><b>홈페이지</b><small>수량과 번호</small></div><i>→</i><div><b>API Gateway</b><small>HTTPS와 한도</small></div><i>→</i><div><b>Lambda</b><small>허용한 입력만</small></div><i>→</i><div><b>EC2</b><small>Spring Boot와 DB</small></div></div><figcaption>EC2는 Lambda가 속한 보안 그룹에서 오는 사설 중계 포트만 허용합니다. DB와 기존 결제·승인 API의 외부 주소는 만들지 않았습니다.</figcaption></figure>
+<h2>2. 버튼을 누른 뒤 바뀐 코드</h2>
+<div class="code"><header><span><a href="https://github.com/Ryucho7/orderflow/blob/1e79d3a5d28207b9331f64ea4a7a139dd47b57c0/demo/app.js#L34-L39">이전 · 브라우저가 직접 접수 · app.js 34–39행</a></span><button class="copy">복사</button></header><pre><code>byId(&#x27;send&#x27;).onclick=()=&gt;{
+    if(ack)return;
+    attempts++;
+    pos.add(&#x27;042&#x27;);
+    ack=attempts&gt;1||options[1].checked;
+    receipt();</code></pre></div>
+<div class="code"><header><span><a href="https://github.com/Ryucho7/orderflow/blob/b5312a4f5cf7d0ff09f49b02920ce8a0b4f55422/demo/app.js#L79-L82">현재 · 서버 응답을 확인 · app.js 79–82행</a></span><button class="copy">복사</button></header><pre><code>            const data=await read(&#x27;order&#x27;,{method:&#x27;POST&#x27;,headers:{&#x27;X-Visit&#x27;:visit,&#x27;Content-Type&#x27;:&#x27;application/json&#x27;},
+                body:JSON.stringify({id,cups})});
+            if(typeof data.created!==&#x27;boolean&#x27;||data.orders&lt;1)throw new Error();
+            summary(data);</code></pre></div>
+<p><b>await</b>는 결과를 기다립니다. <b>POST</b>로 주문을 만들고 <b>GET</b>으로 합계를 읽습니다. 가격은 서버에서 잔당 3,500원으로 계산합니다. 실제 네트워크 오류가 발생하면 ‘미확정’으로 남기고, 다시 시도할 때도 같은 주문 번호를 사용합니다.</p>
+<div class="lab"><header><h2>어떤 요청이 서버에 도착할까요?</h2><p class="hint">버튼으로 상황을 바꿔 보세요. 이 연습은 AWS나 주문 서버에 요청을 보내지 않습니다.</p></header><div class="choices"><button>커피 2잔</button><button>정산 조회</button><button>서버 응답 없음</button><button>호출 집중</button></div><div aria-live="polite"><div class="result"><div class="flow">POST /demo/v1/order</div><p>수량 2와 임의 주문 번호를 받습니다. DB에 한 번만 기록합니다.</p><strong>1건 · 7,000원</strong></div><div class="result"><div class="flow">GET /demo/v1/summary + issues</div><p>별도 가상 장부의 집계와 현재 페이지를 읽습니다. 연습 주문은 여기에 포함되지 않습니다.</p><strong>744개 집계와 페이지당 최대 20개 거래</strong></div><div class="result"><div class="flow">브라우저 → 응답 대기 → 시간 초과</div><p>쓰기 결과는 알 수 없습니다. 조회는 화면에 출처를 표시하고 저장된 예시를 보여 줍니다.</p><strong>주문 미확정 · 정산 예시 표시</strong></div><div class="result"><div class="flow">짧은 시간에 많은 요청</div><p>경로별 기본 목표는 초당 3회, 순간 6회입니다. 주문 POST는 초당 1회, 순간 3회입니다. 실제 한도에는 오차가 있을 수 있습니다.</p><strong>429가 오면 연속 클릭을 멈춥니다.</strong></div></div></div>
+<h2>3. 정산 자료가 정말 서버에서 왔는지 확인하기</h2>
+<p><a href="https://ryucho7.github.io/orderflow/#sales">매장 정산</a>에서 ‘결제 기록이 없는 주문 보기’를 누릅니다. 매장 2, 1월 2일을 선택한 108건의 보류 내역 중 주문 1번을 확인하세요. ‘서버 조회 완료’와 한국시간이 표시되면 서버 응답과 예시 자료를 대조한 상태입니다.</p>
+<p>공개 화면은 한 페이지에 8건, 정산 앱은 한 번에 20건을 반환합니다. 필요한 20건 묶음을 가져와 8건씩 잘라서 기존 페이지 이동 방식을 유지합니다. 서버와 예시 버전이 다르면 혼합하지 않습니다.</p>
+<details><summary>허용한 주소와 요청 검증 코드</summary><div class="code"><header><span><a href="https://github.com/Ryucho7/orderflow/blob/30469d7af93a4165ac2e501abe5f011566992e72/infra/aws/edge.py#L31-L43">경로와 방문 키 검사 · edge.py 31–43행</a></span><button class="copy">복사</button></header><pre><code>def request(event):
+    &quot;&quot;&quot;경로, 입력 크기, 형식을 고정한다. 외부 URL, 헤더 묶음, 자유 텍스트는 받지 않는다.&quot;&quot;&quot;
+    headers = event.get(&quot;headers&quot;, {})
+    if headers.get(&quot;origin&quot;) != ORIGIN:
+        raise PermissionError()
+    method = event[&quot;requestContext&quot;][&quot;http&quot;][&quot;method&quot;]
+    path = event[&quot;rawPath&quot;]
+    query = event.get(&quot;queryStringParameters&quot;) or {}
+    body = event.get(&quot;body&quot;) or &quot;&quot;
+    if event.get(&quot;isBase64Encoded&quot;) or len(body) &gt; 160 or (method == &quot;GET&quot; and body):
+        raise ValueError()
+    if path == &quot;/demo/v1/order&quot; and method in (&quot;GET&quot;,&quot;POST&quot;) and not query:
+        visit = headers.get(&quot;x-visit&quot;,&quot;&quot;)</code></pre></div>
+<p>CORS는 브라우저가 응답을 읽을 수 있는 출처를 정합니다. 출처 값은 본인 인증을 대신할 수 없어 별도로 방문 키와 수량, 주문 번호, 조회 범위를 확인합니다.</p></details>
+<p><a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-throttling.html">AWS 요청 제한 설명</a> · <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-cors.html">HTTP API의 CORS</a></p>
+</section><footer class="guide-end"><a href="12-2_GitHub_Actions와_Spring_Boot_AWS_자동_배포.html">이전 실습</a><a href="12-4_방문자_분리와_자동_삭제.html">방문자 분리와 자동 삭제</a></footer></article></main></body></html>

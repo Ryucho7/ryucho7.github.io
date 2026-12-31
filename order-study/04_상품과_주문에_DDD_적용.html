@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>상품과 주문에 DDD 적용 · OrderFlow</title>
+<link rel="stylesheet" href="학습.css"><script defer src="실습.js"></script>
+</head>
+<body>
+<!-- 로컬 파일에서도 읽을 수 있도록 본문과 결과를 HTML에 모두 담았다. -->
+<aside id="nav"><div class="brand"><svg aria-hidden="true" viewBox="0 0 30 34"><path d="M2 2h26v30l-6-4-7 4-7-4-6 4Z" fill="#086a5a"/><path d="M8 10h14M8 16h9M8 22h5" stroke="white" stroke-width="2.4" stroke-linecap="round"/></svg>OrderFlow<button class="menu" aria-label="목차 닫기">닫기</button></div><nav aria-label="학습 순서"><a href="학습_시작.html" ><span>☰</span>학습 목차</a><div class="label navlabel">주문과 매출</div><a href="01_Spring_Boot_프로젝트_시작.html" ><span>01</span>Spring Boot 시작</a><a href="02_주문_생성과_모의_승인.html" ><span>02</span>주문 생성과 모의 승인</a><a href="03_상품별_매출_조회.html" ><span>03</span>상품별 매출 조회</a><div class="label navlabel">설계와 보안</div><a href="04_상품과_주문에_DDD_적용.html" aria-current="page"><span>04</span>상품과 주문에 DDD 적용</a><a href="05_여러_상품을_한_번에_주문하기.html" ><span>05</span>여러 상품 주문하기</a><a href="06_클린_코드와_클린_아키텍처.html" ><span>06</span>클린 코드와 아키텍처</a><a href="07_시큐어_코딩과_Spring_Security.html" ><span>07</span>Spring Security</a><div class="label navlabel">서비스 확장과 운영</div><a href="08_JWT_인증과_권한_관리.html" ><span>08</span>JWT 인증과 권한</a><a href="09_SaaS_멀티테넌트_구조.html" ><span>09</span>SaaS 멀티테넌트</a><a href="10_MSA_서비스_분리.html" ><span>10</span>MSA 서비스 분리</a><a href="11_Kafka_이벤트_처리.html" ><span>11</span>Kafka 이벤트 처리</a><a href="12_APM과_서비스_모니터링.html" ><span>12</span>APM과 모니터링</a><a href="13_부하_테스트와_성능_개선.html" ><span>13</span>부하 테스트와 성능 개선</a><a href="14_Maven에서_Gradle로_전환.html"><span>14</span>Maven에서 Gradle로</a></nav><div class="toc"><div class="label">이 페이지에서</div><a href="#part0">실습 미리보기</a><a href="#part1">소스 따라가기</a><a href="#part2">직접 실행하기</a><a href="#part3">복습 문제</a></div></aside>
+<main><article>
+<div class="toolbar"><button class="menu" aria-controls="nav" aria-expanded="false">☰ 목차</button><div class="crumb"><a href="학습_시작.html">OrderFlow 학습 노트</a>　/　4단계</div><div class="right"><a href="학습_시작.html" class="mobile">전체 과정</a><button class="print">인쇄 · PDF</button></div></div>
+<header class="intro"><div class="chapter">4단계　·　4 / 14</div><h1>상품과 주문에 DDD 적용</h1><p>차 두 잔을 6,000원에 주문한 다음 단가가 4,000원으로 올랐습니다. 앱이 다시 보낸 같은 주문과 새로 들어온 주문은 각각 얼마여야 할까요?</p></header>
+<div class="compare"><div><b>이전 소스</b><p>OrderService가 가격표에서 단가를 찾고 수량을 곱한 뒤 승인 금액을 비교하고 승인 시각을 직접 수정했습니다.</p></div><div><b>이번 변경</b><p>Product는 금액 계산, SaleQuantity는 수량 범위, Purchase는 주문과 승인 규칙을 관리합니다. 서비스는 이 객체를 호출할 순서를 정합니다.</p></div></div>
+<section id="part0" style="margin-top:0"><div class="lab"><header><h2>같은 차 두 잔이 언제 8,000원이 될까요?</h2><p class="hint">상황을 선택하면 처리 순서가 바뀝니다. 서버 요청이 없는 설명용 예제입니다.</p></header>
+<div class="choices" role="group" aria-label="예시 선택"><button type="button" aria-pressed="true">가격 변경 전</button><button type="button" aria-pressed="false">같은 요청 키</button><button type="button" aria-pressed="false">새 요청 키</button><button type="button" aria-pressed="false">A에 8,000원 승인</button></div>
+<div aria-live="polite"><div class="result"><div class="flow">단가 3,000원<i>→</i>수량 2<i>→</i>주문 A</div><p>주문 A에는 주문 당시 단가와 총액을 남깁니다. 두 잔을 주문한 사실과 합계가 연결됩니다.</p><strong>주문 A · 6,000원</strong></div>
+<div class="result"><div class="flow">새 가격표 4,000원<i>→</i>저장된 A 조회</div><p>캐시가 사라져 새 가격으로 후보를 만들어도 DB에서 이미 저장된 주문 A를 찾습니다. 저장된 총액을 돌려줍니다.</p><strong>주문 A · 6,000원</strong></div>
+<div class="result"><div class="flow">단가 4,000원<i>→</i>수량 2<i>→</i>주문 B</div><p>새로운 주문 B에는 변경된 가격을 적용합니다. A와 B를 모두 승인하면 14,000원입니다.</p><strong>주문 B · 8,000원</strong></div>
+<div class="result"><div class="flow">저장 금액 6,000원<i>→</i>요청 금액 8,000원</div><p>현재 가격표가 올랐어도 기존 주문에 기록된 금액과 일치해야 합니다. 금액 불일치로 승인과 전송 등록이 중단됩니다.</p><strong>409 · AMOUNT_MISMATCH</strong></div></div></div></section>
+
+<section id="part1"><h2>업무에서 쓰는 단어를 자바 객체로 옮기기</h2>
+<h3 class="diff-title">변경 전후의 핵심 코드</h3><div class="duo"><div><b>변경 전 · 5075910</b><div class="code"><header><a href="https://github.com/Ryucho7/orderflow/blob/507591065ae66bf7ff10f0037b7b419040a934d1/src/main/java/io/github/ryucho7/orderflow/OrderService.java">OrderService.java</a><button type="button" class="copy">복사</button></header><pre tabindex="0"><code>Long price = PRICES.get(sku);
+<span class="comment">// 상품 확인 후 저장</span>
+orders.insertOnce(UUID.randomUUID(), key, sku, quantity, price * quantity, clock.instant());</code></pre></div></div><div><b>변경 후 · 2d9dfc9</b><div class="code"><header><a href="https://github.com/Ryucho7/orderflow/blob/2d9dfc94b555a6ca8491a1e7a64d7969e37ff710/src/main/java/io/github/ryucho7/orderflow/order/domain/Purchase.java">Purchase.java</a><button type="button" class="copy">복사</button></header><pre tabindex="0"><code>order.amount = product.priceFor(quantity);</code></pre></div></div></div><p>이전에는 서비스가 가격표를 찾아 직접 곱했습니다. 4단계에서는 상품이 금액을 계산하고 주문이 그 값을 저장합니다. 5단계부터 여러 상품을 담으면서 품목별 금액은 OrderItem에서 찾을 수 있습니다.</p>
+<div class="explain"><h3><span class="ordinal">1.</span>DDD를 이 예제에서 어떻게 읽을까?</h3><p>도메인은 우리가 프로그램으로 다루는 업무 영역입니다. 카페에서 ‘상품’, ‘판매 수량’, ‘주문’이라는 말을 쓴다면 코드에서도 그 의미와 규칙을 이름으로 표현할 수 있습니다. 이 접근이 도메인 주도 설계, DDD의 출발점입니다.</p><div class="code"><header><a href="../../src/main/java/io/github/ryucho7/orderflow/product/domain/SaleQuantity.java">SaleQuantity.java</a><button type="button" class="copy">복사</button></header><pre tabindex="0"><code><span class="kw">public</span> static final int MIN = 1;
+<span class="kw">public</span> static final int MAX = 100;
+
+<span class="kw">public</span> SaleQuantity {
+    <span class="kw">if</span> (value &lt; MIN || value &gt; MAX) {
+        <span class="kw">throw</span> <span class="kw">new</span> IllegalArgumentException(<span class="str">"판매 수량은 1개부터 100개까지입니다."</span>);
+    }
+}</code></pre></div><p><code>new SaleQuantity(2)</code> 두 개는 같은 수량을 뜻합니다. 이런 객체를 값 객체라고 합니다. 생성하는 순간 범위를 확인하므로 HTTP를 거치지 않고 호출해도 0개나 101개가 유효한 값으로 만들어지지 않습니다.</p></div>
+<div class="explain"><h3><span class="ordinal">2.</span>단가를 아는 상품에게 합계를 묻는다</h3><p>상품은 코드와 단가를 갖습니다. 서비스에서 가격표를 꺼내 직접 곱하던 계산을 <code>Product.priceFor()</code>로 옮겼습니다.</p><div class="code"><header><a href="../../src/main/java/io/github/ryucho7/orderflow/product/domain/Product.java">Product.java</a><button type="button" class="copy">복사</button></header><pre tabindex="0"><code><span class="kw">public</span> long priceFor(SaleQuantity quantity) {
+    <span class="kw">return</span> Math.multiplyExact(unitPrice, quantity.value());
+}</code></pre></div><p>단가 3,000원인 상품에 수량 2를 전달하면 6,000원이 반환됩니다. <code>multiplyExact</code>는 결과가 long의 범위를 넘으면 예외를 발생시킵니다. 가격표를 어디서 가져오는지는 <code>ProductCatalog</code>가 담당합니다.</p></div>
+<div class="explain"><h3><span class="ordinal">3.</span>수량이 같아도 주문은 각각 존재한다</h3><p>동일한 두 잔을 다시 사는 경우도 있고 같은 요청을 재시도하는 경우도 있습니다. 주문은 고유한 ID를 가진 엔티티입니다. 현재는 주문 안에 여러 상세 행이 있고 그 일관성을 관리하는 대표 객체가 <code>Purchase</code>입니다.</p><div class="code"><header><a href="../../src/main/java/io/github/ryucho7/orderflow/order/domain/Purchase.java">Purchase.java</a><button type="button" class="copy">복사</button></header><pre tabindex="0"><code><span class="kw">public</span> static Purchase place(String requestKey, Product product,
+                             SaleQuantity quantity, Instant createdAt) {
+    <span class="kw">return</span> place(requestKey, List.of(<span class="kw">new</span> Selection(product, quantity)), createdAt);
+}</code></pre></div><p>이 대표 객체를 애그리거트 루트라고 부릅니다. 단일 상품도 현재는 한 줄짜리 목록으로 바꿉니다. 이렇게 하면 상품이 몇 종류인지와 관계없이 총액과 승인 규칙을 한곳에서 관리할 수 있습니다.</p></div>
+<div class="explain"><h3><span class="ordinal">4.</span>계산할 수 있는 금액과 실제 저장 금액을 구분한다</h3><p>가격이 오른 뒤 Redis의 힌트가 사라지면 새 후보 금액이 8,000원일 수 있습니다. 같은 요청 키로 저장된 주문은 이미 6,000원입니다. 충돌 후 읽어 온 주문과 요청의 일치 여부는 상품 코드와 수량으로 판단합니다.</p><div class="code"><header><a href="../../src/main/java/io/github/ryucho7/orderflow/order/domain/Purchase.java">Purchase.java</a><button type="button" class="copy">복사</button></header><pre tabindex="0"><code>SaleQuantity units = requested.get(item.sku());
+<span class="kw">if</span> (units == null || units.value() != item.quantity()) <span class="kw">return</span> false;</code></pre></div><p>실제 메서드는 비교 전 품목 종류 수도 확인합니다. 동일한 상품과 수량이라면 과거 주문을 그대로 반환합니다. 주문 키를 재사용하면서 수량을 바꾸면 409입니다.</p></div>
+<div class="explain"><h3><span class="ordinal">5.</span>승인 여부를 주문이 판단한다</h3><p>이전 서비스는 승인 시각 필드에 직접 값을 썼습니다. 지금은 <code>approve()</code>가 저장된 합계와 현재 상태를 검사한 뒤 결과를 알려줍니다.</p><div class="code"><header><a href="../../src/main/java/io/github/ryucho7/orderflow/order/domain/Purchase.java">Purchase.java</a><button type="button" class="copy">복사</button></header><pre tabindex="0"><code><span class="kw">if</span> (amount != approvedAmount) <span class="kw">return</span> ApprovalResult.AMOUNT_MISMATCH;
+<span class="kw">if</span> (isPaid()) <span class="kw">return</span> ApprovalResult.ALREADY_PAID;
+paidAt = Objects.requireNonNull(approvedAt);
+<span class="kw">return</span> ApprovalResult.FIRST_APPROVAL;</code></pre></div><p>금액 검사가 먼저입니다. 이미 승인된 주문도 다른 금액이면 거절합니다. 동일한 승인 재시도는 처음 기록한 승인 시각을 보존하므로 일 매출이 다른 날로 옮겨가지 않습니다.</p></div></section>
+
+<section id="part2"><h2>직접 실행해 보기</h2><p>프로젝트 루트에서 PowerShell을 열고 실행하세요. <a href="학습_시작.html#part1">실행 환경 확인</a></p>
+<div class="code"><header><span>PowerShell</span><button type="button" class="copy">복사</button></header><pre tabindex="0"><code>.\gradlew.bat :test --tests "ProductTest" --tests "PurchaseTest" --tests "OrderFlowTest.repricingAfterCacheExpiryPreservesExistingOrderAndDailySales"</code></pre></div><ol><li><code>ProductTest</code>에서 수량과 단가가 잘못된 상품이 만들어지지 않는지 확인합니다.</li><li><code>PurchaseTest</code>에서 새 주문과 기존 주문을 비교하고 이미 승인된 시각이 다시 바뀌지 않는지 확인합니다.</li><li><code>repricingAfterCacheExpiryPreservesExistingOrderAndDailySales()</code>에서 기존 ID·새 ID와 각 금액을 디버거로 비교합니다.</li></ol>
+<div class="evidence"><b>로컬에서 확인한 결과</b><p>테스트 가격표의 차 단가를 3,000원에서 4,000원으로 바꾸고 캐시를 제거했습니다. 같은 주문은 6,000원과 원래 ID를 유지했고, 새 주문은 8,000원으로 만들어져 합계가 14,000원이었습니다.</p></div><p class="hint">가격 변경은 테스트에서 재현했습니다. 실행 중인 가격표와 매장 데이터를 바꾸지 않았습니다. 4단계의 주문은 JPA 엔티티이기도 했으며 6단계에 DB 매핑을 분리했습니다.</p></section>
+<section id="part3"><h2>내 말로 설명해 보기</h2><details><summary>수량 2개와 주문 A는 무엇이 다를까요?</summary><div>수량은 같은 값이면 같은 의미입니다. 주문은 같은 수량·금액이어도 고유한 ID로 각각 관리해야 합니다.</div></details>
+<details><summary>승인 금액 불일치와 HTTP 409는 누가 정할까요?</summary><div>금액 불일치는 Purchase가 판단합니다. 현재 API에서는 OrderService가 사유를 전달하고 OrderApi가 HTTP 상태로 바꿉니다.</div></details></section>
+<section><h2>소스와 참고 자료</h2><div class="refs"><a href="https://github.com/Ryucho7/orderflow/commit/2d9dfc94b555a6ca8491a1e7a64d7969e37ff710">4단계 변경 내역</a><a href="../../src/main/java/io/github/ryucho7/orderflow/adapter/catalog/ProductCatalog.java">상품 가격표</a><a href="../../src/test/java/io/github/ryucho7/orderflow/order/domain/PurchaseTest.java">주문 도메인 테스트</a><a href="../../src/test/java/io/github/ryucho7/orderflow/OrderFlowTest.java">가격 변경 통합 테스트</a></div></section>
+<footer><a href="03_상품별_매출_조회.html">← 3단계</a><a class="primary" href="05_여러_상품을_한_번에_주문하기.html">5단계 여러 상품을 한 번에 주문하기　→</a></footer>
+</article></main></body></html>

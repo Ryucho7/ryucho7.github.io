@@ -49,6 +49,8 @@ publish_lesson 25단계_Kafka_대량소비와_재처리.html events.html
 publish_lesson 26단계_Saga_결제대조와_보상.html saga.html
 publish_lesson 27단계_무중단_조회전환과_자동롤백.html rollout.html
 publish_lesson 28단계_통합_성능개선_보고서와_포트폴리오.html reliability.html
+# 학습 목차와 29편의 본문을 고정 경로로 게시한다.
+node tools/order-study.cjs "$RUNNER_TEMP/site/order-study"
 publish_lesson 29단계_통합_기술면접_질문과_답변.html interview.html
 publish_lesson 30단계_배포_대기와_긴급_복구.html direct.html
 # 기본 주소에는 포트폴리오를, /cafe-3d/에는 기존 3D 체험을 게시한다.

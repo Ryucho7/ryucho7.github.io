@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>13-1 무중단 전환과 복구 · OrderFlow</title>
+<link rel="stylesheet" href="학습.css"><script defer src="실습.js"></script>
+<style>
+/* 앞선 학습 노트의 색과 글꼴을 유지하고, 긴 명령은 모바일에서도 읽히도록 줄바꿈한다. */
+h1,h2,h3{letter-spacing:-.038em;text-wrap:balance}
+.code pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.code header span{min-width:0;overflow-wrap:anywhere}
+h3{margin-top:26px}.choices button,.copy,.check label{min-height:48px}
+.check{margin-top:24px;padding:16px 20px;background:var(--wash);border-radius:10px}
+.check label{display:flex;align-items:center;gap:12px;cursor:pointer}
+.check input{flex:none;width:20px;height:20px;accent-color:var(--teal)}
+.check h3{margin-top:0}
+.tablebox{overflow:auto}td,th{vertical-align:top}td:first-child{width:24%}
+.intro p,section>p{max-width:70ch}
+.notice{padding:16px 20px;margin:20px 0;background:#fff2d5;border-radius:8px;color:#563715}
+.lab .result p{max-width:68ch}.result strong{overflow-wrap:anywhere}
+.arch{background:#f0f6f4;padding:24px;border-radius:12px;margin:22px 0}
+.route{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.route div{flex:1;min-width:0}.route small,.arch figcaption{display:block;color:#405f5b}
+.route i{color:var(--teal);font-size:22px;font-style:normal}
+.arch figcaption{border-top:1px solid #cbded8;padding-top:14px;margin-top:16px;font-size:14px}
+@media(max-width:650px){.route{align-items:start;flex-direction:column;gap:6px}.route i{transform:rotate(90deg);line-height:1}.arch{padding:18px}.route small{display:inline;margin-left:10px}th,td{padding:10px 5px;font-size:14px}.check{padding:14px}.result strong{font-size:16px}.code button.copy{min-height:48px;min-width:48px}.lab .choices{padding-inline:12px}}
+@media print{.arch,.code,details,tr,.check{break-inside:avoid}.code pre,.result{color:#142d32;background:white}.result .flow,.result strong,.result p{color:#142d32}.code header span{color:#142d32}.code header{background:#e9f3f0}}
+
+/* 코드의 긴 경로와 숫자도 모바일에서 읽을 수 있게 줄을 바꾼다. */
+article,td,.code,.notice,.code a,.lab,.flow,summary,li{overflow-wrap:anywhere}
+.code header a{color:inherit;text-decoration:underline;text-underline-offset:4px}
+nav a span{min-width:30px}
+@media(min-width:821px){aside nav a{min-height:32px;padding-block:5px}}
+h2{line-height:1.36}summary{cursor:pointer;padding:14px 0;font-weight:700}
+section>details{border-top:1px solid var(--line)}
+#trial .choices{flex-wrap:wrap}
+#trial .choices button{min-height:48px;flex:1 1 122px}
+#trial .flow{flex-wrap:wrap;white-space:normal}
+#manage li,#host li{margin-bottom:10px}
+@media(max-width:560px){td,th{font-size:14px}#change td:first-child{width:20%}.code header span{font-size:12px}#proof table{table-layout:fixed}}
+
+/* 새 운영 실습은 과거 단계와 같은 글꼴과 복사·인쇄 방식을 유지한다. */
+.lab{margin:32px 0}.lab .choices{flex-wrap:wrap}.lab .choices button{min-height:48px}
+.lab .flow{white-space:normal;flex-wrap:wrap;line-height:1.65}
+section>h2{margin-top:38px}section h2{letter-spacing:-.04em}
+section>p{line-height:1.85}section .compare{margin-top:28px}
+#nav nav a span{min-width:36px}
+.guide-end{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:25px 0}
+@media(max-width:600px){.code header span{font-size:12px}td:first-child{width:34%}}
+</style></head><body>
+<!-- 별도 브라우저에서 강의를 열어도 AWS 요청이나 비용이 발생하지 않는다. -->
+<aside id="nav"><div class="brand"><svg aria-hidden="true" viewBox="0 0 30 34"><path d="M2 2h26v30l-6-4-7 4-7-4-6 4Z" fill="#086a5a"/><path d="M8 10h14M8 16h9M8 22h5" stroke="white" stroke-width="2.4" stroke-linecap="round"/></svg>OrderFlow<button class="menu" aria-label="목차 닫기">닫기</button></div><nav aria-label="학습 순서"><a href="학습_시작.html" ><span>☰</span>학습 목차</a><div class="label navlabel">주문과 매출</div><a href="01_Spring_Boot_프로젝트_시작.html" ><span>01</span>Spring Boot 시작</a><a href="02_주문_생성과_모의_승인.html" ><span>02</span>주문 생성과 모의 승인</a><a href="03_상품별_매출_조회.html" ><span>03</span>상품별 매출 조회</a><div class="label navlabel">설계와 보안</div><a href="04_상품과_주문에_DDD_적용.html" ><span>04</span>상품과 주문에 DDD 적용</a><a href="05_여러_상품을_한_번에_주문하기.html" ><span>05</span>여러 상품 주문하기</a><a href="06_클린_코드와_클린_아키텍처.html" ><span>06</span>클린 코드와 아키텍처</a><a href="07_시큐어_코딩과_Spring_Security.html" ><span>07</span>Spring Security</a><div class="label navlabel">서비스 확장과 운영</div><a href="08_JWT_인증과_권한_관리.html" ><span>08</span>JWT 인증과 권한</a><a href="09_SaaS_멀티테넌트_구조.html" ><span>09</span>SaaS 멀티테넌트</a><a href="10_MSA_서비스_분리.html" ><span>10</span>MSA 서비스 분리</a><a href="11_Kafka_이벤트_처리.html" ><span>11</span>Kafka 이벤트 처리</a><a href="12_APM과_서비스_모니터링.html" ><span>12</span>APM과 모니터링</a><a href="13_부하_테스트와_성능_개선.html"><span>13</span>부하 테스트와 성능 개선</a><a href="14_Maven에서_Gradle로_전환.html" ><span>14</span>Maven에서 Gradle로</a><div class="label navlabel">포트폴리오 실습</div><a href="AWS_인프라_구축과_배포_실습.html"><span>07</span>AWS 인프라와 배포</a><a href="12-2_GitHub_Actions와_Spring_Boot_AWS_자동_배포.html"><span>12-2</span>Spring Boot 자동 배포</a><a href="12-3_실제_API_연결.html"><span>12-3</span>실제 API 연결</a><a href="12-4_방문자_분리와_자동_삭제.html"><span>12-4</span>방문자 분리와 자동 삭제</a><a href="13_AWS_모니터링과_장애_대응.html"><span>13</span>AWS 모니터링과 장애 대응</a><a href="13-1_무중단_전환과_복구.html" aria-current="page"><span>13-1</span>무중단 전환과 복구</a><a href="13-2_정산_조회_부하_테스트와_성능_개선.html"><span>13-2</span>정산 조회 부하 테스트와 성능 개선</a><a href="13-3_AWS_비용_분석과_조회_최적화.html"><span>13-3</span>AWS 비용 분석과 조회 최적화</a><a href="13-4_장애와_복구_이메일_알림.html"><span>13-4</span>장애와 복구 이메일 알림</a><a href="13-5_전체_아키텍처와_면접_연습.html"><span>13-5</span>전체 아키텍처와 면접 연습</a><a href="14-1_주문과_정산_연결.html"><span>14-1</span>주문과 정산 연결</a><a href="14-2_일별·월별_자동_정산.html"><span>14-2</span>일별·월별 자동 정산</a><a href="14-3_취소·부분_환불과_수수료.html"><span>14-3</span>취소·부분 환불과 수수료</a><a href="14-4_마감과_차액_재정산.html"><span>14-4</span>마감과 차액 재정산</a><a href="14-5_매출·정산_대시보드.html"><span>14-5</span>매출·정산 대시보드</a></nav></aside>
+<main><article><div class="toolbar"><button class="menu" aria-controls="nav" aria-expanded="false">☰ 목차</button>
+<div class="crumb"><a href="학습_시작.html">OrderFlow 학습 노트</a>　/　포트폴리오 13-1단계</div>
+<div class="right"><a href="학습_시작.html" class="mobile">전체 과정</a><button class="print">인쇄 · PDF</button></div></div>
+
+<section id="part3"><header class="intro"><p>포트폴리오 13-1 · 무중단 전환과 복구</p><h1>새 앱을 먼저 띄우면 무엇이 달라질까요?</h1><p>공개 요청을 후보 앱에 넘긴 뒤 기본 앱을 교체합니다.</p></header>
+<div class="compare"><div><b>기존 소스</b><p>기존 컨테이너를 바로 교체하므로 Spring Boot가 다시 시작되는 동안 접속이 잠시 끊길 수 있었습니다.</p></div><div><b>변경한 소스</b><p>같은 EC2에서 후보 앱을 먼저 띄웁니다. 공개 체험 요청을 후보에 임시로 넘기고 기본 앱을 교체한 뒤 기본 경로로 돌아옵니다.</p></div></div>
+<h2>1. 가게 계산대를 하나 더 여는 방식입니다</h2>
+<figure class="arch"><div class="route"><div><b>기본 앱</b><small>기존 요청 처리</small></div><i>→</i><div><b>후보 검사</b><small>조회·JAR 확인</small></div><i>→</i><div><b>후보로 전환</b><small>기본 앱 교체</small></div><i>→</i><div><b>기본 복귀</b><small>후보 정리</small></div></div><figcaption>두 앱은 같은 서버 자원을 쓰므로 주문과 정산은 잠금을 걸고 순서대로 교체합니다. 후보에서 주문 전송 워커와 정산 배치 자동 시작을 끕니다.</figcaption></figure>
+<div class="code"><header><span><a href="https://github.com/Ryucho7/orderflow/blob/695028c9a9e479da3bd6fda292946ab8dfc98745/infra/aws/deploy.sh#L48-L49">기존 · 즉시 교체 · deploy.sh 48–49행</a></span><button class="copy">복사</button></header><pre><code>activate() {
+    project up -d --no-deps --no-build --pull never --force-recreate --wait --wait-timeout 210 &quot;$app&quot; &gt;/dev/null 2&gt;&amp;1</code></pre></div>
+<div class="code"><header><span><a href="https://github.com/Ryucho7/orderflow/blob/30469d7af93a4165ac2e501abe5f011566992e72/infra/aws/deploy.sh#L123-L130">현재 · 후보 검사 · deploy.sh 123–130행</a></span><button class="copy">복사</button></header><pre><code>prepare_green() {
+    # 후보의 백그라운드 전송과 배치 실행은 끈다. 주 앱과 동일한 DB를 조회한다.
+    project run -d --no-deps --name &quot;$candidate&quot; --publish &quot;127.0.0.1:$green:$internal&quot; \
+        -e ORDERFLOW_WORKER_ENABLED=false -e SF_AUTO=false &quot;$app&quot; &gt;/dev/null 2&gt;&amp;1 || return 1
+    for step in $(seq 1 65); do
+        if probe_port &quot;$green&quot; 2&gt;/dev/null; then
+            docker exec &quot;$candidate&quot; sha256sum /app/app.jar | grep -q &quot;^$SSM_Digest &quot; || return 1
+            return 0</code></pre></div>
+<p>같은 JAR을 별도 로컬 포트에서 실행합니다. 주문은 빈 방문의 합계, 정산은 가상 매장의 정산 총액으로 실제 응답을 확인합니다. 실행 중인 파일의 해시도 대조합니다.</p>
+<details><summary>NGINX가 새 연결을 넘기는 코드 보기</summary><div class="code"><header><span><a href="https://github.com/Ryucho7/orderflow/blob/30469d7af93a4165ac2e501abe5f011566992e72/infra/aws/deploy.sh#L110-L119">설정 검사와 전환 · deploy.sh 110–119행</a></span><button class="copy">복사</button></header><pre><code>route() {
+    # nginx는 설정 검사 후 새 연결만 넘긴다. 기존 요청이 끝날 때까지 이전 앱을 유지한다.
+    local port=$1 tail
+    if [[ $flow == orders ]]; then tail=/api/v1/playground; else tail=&#x27;/api$uri$is_args$args&#x27;; fi
+    printf &#x27;proxy_pass http://127.0.0.1:%s%s;\n&#x27; &quot;$port&quot; &quot;$tail&quot; &gt; &quot;relay/$flow.next&quot; || return 1
+    chmod 644 &quot;relay/$flow.next&quot; || return 1
+    mv &quot;relay/$flow.next&quot; &quot;relay/$flow.conf&quot; || return 1
+    docker exec flow-relay nginx -t -c /etc/nginx/flow/nginx.conf &gt;/dev/null 2&gt;&amp;1 || return 1
+    docker exec flow-relay nginx -s reload -c /etc/nginx/flow/nginx.conf || return 1
+    sleep 6</code></pre></div>
+<p>nginx -t로 문법을 확인하고 reload로 새 연결을 전환합니다. 기존 연결을 처리할 시간을 두고 후보를 정리합니다. 장시간 연결을 무제한으로 기다리는 구조는 아닙니다.</p></details>
+<div class="lab"><header><h2>어느 쪽이 요청을 받고 있을까요?</h2><p class="hint">버튼으로 상황을 바꿔 보세요. 이 연습은 AWS나 주문 서버에 요청을 보내지 않습니다.</p></header><div class="choices"><button>배포 전</button><button>후보 준비 완료</button><button>후보가 503</button><button>기본 교체 실패</button></div><div aria-live="polite"><div class="result"><div class="flow">공개 API → 기본 앱</div><p>기본 앱이 손님을 받는 동안 후보를 시작합니다.</p><strong>기본 앱이 응답</strong></div><div class="result"><div class="flow">공개 API → 후보 앱</div><p>후보가 조회와 파일 검증을 통과했습니다. 기본 앱을 다시 띄워도 공개 요청은 후보로 갑니다.</p><strong>후보 앱이 응답</strong></div><div class="result"><div class="flow">기본 경로 유지 → 후보 정리</div><p>준비되지 않은 후보로 넘기지 않습니다. 이전 파일을 복구하고 기본 앱을 확인합니다.</p><strong>기존 앱 유지</strong></div><div class="result"><div class="flow">후보 유지 → 직전 JAR 복원 → 재검증</div><p>이전 기본 버전이 조회에 성공한 뒤에만 기본 경로로 돌아갑니다. 복구도 실패하면 미확정 표시를 남겨 후속 배포를 멈춥니다.</p><strong>실행 상태 확인 후 복구</strong></div></div></div>
+<h2>2. AWS에서 측정한 결과</h2>
+<p>2026년 12월 30일 한국시간 11시 43분 56초부터 11시 46분 8초까지 공개 HTTPS 경로를 번갈아 조회했습니다. 초기 측정 도구의 JSON 처리 오류를 수정하고, 두 교체 명령이 시작되기 전부터 새로 수집한 구간만 집계했습니다.</p>
+<table><thead><tr><th>검증</th><th>결과</th></tr></thead><tbody>
+<tr><td><a href="https://github.com/Ryucho7/orderflow/actions/runs/52664996245">주문 배포 30469d7</a></td><td>11시 44분 6초~11시 45분 6초에 SSM 실행. 빈 방문 합계 36회 모두 정상.</td></tr>
+<tr><td><a href="https://github.com/Ryucho7/settlementflow/actions/runs/52665099800">정산 배포 4150751</a></td><td>11시 44분 42초~11시 45분 44초에 SSM 실행. 744행·94억 7천만 원을 36회 모두 확인.</td></tr>
+<tr><td>후보 실패 연습</td><td>별도의 로컬 시험 응답이 503일 때 준비 검사가 실패하고 기본 경로와 정상 응답이 유지됐습니다.</td></tr>
+</tbody></table>
+<div class="notice"><b>면접에서 설명할 범위</b> 단일 EC2에서 공개 체험 API를 전환하는 동안 조회 표본 72건에서 실패가 관찰되지 않았습니다. 모든 순간의 가용성, 쓰기 요청의 무중단, 호스트 장애와 가용 영역 장애까지 보장하지 않습니다. SSM으로 직접 접속하는 기본 포트에는 교체 간격이 있을 수 있습니다.</div>
+<h2>3. 재배포 전에 확인할 것</h2>
+<p>두 앱의 SSM 문서는 버전 2로 갱신했습니다. 저장소의 deploy.sh를 바꾸면 실행 중인 SSM 문서도 별도 갱신해 두 내용이 맞는지 확인하세요. 교체 작업이 미확정이면 새 실행부터 누르지 말고 명령 상태, 프록시 경로와 컨테이너 해시를 대조합니다.</p>
+<p>실습 서버는 자동 종료되지 않습니다. API 요청 제한은 비용 상한이 아닙니다. 종료 시 배포를 멈추고 13단계 스택의 API·경보·네트워크 연결부터 정리한 뒤 12-2와 7단계 순서로 진행합니다. DB와 공유 인증 공급자는 삭제 전에 사용처와 보관 범위를 확인하세요.</p>
+<p><a href="https://nginx.org/en/docs/control.html">NGINX 설정 전환 설명</a> · <a href="https://ryucho7.github.io/#infra-tech">포트폴리오 개발 이야기</a></p>
+</section><footer class="guide-end"><a href="13_AWS_모니터링과_장애_대응.html">이전 실습</a><a href="13-2_정산_조회_부하_테스트와_성능_개선.html">13-2 정산 조회 실습</a></footer></article></main></body></html>

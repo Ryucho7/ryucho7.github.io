@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maven에서 Gradle로 전환 · OrderFlow</title>
+<link rel="stylesheet" href="학습.css"><script defer src="실습.js"></script>
+</head>
+<body>
+<!-- 로컬 파일에서도 읽을 수 있도록 본문과 결과를 HTML에 모두 담았다. -->
+<aside id="nav"><div class="brand"><svg aria-hidden="true" viewBox="0 0 30 34"><path d="M2 2h26v30l-6-4-7 4-7-4-6 4Z" fill="#086a5a"/><path d="M8 10h14M8 16h9M8 22h5" stroke="white" stroke-width="2.4" stroke-linecap="round"/></svg>OrderFlow<button class="menu" aria-label="목차 닫기">닫기</button></div><nav aria-label="학습 순서"><a href="학습_시작.html" ><span>☰</span>학습 목차</a><div class="label navlabel">주문과 매출</div><a href="01_Spring_Boot_프로젝트_시작.html" ><span>01</span>Spring Boot 시작</a><a href="02_주문_생성과_모의_승인.html" ><span>02</span>주문 생성과 모의 승인</a><a href="03_상품별_매출_조회.html" ><span>03</span>상품별 매출 조회</a><div class="label navlabel">설계와 보안</div><a href="04_상품과_주문에_DDD_적용.html" ><span>04</span>상품과 주문에 DDD 적용</a><a href="05_여러_상품을_한_번에_주문하기.html" ><span>05</span>여러 상품 주문하기</a><a href="06_클린_코드와_클린_아키텍처.html" ><span>06</span>클린 코드와 아키텍처</a><a href="07_시큐어_코딩과_Spring_Security.html" ><span>07</span>Spring Security</a><div class="label navlabel">서비스 확장과 운영</div><a href="08_JWT_인증과_권한_관리.html" ><span>08</span>JWT 인증과 권한</a><a href="09_SaaS_멀티테넌트_구조.html" ><span>09</span>SaaS 멀티테넌트</a><a href="10_MSA_서비스_분리.html" ><span>10</span>MSA 서비스 분리</a><a href="11_Kafka_이벤트_처리.html" ><span>11</span>Kafka 이벤트 처리</a><a href="12_APM과_서비스_모니터링.html" ><span>12</span>APM과 모니터링</a><a href="13_부하_테스트와_성능_개선.html"><span>13</span>부하 테스트와 성능 개선</a><a href="14_Maven에서_Gradle로_전환.html" aria-current="page"><span>14</span>Maven에서 Gradle로</a></nav><div class="toc"><div class="label">이 페이지에서</div><a href="#part0">실습 미리보기</a><a href="#part1">소스 따라가기</a><a href="#part2">직접 실행하기</a><a href="#timing">빌드 시간 비교</a><a href="#part3">복습 문제</a></div></aside>
+<main><article>
+<div class="toolbar"><button class="menu" aria-controls="nav" aria-expanded="false">☰ 목차</button><div class="crumb"><a href="학습_시작.html">OrderFlow 학습 노트</a>　/　14단계</div><div class="right"><a href="학습_시작.html" class="mobile">전체 과정</a><button class="print">인쇄 · PDF</button></div></div>
+<header class="intro"><div class="chapter">14단계　·　14 / 14</div><h1>Maven에서 Gradle로 전환</h1><p>Android Studio에서 모듈을 골라 빌드했던 방식으로 주문 서버와 집계 서버를 나눠 봅니다. 실행 JAR은 만들어졌는데 테스트에서만 PostgreSQL 타입을 찾지 못했던 이유까지 따라갑니다.</p></header>
+<div class="compare"><div><b>기존 소스 · 566ffee</b><p>주문 앱과 집계 앱의 pom.xml을 따로 읽었습니다. 두 앱을 검증하려면 Maven을 두 번 실행해야 했습니다.</p></div><div><b>이번 변경 · 9ccbf39</b><p>두 앱의 소스, DB 스키마와 API는 그대로 두고 루트 Wrapper에서 두 프로젝트를 선택합니다. POM은 이전 결과를 재현하기 위해 남겨 뒀습니다.</p></div></div>
+<section id="part0" style="margin-top:0"><div class="lab"><header><h2>오늘 바꾼 코드는 어느 앱에 있나요?</h2><p class="hint">대상을 고르면 PowerShell 명령과 예상 결과가 바뀝니다. 브라우저에서는 명령을 실행하지 않습니다.</p></header>
+<div class="choices" role="group" aria-label="검증 대상"><button type="button" aria-pressed="true">두 앱 전체 검증</button><button type="button" aria-pressed="false">주문 앱만 검증</button><button type="button" aria-pressed="false">집계 앱만 검증</button><button type="button" aria-pressed="false">롤백 테스트 한 개</button></div>
+<div aria-live="polite"><div class="result"><strong>두 앱 · 전체 검증</strong><div class="code"><header><span>PowerShell</span><button type="button" class="copy">복사</button></header><pre tabindex="0"><code>.\gradlew.bat clean build</code></pre></div><p>주문과 집계 앱의 테스트 54개와 2개를 실행하고, 각각 실행 JAR을 만듭니다. 앞에 콜론을 붙이지 않은 작업 이름은 두 프로젝트에서 찾습니다.</p></div>
+<div class="result"><strong>루트 · 주문 테스트 54개</strong><div class="code"><header><span>PowerShell</span><button type="button" class="copy">복사</button></header><pre tabindex="0"><code>.\gradlew.bat :clean :build</code></pre></div><p>루트를 가리키는 콜론으로 작업 범위를 한정합니다. 주문 엔티티를 컴파일하면서 QueryDSL Q 타입을 다시 만듭니다.</p></div>
+<div class="result"><strong>:ledger · 집계 테스트 2개</strong><div class="code"><header><span>PowerShell</span><button type="button" class="copy">복사</button></header><pre tabindex="0"><code>.\gradlew.bat :ledger:clean :ledger:build</code></pre></div><p>집계 소비자와 JDBC 계층을 검사합니다. 주문 앱을 빌드하지 않고 집계 서버만 확인할 때 쓰세요.</p></div>
+<div class="result"><strong>주문 앱 · 테스트 1개</strong><div class="code"><header><span>PowerShell</span><button type="button" class="copy">복사</button></header><pre tabindex="0"><code>.\gradlew.bat :test --tests <span class="str">"OrderFlowTest.outboxFailureRollsBackApproval"</span></code></pre></div><p>승인과 전송 대기 행을 함께 저장하는 테스트를 실행합니다. Gradle은 클래스와 메서드 이름을 점으로 연결합니다.</p></div></div></div>
+<h3 class="diff-title">Android에서 하던 작업과 연결하기</h3>
+<div class="table"><table><thead><tr><th scope="col">Android에서 익숙한 작업</th><th scope="col">OrderFlow에서 찾을 위치</th><th scope="col">확인할 결과</th></tr></thead><tbody><tr><td>settings.gradle에서 모듈 등록</td><td>루트의 settings.gradle</td><td>주문은 루트, 집계는 :ledger</td></tr><tr><td>앱 모듈별 빌드 스크립트</td><td>build.gradle · ledger/build.gradle</td><td>공통 설정과 앱별 라이브러리</td></tr><tr><td>assembleDebug로 APK 생성</td><td>:bootJar · :ledger:bootJar</td><td>각각 독립 실행하는 Spring Boot JAR</td></tr><tr><td>Room 같은 코드 생성기 설정</td><td>Java annotationProcessor</td><td>QueryDSL QOrderRow.java</td></tr><tr><td>Gradle JDK와 Wrapper 지정</td><td>JDK 21 · Gradle 8.14.9</td><td>개인 PC와 CI의 빌드 도구 버전 고정</td></tr></tbody></table></div>
+<p>Android의 빌드 변형과 서버의 실행 설정은 구분하세요. 여기서는 같은 실행 JAR을 만들고 DB 접속 정보와 키를 실행 환경에서 주입합니다. 기본 이미지와 관측용 이미지도 같은 앱 JAR을 씁니다.</p></section>
+<section id="part1"><h2>이전 파일과 현재 코드를 나란히 읽기</h2><p>파일 이름을 누르면 실제 소스가 열립니다. 비교에 필요한 부분만 발췌했으므로 전체 블록을 교체할 때는 원본 파일을 확인하세요.</p>
+<div class="explain"><h3><span class="ordinal">1.</span>settings.gradle에서 두 앱을 연결합니다</h3><p>Android 프로젝트에서 <code>include ':app'</code>으로 앱을 연결하던 방식을 떠올려 보세요. 기존에는 두 폴더에서 Maven을 각각 실행했습니다. 이번에는 루트 자체가 주문 앱이고 여기에 집계 앱을 추가했습니다.</p><div class="duo"><div><b>기존 Maven</b><div class="code"><header><span>PowerShell</span><button type="button" class="copy">복사</button></header><pre tabindex="0"><code><span class="comment"># 주문 앱</span>
+mvn -B -ntp clean verify
+<span class="comment"># 집계 앱</span>
+mvn -B -ntp -f ledger/pom.xml clean verify</code></pre></div></div><div><b>현재 Gradle</b><div class="code"><header><a href="../../settings.gradle">settings.gradle</a><button type="button" class="copy">복사</button></header><pre tabindex="0"><code>rootProject.name = <span class="str">'orderflow'</span>
+include <span class="str">'ledger'</span></code></pre></div></div></div><p><code>:</code>는 루트, <code>:ledger</code>는 하위 프로젝트의 경로입니다. 이 저장소에는 <code>:app</code>이나 <code>:orderflow</code> 모듈이 따로 없어요. <code>include</code>만으로 두 앱이 서로의 클래스를 참조하지 않습니다. API와 Kafka를 통해 통신하는 구조는 그대로입니다.</p></div>
+<div class="explain"><h3><span class="ordinal">2.</span>부모 POM의 역할을 세 군데로 나눴습니다</h3><p>주문 POM과 집계 POM에는 같은 Spring Boot 부모와 Java 버전이 있었습니다. 루트 <code>build.gradle</code>의 <code>plugins</code>에서 플러그인 버전을 고정하고, <code>allprojects</code>에서 두 앱에 공통 설정을 적용합니다. 아래 코드는 설명을 위해 일부만 발췌했습니다.</p><div class="duo"><div><b>기존 Maven</b><div class="code"><header><a href="../../pom.xml">pom.xml</a><button type="button" class="copy">복사</button></header><pre tabindex="0"><code>&lt;parent&gt;
+  &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+  &lt;artifactId&gt;spring-boot-starter-parent&lt;/artifactId&gt;
+  &lt;version&gt;3.5.16&lt;/version&gt;
+  &lt;relativePath/&gt;
+&lt;/parent&gt;
+&lt;!-- properties 내부 --&gt;
+&lt;java.version&gt;21&lt;/java.version&gt;</code></pre></div></div><div><b>현재 Gradle</b><div class="code"><header><a href="../../build.gradle">build.gradle</a><button type="button" class="copy">복사</button></header><pre tabindex="0"><code>plugins {
+    id <span class="str">'java'</span>
+    id <span class="str">'org.springframework.boot'</span> version <span class="str">'3.5.16'</span>
+}
+allprojects {
+    apply plugin: <span class="str">'java'</span>
+    apply plugin: <span class="str">'org.springframework.boot'</span>
+    java {
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(21)
+        }
+    }
+}</code></pre></div></div></div><p>Java 플러그인은 컴파일과 테스트를, Boot 플러그인은 <code>bootJar</code>와 <code>bootRun</code>을 제공합니다. Android의 <code>assembleDebug</code>처럼 특정 빌드 결과물을 만드는 작업이 <code>bootJar</code>입니다. 결과물은 JVM에서 실행하는 JAR입니다. 두 앱에 같은 버전 기준을 적용하는 부분은 아래 BOM에서 확인하세요.</p></div>
+<div class="explain"><h3><span class="ordinal">3.</span>BOM과 implementation으로 공통 의존성을 정리합니다</h3><p>Android에서 Compose BOM을 써 봤다면 같은 원리입니다. BOM은 라이브러리 버전 조합을 관리합니다. 실제로 필요한 라이브러리 이름은 각각 선언해야 해요.</p><div class="duo"><div><b>기존 Maven</b><div class="code"><header><a href="../../pom.xml">pom.xml</a><button type="button" class="copy">복사</button></header><pre tabindex="0"><code>&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-web&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre></div></div><div><b>현재 Gradle</b><div class="code"><header><a href="../../build.gradle">build.gradle</a><button type="button" class="copy">복사</button></header><pre tabindex="0"><code><span class="comment">// allprojects의 dependencies 블록 내부</span>
+implementation platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+implementation <span class="str">'org.springframework.boot:spring-boot-starter-web'</span></code></pre></div></div></div><p>웹과 관측 기능은 공통 블록에 있고, 주문 앱만 쓰는 JPA·Redis와 JWT 의존성은 루트 전용 <code>dependencies</code>에 있습니다. 버전 번호가 생략된 이유는 Boot 버전에 맞는 BOM 제약이 적용되기 때문입니다.</p></div>
+<div class="explain"><h3><span class="ordinal">4.</span>집계 앱에는 Kafka 소비자와 JDBC만 추가합니다</h3><p><code>ledger/pom.xml</code>에서 가져온 의존성 중 공통 블록에 이미 있는 항목은 반복하지 않습니다. 이 모듈에는 소비자와 저장소에 꼭 필요한 부분이 남습니다.</p><div class="duo"><div><b>기존 Maven</b><div class="code"><header><a href="../../ledger/pom.xml">pom.xml</a><button type="button" class="copy">복사</button></header><pre tabindex="0"><code>&lt;dependency&gt;
+  &lt;groupId&gt;org.springframework.kafka&lt;/groupId&gt;
+  &lt;artifactId&gt;spring-kafka&lt;/artifactId&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+  &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+  &lt;artifactId&gt;spring-boot-starter-jdbc&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre></div></div><div><b>현재 Gradle</b><div class="code"><header><a href="../../ledger/build.gradle">build.gradle</a><button type="button" class="copy">복사</button></header><pre tabindex="0"><code>dependencies {
+    implementation <span class="str">'org.springframework.kafka:spring-kafka'</span>
+    implementation <span class="str">'org.springframework.boot:spring-boot-starter-jdbc'</span>
+}</code></pre></div></div></div><p><code>implementation project(':ledger')</code>를 주문 앱에 추가하면 집계 코드가 주문 앱의 의존성이 됩니다. 별도로 배포하려는 목적에 맞게 이 연결을 두지 않았습니다. <code>:ledger:bootJar</code>만 실행해도 주문 앱의 엔티티를 컴파일할 필요가 없습니다.</p></div>
+<div class="explain"><h3><span class="ordinal">5.</span>QueryDSL이 QOrderRow를 만드는 순간을 확인합니다</h3><p>Android의 Room에서 코드 생성기를 별도 설정했던 경험과 연결해 보세요. 여기는 Java 프로젝트라서 <code>annotationProcessor</code>를 씁니다. 컴파일 중 프로세서가 JPA 엔티티를 읽고 타입 안전한 쿼리에 쓰는 Q 클래스를 만듭니다.</p><div class="duo"><div><b>기존 Maven</b><div class="code"><header><a href="../../pom.xml">pom.xml</a><button type="button" class="copy">복사</button></header><pre tabindex="0"><code>&lt;annotationProcessorPaths&gt;
+  &lt;path&gt;
+    &lt;groupId&gt;com.querydsl&lt;/groupId&gt;
+    &lt;artifactId&gt;querydsl-apt&lt;/artifactId&gt;
+    &lt;version&gt;${querydsl.version}&lt;/version&gt;
+    &lt;classifier&gt;jakarta&lt;/classifier&gt;
+  &lt;/path&gt;
+  &lt;!-- Jakarta Persistence API도 등록 --&gt;
+&lt;/annotationProcessorPaths&gt;</code></pre></div></div><div><b>현재 Gradle</b><div class="code"><header><a href="../../build.gradle">build.gradle</a><button type="button" class="copy">복사</button></header><pre tabindex="0"><code>implementation <span class="str">'com.querydsl:querydsl-jpa:5.1.0:jakarta'</span>
+annotationProcessor platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES)
+annotationProcessor <span class="str">'com.querydsl:querydsl-apt:5.1.0:jakarta'</span>
+annotationProcessor <span class="str">'jakarta.persistence:jakarta.persistence-api'</span></code></pre></div></div></div><p><code>querydsl-jpa</code>는 앱 코드가 사용하고 <code>querydsl-apt</code>는 컴파일러가 사용합니다. 프로세서 쪽에도 별도의 BOM과 Jakarta API가 필요합니다. <code>:compileJava</code> 후 <code>build/generated/sources/annotationProcessor/java/main</code>에서 <code>QOrderRow.java</code>를 찾아보세요. 자동 생성 파일은 Git에 올리지 않습니다.</p></div>
+<div class="explain"><h3><span class="ordinal">6.</span>실제 전환 오류를 해결합니다</h3><p>첫 Gradle 빌드는 <code>:bootJar</code>를 통과한 뒤 <code>:compileTestJava</code>에서 멈췄습니다. <code>OrderFlowTest</code>가 롤백 테스트에서 <code>org.postgresql.util.PSQLException.class</code>를 직접 참조하기 때문입니다. Maven의 runtime 범위와 Gradle의 runtimeOnly가 테스트 컴파일에서 다르게 동작한 사례입니다.</p><div class="duo"><div><b>기존 Maven</b><div class="code"><header><a href="../../pom.xml">pom.xml</a><button type="button" class="copy">복사</button></header><pre tabindex="0"><code>&lt;dependency&gt;
+    &lt;groupId&gt;org.postgresql&lt;/groupId&gt;
+    &lt;artifactId&gt;postgresql&lt;/artifactId&gt;
+    &lt;scope&gt;runtime&lt;/scope&gt;
+&lt;/dependency&gt;</code></pre></div></div><div><b>현재 Gradle</b><div class="code"><header><a href="../../build.gradle">build.gradle</a><button type="button" class="copy">복사</button></header><pre tabindex="0"><code><span class="comment">// 두 앱의 실행 시점</span>
+runtimeOnly <span class="str">'org.postgresql:postgresql'</span>
+
+<span class="comment">// 오류 해결을 위해 주문 앱 테스트에 추가</span>
+testCompileOnly <span class="str">'org.postgresql:postgresql'</span></code></pre></div></div></div><p><code>runtimeOnly</code>는 테스트 실행 시 드라이버를 제공하지만 테스트 소스를 컴파일할 때는 보이지 않습니다. <code>testCompileOnly</code>를 더해 테스트 컴파일러가 예외 타입을 읽게 했습니다. 주문 앱의 일반 코드에 드라이버 구현 의존성을 추가할 필요가 없습니다.</p></div>
+<div class="explain"><h3><span class="ordinal">7.</span>테스트 검색과 API 인수 이름도 보존합니다</h3><p>이전에는 Boot 부모와 Maven Surefire 설정의 도움을 받았습니다. 이제 Gradle의 <code>Test</code> 작업에 JUnit Platform을 지정합니다. Spring MVC가 HTTP 경로의 <code>id</code> 같은 인수 이름을 읽을 수 있도록 컴파일 옵션도 명시했습니다.</p><div class="duo"><div><b>기존 Maven</b><div class="code"><header><a href="../../pom.xml">pom.xml</a><button type="button" class="copy">복사</button></header><pre tabindex="0"><code>&lt;dependency&gt;
+  &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+  &lt;artifactId&gt;spring-boot-starter-test&lt;/artifactId&gt;
+  &lt;scope&gt;test&lt;/scope&gt;
+&lt;/dependency&gt;</code></pre></div></div><div><b>현재 Gradle</b><div class="code"><header><a href="../../build.gradle">build.gradle</a><button type="button" class="copy">복사</button></header><pre tabindex="0"><code>testImplementation <span class="str">'org.springframework.boot:spring-boot-starter-test'</span>
+testRuntimeOnly <span class="str">'org.junit.platform:junit-platform-launcher'</span>
+
+<span class="comment">// allprojects의 작업 설정</span>
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+}
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs.add(<span class="str">'-parameters'</span>)
+}</code></pre></div></div></div><p>성공 문구와 실제 테스트 수를 함께 확인하세요. <code>build/reports/tests/test/index.html</code>과 <code>ledger/build/reports/tests/test/index.html</code>을 열면 각각 54개와 2개를 확인할 수 있습니다. 아래의 개별 테스트를 실행하면 보고서도 해당 범위로 바뀝니다.</p></div>
+<div class="explain"><h3><span class="ordinal">8.</span>Docker 이미지와 GitHub Actions도 같은 Wrapper로 바꿉니다</h3><p>기존 Dockerfile에서는 Maven이 설치된 이미지에서 <code>package</code>를 실행했습니다. 이제 JDK 21 이미지에서 저장소의 Wrapper를 실행합니다. 빌드 경로도 <code>target</code>에서 <code>build/libs</code>로 옮겼습니다.</p><div class="duo"><div><b>기존 Maven</b><div class="code"><header><span>기존 Dockerfile</span><button type="button" class="copy">복사</button></header><pre tabindex="0"><code>COPY pom.xml .
+COPY src/main src/main
+RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp -Dmaven.test.skip=true package
+COPY --<span class="kw">from</span>=build /src/target/orderflow-*.jar app.jar</code></pre></div></div><div><b>현재 Gradle</b><div class="code"><header><a href="../../Dockerfile">Dockerfile</a><button type="button" class="copy">복사</button></header><pre tabindex="0"><code>COPY gradlew settings.gradle build.gradle ./
+COPY gradle/wrapper/ gradle/wrapper/
+COPY ledger/build.gradle ledger/
+RUN chmod +x gradlew
+COPY src/main src/main
+RUN --mount=type=cache,target=/root/.gradle ./gradlew --no-daemon :bootJar
+COPY --<span class="kw">from</span>=build /src/build/libs/orderflow-*.jar app.jar</code></pre></div></div></div><p>위 예시는 빌드와 런타임 단계의 주요 줄을 모았습니다. 집계 이미지도 공용 Wrapper가 필요해 빌드 컨텍스트를 루트로 변경했습니다. 직접 빌드하려면 루트에서 <code>docker build -f ledger/Dockerfile .</code>을 실행합니다. 기존 Compose 명령은 같습니다. GitHub Actions는 <code>./gradlew --no-daemon clean build</code>로 테스트와 두 실행 JAR을 확인합니다.</p></div></section>
+<section id="part2"><h2>직접 실행해 보기</h2>
+<p>JDK 21과 실행 중인 Docker를 준비하고 저장소 루트에서 PowerShell을 엽니다. Gradle은 따로 설치하지 않아도 됩니다. 처음 실행하면 Wrapper가 지정한 배포본을 내려받고 등록된 체크섬과 비교합니다. macOS와 Linux에서는 <code>./gradlew</code>를 사용하세요.</p>
+<div class="code"><header><span>PowerShell</span><button type="button" class="copy">복사</button></header><pre tabindex="0"><code>.\gradlew.bat --version
+.\gradlew.bat projects
+.\gradlew.bat clean build</code></pre></div>
+<ol><li>프로젝트 목록에서 <code>orderflow</code>와 <code>:ledger</code>를 찾습니다. IDE가 빌드 도구를 물으면 Gradle을 선택하고 Gradle JVM을 21로 설정합니다.</li><li>아래 명령으로 생성된 Q 클래스, 두 실행 파일과 테스트 보고서를 확인합니다. <code>clean</code>은 해당 도구의 이전 빌드 결과를 정리합니다.</li><li>DB에서 강제로 예외를 일으키는 테스트의 <code>hasRootCauseInstanceOf</code>에 중단점을 걸고, PostgreSQL 예외 타입을 읽을 수 있는지 확인합니다.</li></ol>
+<div class="code"><header><span>PowerShell</span><button type="button" class="copy">복사</button></header><pre tabindex="0"><code>Get-ChildItem build/generated -Recurse -Filter QOrderRow.java
+Get-ChildItem build/libs, ledger/build/libs -Filter *.jar
+Invoke-Item build/reports/tests/test/index.html
+Invoke-Item ledger/build/reports/tests/test/index.html</code></pre></div>
+<h3 class="diff-title">같은 테스트를 두 도구로 실행하기</h3>
+<div class="code"><header><span>PowerShell</span><button type="button" class="copy">복사</button></header><pre tabindex="0"><code><span class="comment"># 기존 Maven · Maven 3.9 설치 시 실행</span>
+mvn -B -ntp "-Dtest=OrderFlowTest#outboxFailureRollsBackApproval" test
+<span class="comment"># 현재 Gradle · 루트 주문 앱에서 이 메서드만 선택</span>
+.\gradlew.bat :test --tests "OrderFlowTest.outboxFailureRollsBackApproval"</code></pre></div>
+<div class="evidence"><b>로컬에서 확인한 결과</b><p>두 빌드 모두 주문 테스트 54개와 집계 테스트 2개가 통과했습니다. 각 실행 JAR의 BOOT-INF/lib 파일 목록은 주문 104개, 집계 57개로 Maven과 Gradle이 일치했습니다. BOOT-INF/classes 아래의 파일 경로도 각각 77개, 7개로 같았습니다. JAR 자체의 바이트 일치 여부는 비교하지 않았습니다.</p></div>
+<p>격리한 Docker 실습에서 JWT 갱신, 매장 분리, 집계 중단 시 503, 복구 후 Kafka 중복 방지와 두 서비스의 동일 트레이스도 확인했습니다. 앱 데이터가 추가되는 실습 절차와 주의점은 <a href="학습_시작.html#part2">실습 데이터 안내</a>에 있습니다.</p></section>
+<section id="timing"><h2>두 앱을 다시 빌드하는 데 걸린 시간</h2>
+<p>두 앱의 컴파일, 전체 테스트와 실행 JAR 생성이 끝날 때까지의 시간을 측정했습니다. 표의 값은 초 단위입니다.</p>
+<div class="table"><table><thead><tr><th scope="col">도구</th><th scope="col">1회</th><th scope="col">2회</th><th scope="col">3회</th><th scope="col">중앙값</th></tr></thead><tbody><tr><td>Maven 3.9.9</td><td>29.44</td><td>28.62</td><td>29.27</td><td>29.27초</td></tr><tr><td>Gradle 8.14.9</td><td>24.12</td><td>23.49</td><td>24.24</td><td>24.12초</td></tr></tbody></table></div>
+<p>이 PC에서는 중앙값이 5.15초 차이 났습니다. 기존 POM 두 개를 별도 프로세스로 실행한 시간과 Gradle 데몬을 재사용해 한 번에 두 앱을 빌드한 시간을 비교했습니다. 실행 방식도 달라 이 수치를 모든 프로젝트의 속도 차이로 일반화할 수 없습니다.</p>
+<p class="hint">Windows · JDK 21 · Docker 실행 상태. 두 도구 모두 기존 의존성 캐시를 사용했고 Gradle 작업 결과 캐시는 껐습니다. 준비 회차를 제외한 뒤 홀수 회차는 Maven부터, 짝수 회차는 Gradle부터 측정했습니다. 한 파일만 고친 증분 빌드나 최초 설치 시간은 측정하지 않았습니다.</p>
+<div class="code"><header><span>PowerShell</span><button type="button" class="copy">복사</button></header><pre tabindex="0"><code><span class="comment"># PowerShell에서 두 도구의 준비 회차와 본 측정 3회를 실행합니다.</span>
+./scripts/compare-builds.ps1</code></pre></div>
+<p>재현할 때는 <code>RESULT 0</code>을 제외하고 각 도구의 값 세 개를 정렬한 뒤 가운데 값을 비교하세요. Maven 실행 파일도 PATH에 있어야 합니다.</p></section>
+<section id="part3"><h2>내 말로 설명해 보기</h2><details><summary>왜 :build와 build 결과가 다를까요?</summary><div>루트에서 build를 실행하면 두 앱의 build 작업이 대상입니다. :build는 루트 작업 이름을 정확히 지정합니다. 이 프로젝트의 주문 앱은 집계 모듈에 직접 의존하지 않습니다.</div></details>
+<details><summary>실행 JAR 생성에 성공하면 테스트도 통과했다는 뜻일까요?</summary><div>bootJar는 테스트를 실행하지 않습니다. 실제로 주문 JAR이 만들어진 뒤 테스트 소스가 PSQLException을 읽지 못했습니다. 전체 검증에는 build를 사용하세요.</div></details>
+<details><summary>같은 의존성을 한 번 더 선언했는데 JAR에 드라이버가 두 개 들어갈까요?</summary><div>testCompileOnly는 테스트 컴파일에만 적용됩니다. 실행 파일에는 runtimeOnly로 공급된 PostgreSQL 드라이버가 들어갑니다.</div></details>
+<details><summary>매출 조회 응답도 5초 빨라졌나요?</summary><div>여기서 측정한 값은 두 앱을 빌드하는 시간입니다. 매출 조회 지연은 13단계에서 별도로 측정한 HTTP 응답 시간입니다.</div></details></section>
+<section><h2>소스와 참고 자료</h2><div class="refs">
+<a href="https://github.com/Ryucho7/orderflow/commit/9ccbf39c2a2ffc625063b10ad5e1bd944a34a328">14단계 변경 내역</a>
+<a href="../../gradle/wrapper/gradle-wrapper.properties">Wrapper 버전과 체크섬</a><a href="../../src/test/java/io/github/ryucho7/orderflow/OrderFlowTest.java">롤백 테스트</a><a href="../../ledger/Dockerfile">집계 Dockerfile</a><a href="../../.github/workflows/verify.yml">GitHub Actions</a><a href="../../scripts/compare-builds.ps1">측정 스크립트</a>
+<a href="https://docs.gradle.org/current/userguide/migrating_from_maven.html">Gradle 전환 안내</a><a href="https://docs.spring.io/spring-boot/3.5/gradle-plugin/index.html">Spring Boot 3.5 플러그인</a></div></section>
+<footer><a href="13_부하_테스트와_성능_개선.html">← 13단계</a><a class="primary" href="학습_시작.html">학습 목차로 돌아가기　→</a></footer>
+</article></main></body></html>
