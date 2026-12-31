@@ -586,8 +586,113 @@ function createCafe(canvas) {
   box(tower,coral,0,.83,1,.54,.17,.04);
   pack(tower);
   lamp(dcX+5.68,3.92);tree(root,dcX-5.86,1.3,3.54,1.92,leaves);
+  // 배달센터, 상점 두 곳과 주거 블록을 잇는다. 도로 거리는 서버의 m 단위와 구분한다.
+  const hubX=-32;
+  let courier=false,rideX=hubX;
+  const {bike,setRide}=(()=>{
+  const hub=group(scene,hubX),roof='#d45536',post='#ffb84d',ink='#234345';
+  box(hub,ivory,0,3,-1.42,9,6,5.64,.17);
+  box(hub,roof,0,6.05,-1.42,9.48,.43,6.11,.14);
+  for(let j=-3;j<=3;j++){
+    box(hub,ink,1.16*j,4.83,1.4,1,1.76,.13,.04);
+    box(hub,glass,1.16*j,4.88,1.47,.89,1.56,.08);
+    box(hub,cream,1.16*j,4.81,1.53,.94,.08,.08);
+  }
+  for(const s of [-1,1]){
+    box(hub,ink,s*2.08,1.51,1.48,3.61,3.03,.23,.08);
+    for(let i=0;i<8;i++)box(hub,'#629992',s*2.08,2.89-i*.21,1.63,3.38,.18,.088,.025);
+    for(let j=0;j<4;j++){
+      const x=s*2.1+(j-1.5)*.78;
+      box(hub,j%2?post:'#e59e6a',x,.47,1.72,.74,.92,.86,.045);
+      box(hub,cream,x,.62,2.17,.31,.19,.03);
+    }
+    plant(hub,s*4.26,.01,2.22,1.05,ivory,true);
+  }
+  box(hub,roof,0,3.63,1.89,9.46,1.05,1.45,.15);
+  label(hub,'상점가  배달센터',cream,0,3.66,2.64,6.3,.82);
+  for(let i=0;i<3;i++){
+    box(hub,post,-.9+i*.9,6.89,-.82,.85,1.19,1.4,.11);
+    box(hub,cream,-.9+i*.9,6.89,-.11,.21,1.2,.05);
+  }
+  pack(hub);
+  const toStreet=m=>m<=640?m*.02:12.8+(m-640)*.03;
+  const blocks=group(scene);
+  box(blocks,'#9da593',10,-.58,20,154,.4,80);
+  box(blocks,'#9c9992',12,-.23,12,130,.12,12);
+  for(let i=-48;i<=62;i++){
+    if(i>=-33&&i<=33)continue;
+    box(blocks,'#efcbaa',i*1.14,-.12,2.02,1.137,.22,8.19);
+    box(blocks,cream,i*1.14,-.1,6.21,1.128,.22,.35,.02);
+    if(i%2===0)box(blocks,cream,i*1.14,-.14,6.79,1.24,.02,.075);
+  }
+  for(const [i,m] of [1460,1830,2170].entries()){
+    const x=toStreet(m),color=[jade,roof,'#506f9d'][i],levels=[3,2,4][i];
+    box(blocks,ivory,x,levels+1,-1.2,7.7,levels*2+2,5,.14);
+    for(let f=0;f<levels;f++){
+      for(let j=-2;j<=2;j++){
+        box(blocks,color,x+j*1.4,3.23+f*2,1.34,1.13,1.44,.14,.05);
+        box(blocks,(j+f)%3?glass:lit,x+j*1.4,3.27+f*2,1.44,.95,1.21,.07);
+        box(blocks,white,x+j*1.4,3.28+f*2,1.49,.062,1.24,.07);
+      }
+      box(blocks,color,x,4.15+f*2,.82,8,.19,2.16,.05);
+    }
+    box(blocks,ink,x,1,1.39,2.81,2.1,.12);
+    box(blocks,color,x,2.32,1.75,4.14,.85,1.07,.12);
+    label(blocks,(101+i)+'동',cream,x,2.34,2.31,2,.58);
+    for(const s of [-1,1]){
+      plant(blocks,x+s*2.63,.02,2.1,1.18,color,true);
+      box(blocks,glass,x+s*.64,.96,1.5,1.2,1.91,.06);
+    }
+    tree(root,x-4.68,1.23,3.37,1.6,leaves);
+    lamp(x+3.42,4.05);
+  }
+  pack(blocks);
+  // 보호모와 운반함을 갖춘 기사. 차체와 바퀴를 분리해 실제 이동량만큼 바퀴를 굴린다.
+  const bike=group(scene,hubX,-.14,7.81),body=group(bike),wheels=[];
+  for(const x of [-.9,.93]){
+    const wheel=group(bike,x,.44,0);wheels.push(wheel);
+    ring(wheel,ink,0,0,0,.324,.114);
+    cyl(wheel,ivory,0,0,0,.26,.19).rotation.x=PI/2;
+    for(let i=0;i<3;i++)box(wheel,roof,0,0,.1,.43,.055,.02).rotation.z=i*PI/3;
+    cyl(wheel,ink,0,0,0,.11,.25).rotation.x=PI/2;
+  }
+  box(body,roof,-.17,.68,0,1.81,.18,.63,.084);
+  box(body,post,-.64,.91,0,1.46,.58,.75,.21);
+  box(body,ink,-.42,1.22,0,1.1,.21,.79,.1);
+  box(body,post,.77,1.01,0,.39,.96,.71,.18).rotation.z=.21;
+  rod(body,ink,[.73,1.16,0],[.95,.47,0],.067);
+  box(body,post,.76,1.59,0,.48,.38,.58,.125);
+  ball(body,lit,1.006,1.59,0,.072,.157,.218);
+  rod(body,ink,[.69,1.61,-.52],[.69,1.61,.52],.041);
+  box(body,roof,-1.18,1.6,0,1.02,1.01,1.07,.11);
+  box(body,cream,-1.18,1.97,0,1.06,.11,1.11,.047);
+  label(body,'GO',cream,-1.18,1.55,.544,.67,.34);
+  ball(body,jade,-.07,1.69,0,.42,.53,.41);
+  ball(body,'#ffcc9e',.05,2.27,0,.41,.43,.43);
+  ball(body,post,.01,2.48,0,.53,.42,.51);
+  box(body,roof,.18,2.45,0,1,.08,1,.04);
+  for(const s of [-1,1]){
+    ball(body,ink,.35,2.27,s*.31,.048,.073,.046);
+    ball(body,roof,-.21,2.24,s*.39,.144,.2,.1);
+    rod(body,jade,[-.07,1.94,s*.31],[.63,1.61,s*.44],.114);
+    ball(body,ink,.65,1.61,s*.44,.121);
+    rod(body,blue,[-.21,1.32,s*.26],[.35,1.16,s*.38],.128);
+    rod(body,blue,[.35,1.16,s*.38],[.24,.87,s*.38],.116);
+    box(body,ivory,.32,.82,s*.38,.43,.16,.24,.07);
+  }
+  pack(body);
+  bike.traverse(o=>o.castShadow=false);
+  shade(bike,0,.022,0,3.11,1.24);
+  function setRide(m){
+    const next=m===null?hubX:toStreet(m);
+    wheels.forEach(w=>w.rotation.z-=(next-rideX)/.44);
+    if(Math.abs(next-rideX)>.0001)bike.rotation.y=next<rideX?-PI:0;
+    rideX=next;bike.position.x=next;
+  }
+  return {bike,setRide};
+  })();
   let headquarters=false,room=false,dataCenter=false;
-  const center=()=>headquarters?(dataCenter?dcX:hqX):shop*street.gap;
+  const center=()=>headquarters?(courier?rideX:dataCenter?dcX:hqX):shop*street.gap;
   function lightPosition(){
     const x=center();
     sun.position.x=x-7;sun.target.position.x=x;scene.add(sun.target);
@@ -636,6 +741,11 @@ function createCafe(canvas) {
       const pane=document.getElementById('hqRoom').getBoundingClientRect();
       const bottom=pane.width>=width-1;
       const w=bottom?width:width-pane.width,free=bottom?height-pane.height:height;
+      if(courier){
+        const scale=Math.max(8.7/Math.max(1,free),11.7/Math.max(1,w));
+        target=[rideX+(width-w)*scale/2,2.19-(height-free)*scale/2,6.1,height*scale,0,.24];
+        dirty=true;return;
+      }
       const scale=Math.max((bottom?3.72:4.23)/Math.max(1,free),(bottom?5.12:6.58)/Math.max(1,w));
       target=[center()+(width-w)*scale/2,(bottom?1.81:1.93)-(height-free)*scale/2,.5,height*scale,0,.045];
       dirty=true;return;
@@ -764,7 +874,7 @@ function createCafe(canvas) {
       if(now[i]!==target[i])dirty=true;
     }
     for(const {side,door,dc=false} of doors){
-      const dest=(dc?dcX:hqX)+side*(room&&dc===dataCenter?3.48:1.16),delta=dest-door.position.x;
+      const dest=(dc?dcX:hqX)+side*(room&&!courier&&dc===dataCenter?3.48:1.16),delta=dest-door.position.x;
       door.position.x=still||Math.abs(delta)<.002?dest:door.position.x+delta*(1-Math.exp(-dt*10));
       if(delta)renderer.shadowMap.needsUpdate=true;
       if(door.position.x!==dest)dirty=true;
@@ -802,7 +912,10 @@ function createCafe(canvas) {
   return {view,time,serve,setZoom,
     events(rows,now,seats){street.sync(shop,rows,now,seats);dirty=true},
     dataFloor(index){displays.forEach((s,i)=>s.visible=i===index);dirty=true},
-    headquarters(active,inside=false,dc=false){
+    ride(m){if(courier&&room){setRide(m);lightPosition();compose()}},
+    headquarters(active,inside=false,dc=false,delivery=false){
+      courier=active&&delivery;
+      if(!courier||!inside){setRide(null);bike.rotation.y=0}
       if(!headquarters||dc!==dataCenter){hqAngle=.29;hqPitch=width<=740 ? .32 : .18;hqZoom=1}
       headquarters=active;dataCenter=dc;room=inside;followUntil=0;lightPosition();compose();
     },

@@ -1,0 +1,892 @@
+[
+  {
+    "name": "IdentityFlow",
+    "slug": "identity",
+    "title": "회원과 권한",
+    "lead": "체험 회원 로그인과 세션 만료, 역할별 접근 제어",
+    "steps": [
+      [
+        "체험 회원의 역할",
+        "회원 탭에서 로그아웃과 회원 로그인을 번갈아 선택하세요.",
+        "메뉴는 누구나 볼 수 있고 개인 추천과 배송 조회는 로그인한 회원에게 열립니다.",
+        "역할별 허용 목록을 두는 이유는 무엇인가요?",
+        "새 작업을 추가해도 명시적으로 허용한 역할만 접근하도록 기본값을 정합니다.",
+        "등록되지 않은 역할이 들어오면 어떻게 하나요?",
+        "보호된 작업을 거절합니다. 공급자의 역할 이름과 서비스가 기대한 이름이 일치하는지 확인합니다."
+      ],
+      [
+        "인증과 권한 구분",
+        "회원과 기사에서 배차 수락 항목을 비교하세요.",
+        "회원은 403, 기사는 허용으로 표시됩니다.",
+        "401과 403은 언제 나누나요?",
+        "유효한 세션이 없으면 401, 식별은 됐지만 해당 작업의 권한이 없으면 403을 사용합니다.",
+        "403에서 로그인을 반복해도 되나요?",
+        "같은 권한이라면 결과는 달라지지 않습니다. 요청 작업과 허용 목록을 대조하고 재로그인 반복을 끊습니다."
+      ],
+      [
+        "세션 경계값",
+        "만료를 누른 뒤 배송 탭으로 이동하세요.",
+        "조회 대신 회원 선택 안내가 나옵니다.",
+        "만료 시각과 같은 순간은 왜 거절하나요?",
+        "유효 범위를 시작 이상, 종료 미만으로 정하면 경계에서 두 세션이 겹치지 않습니다.",
+        "로그인 직후 만료되면 무엇을 확인하나요?",
+        "발급 시각과 만료 시각의 단위와 서버 시계 차이를 확인합니다. 검증을 생략해 해결하지 않습니다."
+      ],
+      [
+        "운영 역할 분리",
+        "관리자와 기사로 바꿔 주문 검토와 배차 수락 결과를 읽으세요.",
+        "관리자는 검토, 기사는 수락 권한을 갖습니다.",
+        "관리자에게 모든 작업을 열어 두지 않는 이유는 무엇인가요?",
+        "업무상 필요한 권한만 부여해 검토와 실제 처리 책임을 나눕니다.",
+        "버튼을 숨겼는데 요청이 들어오면 어떻게 하나요?",
+        "화면 표시만으로는 접근을 막을 수 없습니다. 실제 서버는 세션과 자원 소유권을 검사한 후 처리해야 합니다."
+      ],
+      [
+        "모의 로그인 범위",
+        "공개판의 회원과 로그아웃에서 추천 탭을 비교하세요.",
+        "로그아웃하면 과거 주문 대신 인기 메뉴를 사용합니다.",
+        "체험용 역할 값으로 실제 권한을 부여할 수 있나요?",
+        "브라우저가 선택한 역할은 시나리오 입력입니다. 실제 로컬 회원 판정은 인증 제공자가 확인한 결과만 사용합니다.",
+        "다른 회원 주문이 보이면 무엇부터 하나요?",
+        "관련 조회를 중단하고 세션별 조회 범위와 캐시 키를 조사합니다. 실습에는 실제 회원 자료를 넣지 않습니다."
+      ],
+      [
+        "인증 제공자 연결",
+        "로컬 환경을 실행해 localhost의 4450 포트에서 로그인 링크를 여세요.",
+        "4451 포트의 Keycloak 가입·로그인 화면으로 이동합니다.",
+        "앱이 비밀번호를 받지 않는 이유는 무엇인가요?",
+        "계정 등록과 검증을 인증 제공자에 모으고 앱은 필요한 결과만 받아 처리합니다.",
+        "브라우저에서는 열리는데 콜백이 실패하면 어디를 보나요?",
+        "브라우저용 주소와 컨테이너 내부 토큰 교환 주소가 다릅니다. 각각의 이름 해석과 발급자 주소를 확인합니다."
+      ],
+      [
+        "인가 코드와 PKCE",
+        "클라이언트 설정과 등록된 콜백을 비교하세요.",
+        "공개 클라이언트가 지정된 반환 주소와 S256을 사용합니다.",
+        "PKCE는 어떤 역할을 하나요?",
+        "로그인을 시작한 요청과 인가 코드 교환을 연결합니다. 검증값 생성과 전송은 라이브러리에 맡깁니다.",
+        "반환 주소 오류가 나면 어떻게 복구하나요?",
+        "호스트, 포트, 경로를 등록값과 정확하게 맞춥니다. 모든 주소를 허용하도록 확장하지 않습니다."
+      ],
+      [
+        "콜백과 회원 세션",
+        "합성 계정으로 가입하고 회원 인증 완료 문구를 확인하세요.",
+        "검증을 통과한 뒤에만 세션에 만료 시각을 기록합니다.",
+        "어떤 정보를 세션에 보관하나요?",
+        "실습 앱은 회원 여부에 필요한 만료 시각만 저장합니다. 사용자별 자료가 있는 서비스라면 소유권 확인을 위한 식별자도 필요합니다.",
+        "콜백 검증이 실패하면 이전 상태는 어떻게 하나요?",
+        "기존 앱 세션을 비우고 401로 끝냅니다. 원본 코드나 토큰을 오류 화면에 돌려주지 않습니다."
+      ],
+      [
+        "패스키 등록",
+        "로컬 합성 계정에서 패스키 등록 동작을 따라가세요.",
+        "인증 제공자의 등록 화면이 열립니다. 자동 검증은 가상 인증기를 사용합니다.",
+        "앱이 인증 장치의 비밀값을 보관하나요?",
+        "등록과 검증은 제공자와 인증기가 담당합니다. 앱은 인증 결과를 이용합니다.",
+        "등록을 취소하면 성공으로 볼 수 있나요?",
+        "로그인 성공만으로 등록 여부를 알 수 없습니다. 등록 결과와 인증기 보관 상태를 따로 확인합니다."
+      ],
+      [
+        "서버에서 회원 확인",
+        "로컬 simulate 경로를 로그인 전후에 호출하세요.",
+        "로그인 전에는 401이며 가입 후에는 유효한 표본을 계산합니다.",
+        "클라이언트의 역할을 다시 정하는 이유는 무엇인가요?",
+        "모의 역할 입력이 실제 로컬 API의 접근 권한으로 이어지지 않도록 서버가 세션을 우선합니다.",
+        "브라우저에 세션이 있는데 401이라면 무엇을 보나요?",
+        "유효 기간과 쿠키 전달 범위, 실행 중 세션 키 교체 여부를 확인하고 새 인증 흐름을 시작합니다."
+      ],
+      [
+        "앱 로그아웃",
+        "앱 로그아웃 후 같은 요청을 다시 보내세요.",
+        "회원 경로가 401로 돌아옵니다.",
+        "제공자 세션까지 함께 끝나나요?",
+        "이 실습은 현재 앱 세션만 지웁니다. 통합 로그아웃에는 제공자와 다른 앱의 세션 종료 절차가 별도로 필요합니다.",
+        "재로그인이 즉시 완료되면 오류인가요?",
+        "제공자 세션이 유효하면 추가 입력 없이 로그인할 수 있습니다. 앱 로그아웃 직후 보호 경로가 막혔는지 먼저 확인합니다."
+      ],
+      [
+        "회귀 검증",
+        "통합 인증 검사에서 가입, 권한 확인, 패스키 등록, 로그아웃을 순서대로 확인하세요.",
+        "검사 결과에는 단계와 상태만 남습니다.",
+        "가상 인증기를 쓰는 이유는 무엇인가요?",
+        "실제 사용자 계정이나 장치에 등록하지 않고 동일한 브라우저 흐름을 반복할 수 있습니다.",
+        "가상 인증기 통과 뒤 실제 기기에서 실패하면 어떻게 하나요?",
+        "브라우저와 기기 지원 범위, 인증기 선택, 등록 도메인을 대조합니다. 가상 검증과 실기기 결과를 구분해 기록합니다."
+      ]
+    ],
+    "sources": [
+      {
+        "url": "https://github.com/Ryucho7/identityflow/blob/94f4cfacf5bd50ab03d5bc7d7812fd661e446bdb/src/identity.py#L1-L4",
+        "label": "identity.py 1–4행",
+        "code": "\"\"\"공개 샌드박스 전용 권한 모델이다. 실제 계정의 인증과 세션 검증은 로컬 OIDC 서비스가 맡는다.\"\"\"\nPERMISSIONS = {\"guest\": {\"menu\"}, \"member\": {\"menu\", \"recommend\", \"track\"},\n               \"rider\": {\"menu\", \"track\", \"accept\"}, \"manager\": {\"menu\", \"track\", \"review\"}}\n"
+      },
+      {
+        "url": "https://github.com/Ryucho7/identityflow/blob/94f4cfacf5bd50ab03d5bc7d7812fd661e446bdb/src/identity.py#L6-L12",
+        "label": "identity.py 6–12행",
+        "code": "def authorize(role, action, expires, now):\n    \"\"\"역할을 알 수 없거나 기한을 넘긴 세션은 보호된 작업을 시작할 수 없다.\"\"\"\n    if action == \"menu\":\n        return 200\n    if role not in PERMISSIONS or role == \"guest\" or now >= expires:\n        return 401\n    return 200 if action in PERMISSIONS[role] else 403"
+      },
+      {
+        "url": "https://github.com/Ryucho7/identityflow/blob/94f4cfacf5bd50ab03d5bc7d7812fd661e446bdb/src/identity.py#L15-L19",
+        "label": "identity.py 15–19행",
+        "code": "def session(mode):\n    \"\"\"체험용 시계로 로그인 직후와 만료 경계를 재현한다. 개인 식별자를 발급하지 않는다.\"\"\"\n    role = \"member\" if mode == \"expired\" else mode\n    now = 600 if mode == \"expired\" else 0\n    return {a: authorize(role, a, 600, now) for a in (\"menu\", \"recommend\", \"track\", \"accept\", \"review\")}"
+      },
+      {
+        "url": "https://github.com/Ryucho7/identityflow/blob/94f4cfacf5bd50ab03d5bc7d7812fd661e446bdb/src/identity.py#L1-L12",
+        "label": "identity.py 1–12행",
+        "code": "\"\"\"공개 샌드박스 전용 권한 모델이다. 실제 계정의 인증과 세션 검증은 로컬 OIDC 서비스가 맡는다.\"\"\"\nPERMISSIONS = {\"guest\": {\"menu\"}, \"member\": {\"menu\", \"recommend\", \"track\"},\n               \"rider\": {\"menu\", \"track\", \"accept\"}, \"manager\": {\"menu\", \"track\", \"review\"}}\n\n\ndef authorize(role, action, expires, now):\n    \"\"\"역할을 알 수 없거나 기한을 넘긴 세션은 보호된 작업을 시작할 수 없다.\"\"\"\n    if action == \"menu\":\n        return 200\n    if role not in PERMISSIONS or role == \"guest\" or now >= expires:\n        return 401\n    return 200 if action in PERMISSIONS[role] else 403"
+      },
+      {
+        "url": "https://github.com/Ryucho7/identityflow/blob/94f4cfacf5bd50ab03d5bc7d7812fd661e446bdb/src/identity.py#L15-L19",
+        "label": "identity.py 15–19행",
+        "code": "def session(mode):\n    \"\"\"체험용 시계로 로그인 직후와 만료 경계를 재현한다. 개인 식별자를 발급하지 않는다.\"\"\"\n    role = \"member\" if mode == \"expired\" else mode\n    now = 600 if mode == \"expired\" else 0\n    return {a: authorize(role, a, 600, now) for a in (\"menu\", \"recommend\", \"track\", \"accept\", \"review\")}"
+      },
+      {
+        "url": "https://github.com/Ryucho7/identityflow/blob/94f4cfacf5bd50ab03d5bc7d7812fd661e446bdb/src/oidc.py#L1-L14",
+        "label": "oidc.py 1–14행",
+        "code": "\"\"\"로컬 Keycloak의 Authorization Code와 PKCE 흐름을 사용한다. 사용자 비밀번호를 직접 받지 않는다.\"\"\"\nfrom authlib.integrations.starlette_client import OAuth\nfrom fastapi import APIRouter, Request\nfrom starlette.responses import HTMLResponse, RedirectResponse\n\nrouter = APIRouter()\nissuer = \"http://localhost:4451/realms/street\"\ninternal = \"http://accounts:8080/realms/street/protocol/openid-connect/\"\nprovider = OAuth().register(\n    name=\"street\", client_id=\"courier-web\", issuer=issuer,\n    authorize_url=issuer+\"/protocol/openid-connect/auth\", access_token_url=internal+\"token\",\n    jwks_uri=internal+\"certs\", client_kwargs={\"scope\":\"openid profile\",\"code_challenge_method\":\"S256\",\n                                            \"token_endpoint_auth_method\":\"none\"})\n"
+      },
+      {
+        "url": "https://github.com/Ryucho7/identityflow/blob/94f4cfacf5bd50ab03d5bc7d7812fd661e446bdb/src/oidc.py#L9-L20",
+        "label": "oidc.py 9–20행",
+        "code": "provider = OAuth().register(\n    name=\"street\", client_id=\"courier-web\", issuer=issuer,\n    authorize_url=issuer+\"/protocol/openid-connect/auth\", access_token_url=internal+\"token\",\n    jwks_uri=internal+\"certs\", client_kwargs={\"scope\":\"openid profile\",\"code_challenge_method\":\"S256\",\n                                            \"token_endpoint_auth_method\":\"none\"})\n\n\n@router.get(\"/login\")\nasync def login(request: Request, passkey: bool=False):\n    \"\"\"등록을 선택한 경우에만 인증 제공자의 패스키 등록 화면으로 이동한다.\"\"\"\n    options={\"kc_action\":\"webauthn-register-passwordless\"} if passkey else {}\n    return await provider.authorize_redirect(request,\"http://localhost:4450/callback\",**options)"
+      },
+      {
+        "url": "https://github.com/Ryucho7/identityflow/blob/94f4cfacf5bd50ab03d5bc7d7812fd661e446bdb/src/oidc.py#L23-L36",
+        "label": "oidc.py 23–36행",
+        "code": "@router.get(\"/callback\")\nasync def callback(request: Request):\n    \"\"\"제공자의 서명과 요청 상태를 라이브러리로 검증한다. 토큰과 개인정보를 세션에 넣지 않는다.\"\"\"\n    try:\n        token=await provider.authorize_access_token(request)\n        info=token[\"userinfo\"]\n        if info[\"iss\"]!=issuer or not info[\"sub\"]:\n            raise ValueError()\n    except Exception:\n        request.session.clear()\n        return HTMLResponse(\"인증 결과를 확인할 수 없습니다.\",status_code=401)\n    request.session.clear()\n    request.session[\"member_until\"]=info[\"exp\"]\n    return RedirectResponse(\"/\",status_code=303)"
+      },
+      {
+        "url": "https://github.com/Ryucho7/identityflow/blob/94f4cfacf5bd50ab03d5bc7d7812fd661e446bdb/src/oidc.py#L16-L20",
+        "label": "oidc.py 16–20행",
+        "code": "@router.get(\"/login\")\nasync def login(request: Request, passkey: bool=False):\n    \"\"\"등록을 선택한 경우에만 인증 제공자의 패스키 등록 화면으로 이동한다.\"\"\"\n    options={\"kc_action\":\"webauthn-register-passwordless\"} if passkey else {}\n    return await provider.authorize_redirect(request,\"http://localhost:4450/callback\",**options)"
+      },
+      {
+        "url": "https://github.com/Ryucho7/identityflow/blob/94f4cfacf5bd50ab03d5bc7d7812fd661e446bdb/src/oidc.py#L24-L36",
+        "label": "oidc.py 24–36행",
+        "code": "async def callback(request: Request):\n    \"\"\"제공자의 서명과 요청 상태를 라이브러리로 검증한다. 토큰과 개인정보를 세션에 넣지 않는다.\"\"\"\n    try:\n        token=await provider.authorize_access_token(request)\n        info=token[\"userinfo\"]\n        if info[\"iss\"]!=issuer or not info[\"sub\"]:\n            raise ValueError()\n    except Exception:\n        request.session.clear()\n        return HTMLResponse(\"인증 결과를 확인할 수 없습니다.\",status_code=401)\n    request.session.clear()\n    request.session[\"member_until\"]=info[\"exp\"]\n    return RedirectResponse(\"/\",status_code=303)"
+      },
+      {
+        "url": "https://github.com/Ryucho7/identityflow/blob/94f4cfacf5bd50ab03d5bc7d7812fd661e446bdb/src/oidc.py#L39-L43",
+        "label": "oidc.py 39–43행",
+        "code": "@router.post(\"/logout\")\nasync def logout(request: Request):\n    \"\"\"로컬 앱의 회원 세션을 종료한다. 인증 제공자의 전체 세션은 별도다.\"\"\"\n    request.session.clear()\n    return RedirectResponse(\"/\",status_code=303)"
+      },
+      {
+        "url": "https://github.com/Ryucho7/identityflow/blob/94f4cfacf5bd50ab03d5bc7d7812fd661e446bdb/src/oidc.py#L23-L43",
+        "label": "oidc.py 23–43행",
+        "code": "@router.get(\"/callback\")\nasync def callback(request: Request):\n    \"\"\"제공자의 서명과 요청 상태를 라이브러리로 검증한다. 토큰과 개인정보를 세션에 넣지 않는다.\"\"\"\n    try:\n        token=await provider.authorize_access_token(request)\n        info=token[\"userinfo\"]\n        if info[\"iss\"]!=issuer or not info[\"sub\"]:\n            raise ValueError()\n    except Exception:\n        request.session.clear()\n        return HTMLResponse(\"인증 결과를 확인할 수 없습니다.\",status_code=401)\n    request.session.clear()\n    request.session[\"member_until\"]=info[\"exp\"]\n    return RedirectResponse(\"/\",status_code=303)\n\n\n@router.post(\"/logout\")\nasync def logout(request: Request):\n    \"\"\"로컬 앱의 회원 세션을 종료한다. 인증 제공자의 전체 세션은 별도다.\"\"\"\n    request.session.clear()\n    return RedirectResponse(\"/\",status_code=303)"
+      }
+    ]
+  },
+  {
+    "name": "RecommendFlow",
+    "slug": "recommend",
+    "title": "맞춤 메뉴",
+    "lead": "주문 이력으로 학습하는 메뉴 추천과 콜드 스타트",
+    "steps": [
+      [
+        "메뉴 번호와 매장",
+        "카페와 식당을 바꾸며 추천 세 개를 비교하세요.",
+        "같은 0번도 카페는 커피, 식당은 파스타입니다.",
+        "매장 번호를 따로 쓰는 이유는 무엇인가요?",
+        "매장별 메뉴 번호가 겹칩니다. 학습 때 여섯 칸씩 구간을 분리하고 표시할 때 매장 안의 번호로 되돌립니다.",
+        "식당에 카페 메뉴가 보이면 어디를 확인하나요?",
+        "학습용 전체 번호와 화면용 상대 번호의 변환 지점, 매장별 메뉴 순서를 대조합니다."
+      ],
+      [
+        "장바구니 학습",
+        "BASKETS에서 아메리카노가 포함된 장바구니를 찾아보세요.",
+        "두 표본 모두 크루아상을 포함합니다.",
+        "어떤 추천 모델인가요?",
+        "함께 구매한 장바구니를 품목별 특징으로 쓰는 메모리 기반 협업 필터링입니다.",
+        "표본이 적으면 어떤 문제가 생기나요?",
+        "우연한 조합도 높은 점수를 받습니다. 최소 동시 구매 수와 인기 순위 대체 조건을 검토합니다."
+      ],
+      [
+        "품목 벡터",
+        "fit의 반환값에서 메뉴 행과 장바구니 열을 세세요.",
+        "12행과 15개 특징을 얻습니다.",
+        "왜 한 장바구니에 같은 상품을 한 번만 세나요?",
+        "이 모델은 함께 담겼는지를 학습합니다. 대량 구매 한 건이 연관성을 지배하지 않도록 수량은 프로필에서만 사용합니다.",
+        "벡터 열 순서가 달라지면 어떻게 하나요?",
+        "비교 대상 전체를 같은 모델 버전으로 다시 생성합니다. 차원이 같아도 열의 의미가 달라질 수 있습니다."
+      ],
+      [
+        "사용자 선호",
+        "카페에서 커피 한 잔을 주문한 뒤 내 주문을 선택하세요.",
+        "다른 구매가 없다면 크루아상이 첫 번째입니다.",
+        "이력을 어떤 방식으로 합치나요?",
+        "최근 열 건에서 해당 매장의 수량에 최신 순 가중치를 곱해 품목 벡터를 더합니다.",
+        "오래된 취향이 계속 반영되면 무엇을 확인하나요?",
+        "최신순 정렬 방향과 현재 브라우저의 장부를 확인합니다. 동일 주문이 반복 수집되는지도 대조합니다."
+      ],
+      [
+        "첫 방문 처리",
+        "첫 방문과 내 주문을 바꿔 점수 기준을 읽으세요.",
+        "이력이 비면 인기 순위가 표시됩니다.",
+        "빈 벡터를 별도로 처리하는 이유는 무엇인가요?",
+        "벡터 길이가 0이면 코사인 유사도를 계산할 수 없습니다. 학습 장바구니의 등장 비율로 대체합니다.",
+        "로그인했는데 인기 순위만 보이면 어디를 조사하나요?",
+        "선택한 매장과 최근 주문의 매장이 같은지, 만료 또는 첫 방문 설정이 켜졌는지 확인합니다."
+      ],
+      [
+        "방향 유사도",
+        "예제의 다른 품목과 함께 구매된 메뉴 점수를 비교하세요.",
+        "두 벡터의 내적을 각각의 길이로 나눕니다.",
+        "왜 단순 내적을 쓰지 않나요?",
+        "인기 메뉴는 많은 장바구니에 등장해 길이가 커집니다. 정규화하면 상대적인 구매 패턴을 비교할 수 있습니다.",
+        "새 메뉴 벡터가 전부 0이라면 어떻게 하나요?",
+        "현재 표본은 모든 메뉴에 이력이 있습니다. 새 상품은 길이를 검사해 별도 탐색 후보로 두고 나눗셈에서 제외해야 합니다."
+      ],
+      [
+        "다양성과 재구매",
+        "구매한 품목과 아직 사지 않은 품목의 표시 순서를 확인하세요.",
+        "구매하지 않은 메뉴가 먼저 나오며 동점이면 번호순입니다.",
+        "유사도가 높은 메뉴가 항상 1위인가요?",
+        "이미 산 메뉴는 뒤로 보냅니다. 점수와 노출 정책의 우선순위를 분리했습니다.",
+        "인기 상품이 보이지 않는다는 문의는 어떻게 보나요?",
+        "상품의 원점수와 구매 여부, 품절 제외 여부를 차례로 대조합니다. 점수만 다시 계산하면 원인을 놓칠 수 있습니다."
+      ],
+      [
+        "품절 제외",
+        "추천 1위를 기록한 뒤 1위 품절을 선택하세요.",
+        "해당 품목을 제외하고 다음 순위로 채웁니다.",
+        "왜 최종 세 건을 자르기 전에 제외하나요?",
+        "앞에서 잘라 버리면 뒤에 판매 가능한 상품이 남아 있어도 화면이 비게 됩니다.",
+        "모든 메뉴가 품절이면 어떤 결과를 주나요?",
+        "빈 목록을 반환합니다. 판매 중지된 품목을 임의로 복원하거나 자동 주문하지 않습니다."
+      ],
+      [
+        "FastAPI 입력",
+        "로컬 similar 경로에서 매장과 품목 번호를 바꿔 호출하세요.",
+        "매장은 0과 1, 품목은 0부터 5까지 허용합니다.",
+        "왜 정수 타입과 범위를 모두 보나요?",
+        "형식이 맞아도 음수 인덱스가 다른 메뉴로 연결될 수 있습니다. 매장과 품목의 허용 범위를 함께 확인합니다.",
+        "없는 메뉴 번호가 들어오면 어떻게 하나요?",
+        "저장소를 조회하기 전에 400으로 종료합니다. 메뉴 개편으로 기존 번호가 달라졌는지도 확인합니다."
+      ],
+      [
+        "벡터 저장과 검색",
+        "pgvector의 임시 테이블과 거리 정렬 구문을 읽으세요.",
+        "기준 메뉴를 빼고 가까운 메뉴 세 개를 조회합니다.",
+        "임시 테이블을 쓰는 이유는 무엇인가요?",
+        "학습용 벡터가 작아 연결별로 모델을 분리할 수 있습니다. 대규모 서비스에서는 버전별 영구 테이블과 색인을 검토합니다.",
+        "응답 시간이 길어지면 어디를 측정하나요?",
+        "벡터 생성, DB 연결, 적재, 검색 시간을 따로 측정합니다. 매 요청의 준비 비용도 포함해야 합니다."
+      ],
+      [
+        "저장소 결과 대조",
+        "로컬 검증에서 두 매장의 메뉴 12개를 각각 기준으로 검색하세요.",
+        "DB의 상위 세 번호와 파이썬의 계산 순서가 일치합니다.",
+        "왜 이름보다 번호를 비교하나요?",
+        "동일 이름이 여러 매장에 있을 수 있습니다. 매장과 번호를 고정하면 순위의 역전까지 확인할 수 있습니다.",
+        "동점에서만 순서가 바뀌면 어떻게 하나요?",
+        "두 구현의 정렬 보조 키와 부동소수점 정밀도를 확인합니다. 출력용 반올림을 정렬 전에 적용하지 않습니다."
+      ],
+      [
+        "추천에서 주문까지",
+        "3D 화면에서 메뉴 담기를 누르고 주문 화면을 확인하세요.",
+        "빈 장바구니에 선택한 항목 한 개만 담깁니다.",
+        "추천을 클릭하면 왜 바로 주문하지 않나요?",
+        "가격과 수량, 판매 가능 여부를 기존 주문 화면에서 확인할 수 있어야 합니다. 추천 결과는 구매 의사와 별개입니다.",
+        "기존 담긴 메뉴가 있다면 어떻게 하나요?",
+        "미확정 주문을 포함한 기존 장바구니를 유지하고 안내합니다. 추천이 이전 요청의 본문을 바꾸지 않도록 합니다."
+      ]
+    ],
+    "sources": [
+      {
+        "url": "https://github.com/Ryucho7/recommendflow/blob/df0863fa31bda9dc37bf5b6e490f8a71f65fddf0/src/recommend.py#L1-L6",
+        "label": "recommend.py 1–6행",
+        "code": "\"\"\"집계된 장바구니에서 품목 동시 구매 벡터를 만들고 사용자 이력과 비교한다.\"\"\"\nimport math\n\n# 두 매장의 메뉴 번호 0~11에 대응하는 합성 학습 자료다. 이름과 구매자 정보는 쓰지 않는다.\nBASKETS = [(0,4), (0,4,5), (1,4), (1,5), (2,5), (2,3), (3,5),\n           (6,9,10), (6,10), (7,9), (7,10), (8,10,11), (8,9), (9,10), (7,11)]"
+      },
+      {
+        "url": "https://github.com/Ryucho7/recommendflow/blob/df0863fa31bda9dc37bf5b6e490f8a71f65fddf0/src/recommend.py#L3-L11",
+        "label": "recommend.py 3–11행",
+        "code": "\n# 두 매장의 메뉴 번호 0~11에 대응하는 합성 학습 자료다. 이름과 구매자 정보는 쓰지 않는다.\nBASKETS = [(0,4), (0,4,5), (1,4), (1,5), (2,5), (2,3), (3,5),\n           (6,9,10), (6,10), (7,9), (7,10), (8,10,11), (8,9), (9,10), (7,11)]\n\n\ndef fit(baskets=BASKETS):\n    \"\"\"품목을 포함한 장바구니를 열로 사용한다. 새 학습 자료를 넣으면 차원도 함께 달라진다.\"\"\"\n    return [[int(i in cart) for cart in baskets] for i in range(12)]"
+      },
+      {
+        "url": "https://github.com/Ryucho7/recommendflow/blob/df0863fa31bda9dc37bf5b6e490f8a71f65fddf0/src/recommend.py#L9-L12",
+        "label": "recommend.py 9–12행",
+        "code": "def fit(baskets=BASKETS):\n    \"\"\"품목을 포함한 장바구니를 열로 사용한다. 새 학습 자료를 넣으면 차원도 함께 달라진다.\"\"\"\n    return [[int(i in cart) for cart in baskets] for i in range(12)]\n"
+      },
+      {
+        "url": "https://github.com/Ryucho7/recommendflow/blob/df0863fa31bda9dc37bf5b6e490f8a71f65fddf0/src/recommend.py#L14-L22",
+        "label": "recommend.py 14–22행",
+        "code": "def profile(history, shop, vectors):\n    \"\"\"최근 구매한 매장의 품목에 수량과 순서별 가중치를 부여한다.\"\"\"\n    weights = [0]*12\n    for age, row in enumerate(reversed(history[-10:])):\n        if row[0] == shop:\n            for i, qty in enumerate(row[4:]):\n                weights[shop*6+i] += qty*(10-age)\n    query = [sum(w*v[j] for w, v in zip(weights, vectors)) for j in range(len(vectors[0]))]\n    return weights, query"
+      },
+      {
+        "url": "https://github.com/Ryucho7/recommendflow/blob/df0863fa31bda9dc37bf5b6e490f8a71f65fddf0/src/recommend.py#L25-L31",
+        "label": "recommend.py 25–31행",
+        "code": "def recommend(history, shop, blocked=()):\n    \"\"\"이력이 없으면 학습 표본의 등장 빈도순으로, 있으면 코사인 유사도순으로 고른다.\"\"\"\n    vectors = fit()\n    weights, query = profile(history, shop, vectors)\n    size = math.hypot(*query)\n    ranking = []\n    for i in range(6*shop, 6*shop+6):"
+      },
+      {
+        "url": "https://github.com/Ryucho7/recommendflow/blob/df0863fa31bda9dc37bf5b6e490f8a71f65fddf0/src/recommend.py#L30-L36",
+        "label": "recommend.py 30–36행",
+        "code": "    ranking = []\n    for i in range(6*shop, 6*shop+6):\n        if i % 6 in blocked:\n            continue\n        v = vectors[i]\n        score = sum(a*b for a,b in zip(v, query))/(math.hypot(*v)*size) if size else sum(v)/len(v)\n        ranking.append((bool(weights[i]), -score, i%6))"
+      },
+      {
+        "url": "https://github.com/Ryucho7/recommendflow/blob/df0863fa31bda9dc37bf5b6e490f8a71f65fddf0/src/recommend.py#L30-L39",
+        "label": "recommend.py 30–39행",
+        "code": "    ranking = []\n    for i in range(6*shop, 6*shop+6):\n        if i % 6 in blocked:\n            continue\n        v = vectors[i]\n        score = sum(a*b for a,b in zip(v, query))/(math.hypot(*v)*size) if size else sum(v)/len(v)\n        ranking.append((bool(weights[i]), -score, i%6))\n    # 구매하지 않은 품목을 먼저 추천하되 모든 품목을 샀다면 재구매도 허용한다.\n    return {\"kind\": \"history\" if size else \"popular\",\n            \"items\": [[i, round(-score*100, 1)] for _,score,i in sorted(ranking)[:3]]}"
+      },
+      {
+        "url": "https://github.com/Ryucho7/recommendflow/blob/df0863fa31bda9dc37bf5b6e490f8a71f65fddf0/src/recommend.py#L28-L39",
+        "label": "recommend.py 28–39행",
+        "code": "    weights, query = profile(history, shop, vectors)\n    size = math.hypot(*query)\n    ranking = []\n    for i in range(6*shop, 6*shop+6):\n        if i % 6 in blocked:\n            continue\n        v = vectors[i]\n        score = sum(a*b for a,b in zip(v, query))/(math.hypot(*v)*size) if size else sum(v)/len(v)\n        ranking.append((bool(weights[i]), -score, i%6))\n    # 구매하지 않은 품목을 먼저 추천하되 모든 품목을 샀다면 재구매도 허용한다.\n    return {\"kind\": \"history\" if size else \"popular\",\n            \"items\": [[i, round(-score*100, 1)] for _,score,i in sorted(ranking)[:3]]}"
+      },
+      {
+        "url": "https://github.com/Ryucho7/recommendflow/blob/df0863fa31bda9dc37bf5b6e490f8a71f65fddf0/src/vector_api.py#L1-L15",
+        "label": "vector_api.py 1–15행",
+        "code": "\"\"\"FastAPI는 카페·식당의 합성 장바구니로 학습한 벡터를 pgvector에서 조회한다.\"\"\"\nfrom fastapi import APIRouter, HTTPException\nimport os\nimport psycopg\nfrom recommend import fit, profile, recommend\n\nrouter=APIRouter()\n\n\n@router.get(\"/similar/{shop}/{item}\")\ndef similar(shop:int,item:int):\n    \"\"\"조회용 임시 테이블로 모델 버전과 세션 간 간섭을 방지한다.\"\"\"\n    if shop not in (0,1) or item not in range(6):\n        raise HTTPException(400)\n    rows=[[shop,1,0,100,*[int(i==item) for i in range(6)]]]"
+      },
+      {
+        "url": "https://github.com/Ryucho7/recommendflow/blob/df0863fa31bda9dc37bf5b6e490f8a71f65fddf0/src/vector_api.py#L15-L24",
+        "label": "vector_api.py 15–24행",
+        "code": "    rows=[[shop,1,0,100,*[int(i==item) for i in range(6)]]]\n    vectors=fit()\n    _,query=profile(rows,shop,vectors)\n    with psycopg.connect(host=\"vectors\",user=\"postgres\",password=os.environ[\"LAB_PASS\"]) as db:\n        db.execute(\"create extension if not exists vector\")\n        db.execute(\"create temp table items(id int, embedding vector)\")\n        for i in range(6):\n            if i!=item:\n                db.execute(\"insert into items values(%s,%s::vector)\",(i,str(vectors[6*shop+i])))\n        top=db.execute(\"select id from items order by embedding <=> %s::vector, id limit 3\",(str(query),)).fetchall()"
+      },
+      {
+        "url": "https://github.com/Ryucho7/recommendflow/blob/df0863fa31bda9dc37bf5b6e490f8a71f65fddf0/src/vector_api.py#L19-L25",
+        "label": "vector_api.py 19–25행",
+        "code": "        db.execute(\"create extension if not exists vector\")\n        db.execute(\"create temp table items(id int, embedding vector)\")\n        for i in range(6):\n            if i!=item:\n                db.execute(\"insert into items values(%s,%s::vector)\",(i,str(vectors[6*shop+i])))\n        top=db.execute(\"select id from items order by embedding <=> %s::vector, id limit 3\",(str(query),)).fetchall()\n    return {\"neighbors\":[r[0] for r in top],\"expected\":[r[0] for r in recommend(rows,shop)[\"items\"]]}"
+      },
+      {
+        "url": "https://github.com/Ryucho7/recommendflow/blob/df0863fa31bda9dc37bf5b6e490f8a71f65fddf0/src/recommend.py#L25-L39",
+        "label": "recommend.py 25–39행",
+        "code": "def recommend(history, shop, blocked=()):\n    \"\"\"이력이 없으면 학습 표본의 등장 빈도순으로, 있으면 코사인 유사도순으로 고른다.\"\"\"\n    vectors = fit()\n    weights, query = profile(history, shop, vectors)\n    size = math.hypot(*query)\n    ranking = []\n    for i in range(6*shop, 6*shop+6):\n        if i % 6 in blocked:\n            continue\n        v = vectors[i]\n        score = sum(a*b for a,b in zip(v, query))/(math.hypot(*v)*size) if size else sum(v)/len(v)\n        ranking.append((bool(weights[i]), -score, i%6))\n    # 구매하지 않은 품목을 먼저 추천하되 모든 품목을 샀다면 재구매도 허용한다.\n    return {\"kind\": \"history\" if size else \"popular\",\n            \"items\": [[i, round(-score*100, 1)] for _,score,i in sorted(ranking)[:3]]}"
+      }
+    ]
+  },
+  {
+    "name": "FraudFlow",
+    "slug": "fraud",
+    "title": "이상 주문 심사",
+    "lead": "시간 창과 금액 규칙, 중복 제거와 검토 보류",
+    "steps": [
+      [
+        "심사 대상과 범위",
+        "심사 탭에서 매장을 바꾸며 주문 내역을 확인하세요.",
+        "선택 매장의 보류 수와 전체 중복 수가 따로 나옵니다.",
+        "왜 보류와 취소를 분리하나요?",
+        "규칙에 해당해도 실제 이상 주문이라는 증거는 부족합니다. 실습은 검토 대상으로만 분류하고 원장에는 쓰지 않습니다.",
+        "정상 단체 주문이 걸리면 어떻게 하나요?",
+        "거래 금액과 주문 간격을 대조하고 담당자가 확인할 수 있게 근거를 남깁니다. 자동 환불로 이어지지 않게 합니다."
+      ],
+      [
+        "동일 주문 식별",
+        "중복 도착을 누르고 전체 중복 제외 수를 확인하세요.",
+        "예제에서 한 건이 제외됩니다.",
+        "왜 매장과 번호를 함께 쓰나요?",
+        "지점이 다르면 같은 번호가 다른 주문일 수 있습니다. 더 긴 이력에서는 영업일이나 영구 키도 함께 고려합니다.",
+        "번호가 같고 본문이 다르면 어떻게 하나요?",
+        "공개 모델은 충돌로 거절합니다. 먼저 들어온 주문과 금액·시각을 대조한 뒤 처리 방향을 결정합니다."
+      ],
+      [
+        "60초 이동 창",
+        "단위 테스트에서 마지막 주문 시각을 59999와 60000으로 바꾸세요.",
+        "정확히 60초 전 주문은 집계에서 빠집니다.",
+        "고정된 분 경계보다 어떤 점이 유리한가요?",
+        "분이 바뀌는 순간에도 직전 요청을 포함할 수 있습니다. 현재 주문의 발생 시각을 기준으로 구간을 움직입니다.",
+        "같은 시각의 네 건이 들어오면 어떻게 하나요?",
+        "고유 번호인 네 건을 모두 세고 네 번째부터 검토합니다. 같은 시각의 순서를 비교하려면 별도 순번도 보존합니다."
+      ],
+      [
+        "시간 창 자료구조",
+        "deque에서 오래된 주문이 제거되는 위치를 찾으세요.",
+        "가장 오래된 시각이 앞에, 새 주문이 뒤에 놓입니다.",
+        "리스트의 첫 원소 삭제를 피한 이유는 무엇인가요?",
+        "양쪽 끝에서 추가와 제거를 반복합니다. 각 원소를 한 번 넣고 한 번 빼는 구조로 유지할 수 있습니다.",
+        "한 지점에서 요청량이 급증하면 어떻게 하나요?",
+        "매장별 창 크기와 메모리를 측정합니다. 시간 구간별 카운터로 바꿀 때는 경계 오차를 함께 평가합니다."
+      ],
+      [
+        "고액 판정",
+        "고액 주문을 눌러 추가된 표본의 사유를 확인하세요.",
+        "55,000원이 금액 기준에 걸립니다.",
+        "경계 금액 50,000원은 포함되나요?",
+        "이 예제는 이상 비교를 사용하므로 포함됩니다. 업무 기준이 바뀌면 규칙 버전과 적용 시점을 함께 기록해야 합니다.",
+        "금액 규칙이 갑자기 많이 발생하면 무엇을 보나요?",
+        "원 단위 여부, 수량을 두 번 곱했는지, 가격표가 바뀌었는지를 같은 주문으로 대조합니다."
+      ],
+      [
+        "거래 빈도 판정",
+        "연속 주문을 누르고 앞선 주문 수에 따라 결과가 달라지는지 보세요.",
+        "직전 60초에 세 건이 있었다면 새 네 건 모두 보류됩니다.",
+        "고액과 빈도 사유를 동시에 남기나요?",
+        "공개 모델은 서로 다른 조건을 별도로 검사하고 해당하는 모든 이유를 보관합니다.",
+        "중복 통신으로 한도가 소진되면 어디를 보나요?",
+        "시간 창 삽입 전에 중복 검사가 끝나는지 확인합니다. 주문 키가 재시도마다 달라지는지도 검사합니다."
+      ],
+      [
+        "스트림 처리 단위",
+        "RiskWorker의 고정 키 처리기와 상태 저장소를 읽으세요.",
+        "매장 키를 변경하지 않고 심사 결과를 출력합니다.",
+        "매장 키를 유지하는 이유는 무엇인가요?",
+        "같은 매장 요청이 같은 파티션에서 처리돼야 주문 빈도를 한 상태로 관리할 수 있습니다.",
+        "특정 파티션만 느리면 어떻게 확인하나요?",
+        "매장별 입력량과 파티션별 지연을 비교합니다. 키를 임의로 나누면 빈도 판단이 달라지므로 합산 설계가 먼저입니다."
+      ],
+      [
+        "중복과 충돌 분리",
+        "같은 번호를 같은 금액과 다른 금액으로 각각 전송한 검증 결과를 읽으세요.",
+        "DUPLICATE와 CONFLICT가 따로 출력됩니다.",
+        "충돌을 왜 별도 결과로 내보내나요?",
+        "같은 번호에 다른 의미가 실리면 단순 재전송으로 간주하기 어렵습니다. 원문을 덮어쓰지 않고 조사 대상으로 남깁니다.",
+        "상태 저장소가 계속 커지면 어떻게 하나요?",
+        "주문 식별 기록과 60초 창을 구분합니다. 이 실습의 식별 이력은 자동 만료되지 않으므로 운영 전 재생 기간에 맞는 보관 정책이 필요합니다."
+      ],
+      [
+        "뒤늦은 이벤트",
+        "큰 시각을 보낸 다음 더 이른 주문을 입력하세요.",
+        "워커는 LATE_REVIEW로 따로 분류합니다.",
+        "공개판과 스트림의 처리 순서가 왜 다른가요?",
+        "공개판은 표본 전체를 정렬할 수 있습니다. 스트림은 이미 내린 판정을 수정하지 않기 위해 역순 이벤트를 보류합니다.",
+        "늦은 이벤트가 몰리면 어떤 원인을 의심하나요?",
+        "단말 시각 차이와 오프라인 적체 해소, 파티션 재처리를 구분합니다. 수집 시각과 발생 시각을 함께 비교합니다."
+      ],
+      [
+        "Kafka 트랜잭션",
+        "처리 보장 설정과 통합 검증의 소비 격리 수준을 확인하세요.",
+        "워커는 exactly_once_v2를 쓰고 검증기는 커밋된 결과만 읽습니다.",
+        "이 설정이 외부 결제도 한 번만 실행하게 하나요?",
+        "Kafka 내부의 입력 오프셋과 상태 변경, 출력이 적용 범위입니다. 별도 결제 호출에는 독립된 확인 절차가 필요합니다.",
+        "출력 토픽은 있는데 결과가 안 보이면 무엇을 보나요?",
+        "트랜잭션 초기화와 커밋 오류, 내부 토픽 복제 설정, 소비자의 격리 수준을 점검합니다."
+      ],
+      [
+        "검토와 주방 분리",
+        "고액 주문을 넣은 뒤 주방 탭에서 실습 주문 번호를 찾으세요.",
+        "보류된 고액 건은 조리 일정에 없습니다.",
+        "보류 건을 왜 주방에 넘기지 않나요?",
+        "검토 전 조리를 시작하면 비용이 발생합니다. 공개 계산은 통과한 키만 일정 입력으로 사용합니다.",
+        "검토가 누락되면 자동으로 통과시키나요?",
+        "결과가 없으면 미확정으로 분리합니다. 입력과 결정 키를 대조하고 원인을 확인한 후 다음 단계로 넘깁니다."
+      ],
+      [
+        "재현 가능한 검증",
+        "로컬 검증에서 여덟 입력의 출력 순서를 확인하세요.",
+        "통과 세 건, 중복 한 건, 충돌 한 건, 보류 두 건, 지연 한 건입니다.",
+        "실행마다 새로운 매장 키를 쓰는 이유는 무엇인가요?",
+        "재실행 전에 남은 상태와 현재 검증의 창이 섞이지 않도록 같은 입력 집합마다 독립 키를 부여합니다.",
+        "결과가 일부만 보일 때 다시 보내도 되나요?",
+        "워커와 소비 오프셋, 커밋 결과를 먼저 대조합니다. 새 번호로 다시 보내면 빈도 조건까지 달라집니다."
+      ]
+    ],
+    "sources": [
+      {
+        "url": "https://github.com/Ryucho7/fraudflow/blob/be9f672768962157a717ca56216c0845bc3e571d/src/fraud.py#L1-L10",
+        "label": "fraud.py 1–10행",
+        "code": "\"\"\"모의 주문만 심사하며 실제 결제·환불·발송은 수행하지 않는다.\"\"\"\nfrom collections import defaultdict, deque\n\n\ndef inspect_orders(rows):\n    \"\"\"발생 시각 순으로 정렬하고 매장별 최근 60초의 고유 주문을 센다.\"\"\"\n    seen, windows, decisions = {}, defaultdict(deque), []\n    duplicates = 0\n    for row in sorted(rows, key=lambda r: r[2]):\n        shop, number, at, amount = row[:4]"
+      },
+      {
+        "url": "https://github.com/Ryucho7/fraudflow/blob/be9f672768962157a717ca56216c0845bc3e571d/src/fraud.py#L9-L18",
+        "label": "fraud.py 9–18행",
+        "code": "    for row in sorted(rows, key=lambda r: r[2]):\n        shop, number, at, amount = row[:4]\n        key = (shop, number)\n        if key in seen:\n            if seen[key] != row:\n                raise ValueError(\"같은 번호에 다른 주문\")\n            duplicates += 1\n            continue\n        seen[key] = row\n        window = windows[shop]"
+      },
+      {
+        "url": "https://github.com/Ryucho7/fraudflow/blob/be9f672768962157a717ca56216c0845bc3e571d/src/fraud.py#L8-L20",
+        "label": "fraud.py 8–20행",
+        "code": "    duplicates = 0\n    for row in sorted(rows, key=lambda r: r[2]):\n        shop, number, at, amount = row[:4]\n        key = (shop, number)\n        if key in seen:\n            if seen[key] != row:\n                raise ValueError(\"같은 번호에 다른 주문\")\n            duplicates += 1\n            continue\n        seen[key] = row\n        window = windows[shop]\n        while window and window[0] <= at-60000:\n            window.popleft()"
+      },
+      {
+        "url": "https://github.com/Ryucho7/fraudflow/blob/be9f672768962157a717ca56216c0845bc3e571d/src/fraud.py#L16-L23",
+        "label": "fraud.py 16–23행",
+        "code": "            continue\n        seen[key] = row\n        window = windows[shop]\n        while window and window[0] <= at-60000:\n            window.popleft()\n        window.append(at)\n        reasons = []\n        if amount >= 50000:"
+      },
+      {
+        "url": "https://github.com/Ryucho7/fraudflow/blob/be9f672768962157a717ca56216c0845bc3e571d/src/fraud.py#L20-L27",
+        "label": "fraud.py 20–27행",
+        "code": "            window.popleft()\n        window.append(at)\n        reasons = []\n        if amount >= 50000:\n            reasons.append(\"금액 5만 원 이상\")\n        if len(window) >= 4:\n            reasons.append(\"60초 이내 4건 이상\")\n        decisions.append({\"shop\": shop, \"number\": number, \"amount\": amount, \"reasons\": reasons})"
+      },
+      {
+        "url": "https://github.com/Ryucho7/fraudflow/blob/be9f672768962157a717ca56216c0845bc3e571d/src/fraud.py#L19-L28",
+        "label": "fraud.py 19–28행",
+        "code": "        while window and window[0] <= at-60000:\n            window.popleft()\n        window.append(at)\n        reasons = []\n        if amount >= 50000:\n            reasons.append(\"금액 5만 원 이상\")\n        if len(window) >= 4:\n            reasons.append(\"60초 이내 4건 이상\")\n        decisions.append({\"shop\": shop, \"number\": number, \"amount\": amount, \"reasons\": reasons})\n    return {\"decisions\": decisions, \"duplicates\": duplicates}"
+      },
+      {
+        "url": "https://github.com/Ryucho7/fraudflow/blob/be9f672768962157a717ca56216c0845bc3e571d/src/main/java/flow/RiskWorker.java#L9-L22",
+        "label": "RiskWorker.java 9–22행",
+        "code": "\n/** 매장 키로 분배된 주문을 읽고 최근 60초의 결정을 별도 토픽에 기록한다. */\npublic final class RiskWorker {\n    /** 입력은 실습용 번호, 발생 밀리초, 금액이다. 키를 바꾸지 않아 같은 매장의 순서를 유지한다. */\n    static final class Rules implements FixedKeyProcessor<String,String,String> {\n        private FixedKeyProcessorContext<String,String> context;\n        private KeyValueStore<String,String> state;\n\n        /** 재시작 뒤에도 처리한 주문과 시간 창을 복원할 수 있게 로컬 저장소를 연결한다. */\n        public void init(FixedKeyProcessorContext<String,String> context) {\n            this.context=context;\n            this.state=context.getStateStore(\"review\");\n        }\n"
+      },
+      {
+        "url": "https://github.com/Ryucho7/fraudflow/blob/be9f672768962157a717ca56216c0845bc3e571d/src/main/java/flow/RiskWorker.java#L24-L36",
+        "label": "RiskWorker.java 24–36행",
+        "code": "        public void process(FixedKeyRecord<String,String> record) {\n            String shop=record.key(), value=record.value();\n            String[] parts=value.split(\",\");\n            String order=\"sale:\"+shop+\":\"+parts[0], window=\"window:\"+shop;\n            String prior=state.get(order);\n            if(prior!=null){\n                context.forward(record.withValue(prior.equals(value)?\"DUPLICATE\":\"CONFLICT\"));\n                return;\n            }\n            long now=Long.parseLong(parts[1]), amount=Long.parseLong(parts[2]);\n            String raw=state.get(window);\n            List<Long> times=new ArrayList<>();\n            if(raw!=null)for(String t:raw.split(\",\"))times.add(Long.parseLong(t));"
+      },
+      {
+        "url": "https://github.com/Ryucho7/fraudflow/blob/be9f672768962157a717ca56216c0845bc3e571d/src/main/java/flow/RiskWorker.java#L34-L47",
+        "label": "RiskWorker.java 34–47행",
+        "code": "            String raw=state.get(window);\n            List<Long> times=new ArrayList<>();\n            if(raw!=null)for(String t:raw.split(\",\"))times.add(Long.parseLong(t));\n            if(!times.isEmpty()&&now<times.getLast()){\n                context.forward(record.withValue(\"LATE_REVIEW\"));\n                return;\n            }\n            times.removeIf(t->t<=now-60000);\n            times.add(now);\n            state.put(order,value);\n            state.put(window,String.join(\",\",times.stream().map(String::valueOf).toList()));\n            String decision=amount>=50000||times.size()>=4?\"REVIEW\":\"PASS\";\n            context.forward(record.withValue(decision));\n        }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/fraudflow/blob/be9f672768962157a717ca56216c0845bc3e571d/src/main/java/flow/RiskWorker.java#L50-L63",
+        "label": "RiskWorker.java 50–63행",
+        "code": "    /** 입력·상태·출력을 같은 Kafka 트랜잭션으로 처리한다. 실습용 단일 브로커에서만 실행한다. */\n    public static void main(String[] args){\n        var props=new Properties();\n        props.put(\"application.id\",\"fraud-lab-v1\");\n        props.put(\"bootstrap.servers\",\"broker:9092\");\n        props.put(\"processing.guarantee\",\"exactly_once_v2\");\n        props.put(\"commit.interval.ms\",\"200\");\n        var builder=new StreamsBuilder();\n        var text=Serdes.String();\n        builder.addStateStore(Stores.keyValueStoreBuilder(Stores.persistentKeyValueStore(\"review\"),text,text));\n        builder.stream(\"orders\",Consumed.with(text,text)).processValues(Rules::new,\"review\")\n            .to(\"decisions\",Produced.with(text,text));\n        var app=new KafkaStreams(builder.build(),props);\n        Runtime.getRuntime().addShutdownHook(new Thread(()->app.close()));"
+      },
+      {
+        "url": "https://github.com/Ryucho7/fraudflow/blob/be9f672768962157a717ca56216c0845bc3e571d/src/main/java/flow/RiskWorker.java#L38-L48",
+        "label": "RiskWorker.java 38–48행",
+        "code": "                context.forward(record.withValue(\"LATE_REVIEW\"));\n                return;\n            }\n            times.removeIf(t->t<=now-60000);\n            times.add(now);\n            state.put(order,value);\n            state.put(window,String.join(\",\",times.stream().map(String::valueOf).toList()));\n            String decision=amount>=50000||times.size()>=4?\"REVIEW\":\"PASS\";\n            context.forward(record.withValue(decision));\n        }\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/fraudflow/blob/be9f672768962157a717ca56216c0845bc3e571d/src/main/java/flow/RiskWorker.java#L51-L65",
+        "label": "RiskWorker.java 51–65행",
+        "code": "    public static void main(String[] args){\n        var props=new Properties();\n        props.put(\"application.id\",\"fraud-lab-v1\");\n        props.put(\"bootstrap.servers\",\"broker:9092\");\n        props.put(\"processing.guarantee\",\"exactly_once_v2\");\n        props.put(\"commit.interval.ms\",\"200\");\n        var builder=new StreamsBuilder();\n        var text=Serdes.String();\n        builder.addStateStore(Stores.keyValueStoreBuilder(Stores.persistentKeyValueStore(\"review\"),text,text));\n        builder.stream(\"orders\",Consumed.with(text,text)).processValues(Rules::new,\"review\")\n            .to(\"decisions\",Produced.with(text,text));\n        var app=new KafkaStreams(builder.build(),props);\n        Runtime.getRuntime().addShutdownHook(new Thread(()->app.close()));\n        app.start();\n    }"
+      }
+    ]
+  },
+  {
+    "name": "KitchenFlow",
+    "slug": "kitchen",
+    "title": "조리 일정",
+    "lead": "조리대별 작업 분배와 마감 우선순위 계산",
+    "steps": [
+      [
+        "메뉴별 조리 비용",
+        "식당 예제의 파스타와 레몬에이드 소요 시간을 비교하세요.",
+        "토마토 파스타는 420초, 레몬에이드는 55초입니다.",
+        "고정된 조리 시간을 사용하는 이유는 무엇인가요?",
+        "유입과 처리 순서만 바꿔 대기 시간 차이를 재현할 수 있습니다. 실제 매장의 소요 시간은 별도로 측정해야 합니다.",
+        "실측과 계속 차이가 나면 어디를 보나요?",
+        "메뉴 구성과 수량, 준비 작업과 마감 작업 포함 여부를 맞추고 시간대별 오차를 비교합니다."
+      ],
+      [
+        "정책 입력",
+        "마감 우선, 접수순, 짧은 조리를 번갈아 선택하세요.",
+        "같은 주문 표본에서 작업 우선순위만 달라집니다.",
+        "정책 이름을 왜 제한하나요?",
+        "오타가 검증되지 않은 기본 동작으로 이어지면 결과를 비교하기 어렵습니다. 세 가지 정책만 허용합니다.",
+        "알 수 없는 정책으로 실행되면 어떻게 하나요?",
+        "계산을 중단하고 이전 유효 설정을 확인합니다. 정책 이름을 바꿀 때는 기존 호출과 기본값을 먼저 검증합니다."
+      ],
+      [
+        "매장별 독립 대기열",
+        "매장을 전환하면서 첫 조리대의 작업을 비교하세요.",
+        "카페와 식당은 같은 시간에 각각 조리를 시작할 수 있습니다.",
+        "대기열을 두 개로 나누는 이유는 무엇인가요?",
+        "서로 다른 조리대를 공유하지 않으므로 한 매장의 긴 작업이 다른 매장의 시작을 막으면 안 됩니다.",
+        "다른 매장의 지연이 전파되면 어디를 확인하나요?",
+        "작업을 넣기 전 매장 필터와 조리대 상태가 매장마다 다시 생성되는지 확인합니다."
+      ],
+      [
+        "시간 단위 변환",
+        "시작 시각이 1,000ms 다른 주문 두 건의 도착 초를 비교하세요.",
+        "첫 주문을 기준으로 1초 차이입니다.",
+        "절대 시각 대신 경과 초를 쓰는 이유는 무엇인가요?",
+        "불필요하게 큰 수를 줄이고 화면에서 대기와 조리 구간을 같은 축으로 읽을 수 있습니다.",
+        "1초 안의 두 주문이 동시에 보이면 어떻게 하나요?",
+        "초 단위 내림 때문에 같은 시작 값이 될 수 있습니다. 세밀한 순서가 필요하면 밀리초와 원래 순번을 유지합니다."
+      ],
+      [
+        "수량과 조리 시간",
+        "카페 예제의 라테 두 잔이 조리대를 점유하는 시간을 계산하세요.",
+        "잔당 75초라 총 150초입니다.",
+        "한 주문의 준비 시간을 어떻게 합치나요?",
+        "품목 수량과 단위 시간을 곱해 더합니다. 한 조리대에서 주문 한 건을 연속 처리하는 모델입니다.",
+        "여러 잔을 동시에 만들면 과대 계산되지 않나요?",
+        "그렇습니다. 함께 처리할 수 있는 수량과 준비 비용을 분리한 배치 모델을 도입해 차이를 비교할 수 있습니다."
+      ],
+      [
+        "아직 도착하지 않은 작업",
+        "세 번째 주문 시각을 충분히 늦게 바꾼 단위 테스트를 보세요.",
+        "조리대가 비어도 주문 도착 전에는 시작하지 않습니다.",
+        "미래 작업과 대기 작업을 나누는 이유는 무엇인가요?",
+        "나중에 도착할 짧은 작업이 아직 접수되지 않은 시점의 선택을 바꾸지 못하게 합니다.",
+        "대기 시간이 음수가 나오면 어디를 보나요?",
+        "작업 시작이 도착보다 이르면 안 됩니다. 빈 대기열에서 조리대 가용 시각과 다음 도착 시각 중 늦은 값을 썼는지 확인합니다."
+      ],
+      [
+        "가장 먼저 비는 조리대",
+        "카페 예제에서 세 번째 주문이 언제 시작하는지 읽으세요.",
+        "두 조리대 중 첫 번째가 비는 50초 시점에 시작합니다.",
+        "최소 힙에 어떤 값을 넣나요?",
+        "다음 가용 시각과 조리대 번호를 함께 넣습니다. 시간이 같으면 번호가 작은 조리대를 먼저 배정합니다.",
+        "한 조리대에 작업이 겹치면 어떻게 검증하나요?",
+        "조리대별 시작순으로 정렬해 직전 종료보다 다음 시작이 이른 구간을 찾습니다. 완료 시간으로 갱신했는지도 봅니다."
+      ],
+      [
+        "마감과 우선순위",
+        "짧은 주문과 긴 주문에 배정된 목표 시각을 계산하세요.",
+        "100초 이하는 도착 후 180초, 나머지는 600초입니다.",
+        "마감 우선과 짧은 작업 우선은 어떻게 다른가요?",
+        "마감 우선은 납기 시각을, 짧은 작업 우선은 조리 비용을 먼저 비교합니다. 주문이 도착한 때에 따라 선택이 달라집니다.",
+        "짧은 작업만 계속 들어오면 어떤 문제가 있나요?",
+        "긴 작업이 계속 뒤로 밀릴 수 있습니다. 최대 대기 시간을 감시하고 일정 시간이 지나면 우선순위를 올리는 방법이 있습니다."
+      ],
+      [
+        "진행 중 작업 보호",
+        "조리가 시작된 뒤 짧은 주문이 도착하는 경우를 따라가세요.",
+        "기존 작업을 중단하지 않고 다음 배정 때 순서를 비교합니다.",
+        "선점하지 않는 이유는 무엇인가요?",
+        "조리를 중간에 멈추면 품질 저하와 재작업이 발생할 수 있습니다. 이 모델은 한 번 시작한 작업의 종료를 고정합니다.",
+        "조리 도중 주문이 취소되면 어떻게 하나요?",
+        "현재 실습은 일정 재계산만 다룹니다. 실제 서비스는 조리 상태와 재료 사용을 확인하고 취소 가능 여부를 별도로 판단해야 합니다."
+      ],
+      [
+        "조리대 고장",
+        "조리대 고장을 눌러 식당의 두 번째 작업 시작 시각을 비교하세요.",
+        "조리대가 한 대만 남아 긴 작업 뒤 대기가 늘어납니다.",
+        "고장 모드를 어떻게 계산하나요?",
+        "동일한 접수 표본을 조리대 한 대 조건으로 다시 계산합니다. 실행 중 작업을 다른 기기로 자동 이동하지 않습니다.",
+        "실제 장비가 중간에 멈추면 무엇을 확인하나요?",
+        "진행 중인 주문과 완료 여부, 재작업 필요성을 확인합니다. 미확정 건을 새 조리대에서 곧바로 중복 조리하지 않습니다."
+      ],
+      [
+        "대기와 지각 구분",
+        "식당의 긴 조리 두 건 뒤 짧은 음료의 대기와 지각을 확인하세요.",
+        "대기는 시작까지의 시간이고 지각은 목표를 넘긴 시간입니다.",
+        "두 지표를 함께 보는 이유는 무엇인가요?",
+        "평균 대기가 짧아도 특정 주문의 마감이 크게 늦을 수 있습니다. 사용자 약속을 지켰는지 별도로 확인합니다.",
+        "평균만 좋아지고 불만이 늘면 무엇을 보나요?",
+        "대기 상위 구간과 장기 대기 주문 수를 확인하고 메뉴별 목표 시간 초과 비율을 비교합니다."
+      ],
+      [
+        "배차 시점 연결",
+        "같은 매장에서 조리대 수를 바꾼 후 묶음 배송의 완료 예측을 비교하세요.",
+        "묶음에 포함된 마지막 음식이 준비되기 전에는 기사도 출발할 수 없습니다.",
+        "조리와 이동 시간을 그대로 더하지 않는 이유는 무엇인가요?",
+        "기사는 조리 중에도 매장으로 이동할 수 있습니다. 준비와 기사 도착 중 늦은 시간에 배송 시간을 더합니다.",
+        "기사 대기가 계속 길어지면 어떻게 조사하나요?",
+        "조리 완료 예측과 실측, 기사 접근 시간의 오차를 분리합니다. 주방 지연이면 배차 요청을 늦추는 실험을 진행합니다."
+      ]
+    ],
+    "sources": [
+      {
+        "url": "https://github.com/Ryucho7/kitchenflow/blob/f723a2fe75cbecfd9a3d52be3c5ca1550edb7635/src/kitchen.py#L1-L5",
+        "label": "kitchen.py 1–5행",
+        "code": "\"\"\"카페와 식당의 조리대는 서로 독립적이다. 입력 시간과 결과 시간의 단위는 초다.\"\"\"\nimport heapq\n\nSECONDS = ((50,75,80,55,90,45), (420,470,330,100,55,45))\n"
+      },
+      {
+        "url": "https://github.com/Ryucho7/kitchenflow/blob/f723a2fe75cbecfd9a3d52be3c5ca1550edb7635/src/kitchen.py#L7-L13",
+        "label": "kitchen.py 7–13행",
+        "code": "def schedule(rows, policy=\"deadline\", stations=2):\n    \"\"\"도착한 작업만 대기열에 넣고, 빈 조리대가 생길 때마다 다음 주문을 확정한다.\"\"\"\n    if policy not in (\"deadline\", \"fifo\", \"short\") or stations not in (1,2):\n        raise ValueError(\"조리 정책 확인\")\n    base = min((r[2] for r in rows), default=0)\n    result = []\n    for shop in (0,1):"
+      },
+      {
+        "url": "https://github.com/Ryucho7/kitchenflow/blob/f723a2fe75cbecfd9a3d52be3c5ca1550edb7635/src/kitchen.py#L11-L18",
+        "label": "kitchen.py 11–18행",
+        "code": "    base = min((r[2] for r in rows), default=0)\n    result = []\n    for shop in (0,1):\n        future, waiting = [], []\n        workers = [(0, i) for i in range(stations)]\n        for row in rows:\n            if row[0] != shop:\n                continue"
+      },
+      {
+        "url": "https://github.com/Ryucho7/kitchenflow/blob/f723a2fe75cbecfd9a3d52be3c5ca1550edb7635/src/kitchen.py#L12-L21",
+        "label": "kitchen.py 12–21행",
+        "code": "    result = []\n    for shop in (0,1):\n        future, waiting = [], []\n        workers = [(0, i) for i in range(stations)]\n        for row in rows:\n            if row[0] != shop:\n                continue\n            cost = sum(q*sec for q,sec in zip(row[4:], SECONDS[shop]))\n            arrival = (row[2]-base)//1000\n            due = arrival + (180 if cost <= 100 else 600)"
+      },
+      {
+        "url": "https://github.com/Ryucho7/kitchenflow/blob/f723a2fe75cbecfd9a3d52be3c5ca1550edb7635/src/kitchen.py#L16-L22",
+        "label": "kitchen.py 16–22행",
+        "code": "        for row in rows:\n            if row[0] != shop:\n                continue\n            cost = sum(q*sec for q,sec in zip(row[4:], SECONDS[shop]))\n            arrival = (row[2]-base)//1000\n            due = arrival + (180 if cost <= 100 else 600)\n            heapq.heappush(future, (arrival, row[1], cost, due))"
+      },
+      {
+        "url": "https://github.com/Ryucho7/kitchenflow/blob/f723a2fe75cbecfd9a3d52be3c5ca1550edb7635/src/kitchen.py#L18-L25",
+        "label": "kitchen.py 18–25행",
+        "code": "                continue\n            cost = sum(q*sec for q,sec in zip(row[4:], SECONDS[shop]))\n            arrival = (row[2]-base)//1000\n            due = arrival + (180 if cost <= 100 else 600)\n            heapq.heappush(future, (arrival, row[1], cost, due))\n        while future or waiting:\n            free, worker = heapq.heappop(workers)\n            start = free if waiting else max(free, future[0][0])"
+      },
+      {
+        "url": "https://github.com/Ryucho7/kitchenflow/blob/f723a2fe75cbecfd9a3d52be3c5ca1550edb7635/src/kitchen.py#L15-L26",
+        "label": "kitchen.py 15–26행",
+        "code": "        workers = [(0, i) for i in range(stations)]\n        for row in rows:\n            if row[0] != shop:\n                continue\n            cost = sum(q*sec for q,sec in zip(row[4:], SECONDS[shop]))\n            arrival = (row[2]-base)//1000\n            due = arrival + (180 if cost <= 100 else 600)\n            heapq.heappush(future, (arrival, row[1], cost, due))\n        while future or waiting:\n            free, worker = heapq.heappop(workers)\n            start = free if waiting else max(free, future[0][0])\n            while future and future[0][0] <= start:"
+      },
+      {
+        "url": "https://github.com/Ryucho7/kitchenflow/blob/f723a2fe75cbecfd9a3d52be3c5ca1550edb7635/src/kitchen.py#L23-L30",
+        "label": "kitchen.py 23–30행",
+        "code": "        while future or waiting:\n            free, worker = heapq.heappop(workers)\n            start = free if waiting else max(free, future[0][0])\n            while future and future[0][0] <= start:\n                at, number, cost, due = heapq.heappop(future)\n                priority = {\"deadline\": due, \"short\": cost, \"fifo\": at}[policy]\n                heapq.heappush(waiting, (priority, at, number, cost, due))\n            _, at, number, cost, due = heapq.heappop(waiting)"
+      },
+      {
+        "url": "https://github.com/Ryucho7/kitchenflow/blob/f723a2fe75cbecfd9a3d52be3c5ca1550edb7635/src/kitchen.py#L25-L32",
+        "label": "kitchen.py 25–32행",
+        "code": "            start = free if waiting else max(free, future[0][0])\n            while future and future[0][0] <= start:\n                at, number, cost, due = heapq.heappop(future)\n                priority = {\"deadline\": due, \"short\": cost, \"fifo\": at}[policy]\n                heapq.heappush(waiting, (priority, at, number, cost, due))\n            _, at, number, cost, due = heapq.heappop(waiting)\n            end = start + cost\n            result.append(dict(shop=shop, number=number, worker=worker+1, start=start,"
+      },
+      {
+        "url": "https://github.com/Ryucho7/kitchenflow/blob/f723a2fe75cbecfd9a3d52be3c5ca1550edb7635/src/kitchen.py#L13-L16",
+        "label": "kitchen.py 13–16행",
+        "code": "    for shop in (0,1):\n        future, waiting = [], []\n        workers = [(0, i) for i in range(stations)]\n        for row in rows:"
+      },
+      {
+        "url": "https://github.com/Ryucho7/kitchenflow/blob/f723a2fe75cbecfd9a3d52be3c5ca1550edb7635/src/kitchen.py#L29-L35",
+        "label": "kitchen.py 29–35행",
+        "code": "                heapq.heappush(waiting, (priority, at, number, cost, due))\n            _, at, number, cost, due = heapq.heappop(waiting)\n            end = start + cost\n            result.append(dict(shop=shop, number=number, worker=worker+1, start=start,\n                               wait=start-at, end=end, late=max(0,end-due)))\n            heapq.heappush(workers, (end, worker))\n    return sorted(result, key=lambda x:(x[\"start\"],x[\"shop\"],x[\"number\"]))"
+      },
+      {
+        "url": "https://github.com/Ryucho7/kitchenflow/blob/f723a2fe75cbecfd9a3d52be3c5ca1550edb7635/src/kitchen.py#L29-L35",
+        "label": "kitchen.py 29–35행",
+        "code": "                heapq.heappush(waiting, (priority, at, number, cost, due))\n            _, at, number, cost, due = heapq.heappop(waiting)\n            end = start + cost\n            result.append(dict(shop=shop, number=number, worker=worker+1, start=start,\n                               wait=start-at, end=end, late=max(0,end-due)))\n            heapq.heappush(workers, (end, worker))\n    return sorted(result, key=lambda x:(x[\"start\"],x[\"shop\"],x[\"number\"]))"
+      }
+    ]
+  },
+  {
+    "name": "DispatchFlow",
+    "slug": "dispatch",
+    "title": "배차와 배송",
+    "lead": "거리·시간 기반 배차와 재배차, 묶음 배송 경로 최적화",
+    "steps": [
+      [
+        "가상 도로 읽기",
+        "배달 탭에서 카페와 식당을 바꾼 뒤 후보 순서를 비교하세요.",
+        "매장 위치가 달라져 접근 거리와 첫 후보도 달라집니다.",
+        "공개판의 좌표는 실제 GPS인가요?",
+        "공개판은 한 도로의 미터 단위 거리입니다. 실제 경도와 위도 계산은 로컬에서 가상 GPS 표본으로 따로 실습합니다.",
+        "화면 이동 거리와 미터 수가 다르면 어디를 보나요?",
+        "3D 거리의 축척과 계산용 좌표 변환을 확인합니다. 애니메이션의 재생 시간은 실제 배송 지연으로 사용하지 않습니다."
+      ],
+      [
+        "위치 신선도",
+        "카페에 가까운 솔 기사가 후보에 없는 이유를 찾으세요.",
+        "마지막 갱신이 75초 전이어서 30초 기준을 넘습니다.",
+        "반경만으로 기사를 선정하면 왜 위험한가요?",
+        "이전 위치가 가까워도 지금 그곳에 있다고 볼 수 없습니다. 위치가 유효한 시간과 이동 속도를 함께 검사합니다.",
+        "모든 위치가 오래되면 어떻게 하나요?",
+        "배정을 보류하고 갱신 상태를 확인합니다. 마지막 좌표를 새 시각으로 다시 저장해 정상으로 보이게 하지 않습니다."
+      ],
+      [
+        "반경 검색",
+        "로컬 검증에서 Redis GEO로 가상 기사 1만 명의 위치를 조회하세요.",
+        "500m보다 조금 넓은 범위로 후보를 모아 DB에서 세부 거리로 걸러냅니다.",
+        "왜 후보 반경에 여유를 두나요?",
+        "거리 근사의 차이로 경계 부근 기사가 먼저 탈락할 수 있습니다. 예제의 1% 여유는 이 표본의 비교용 값입니다.",
+        "후보가 너무 많이 반환되면 어디를 보나요?",
+        "거리 단위와 매장 위치를 먼저 확인하고 검색 범위와 최대 후보 수를 실제 밀도에 맞게 비교합니다."
+      ],
+      [
+        "공간 쿼리 검산",
+        "PostGIS의 ST_DWithin과 ST_Distance 사용 위치를 읽으세요.",
+        "후보를 반경으로 필터링하고 미터 거리와 이름순으로 정렬합니다.",
+        "지리 좌표를 geography로 바꾸는 이유는 무엇인가요?",
+        "이 실습의 반경 단위는 미터입니다. 경도와 위도를 단순 평면 좌표로 빼는 계산과 구분합니다.",
+        "모든 사용자가 수천 km 밖으로 나오면 무엇을 확인하나요?",
+        "좌표계 식별자와 경도·위도 순서, 입력 단위가 같은지 알려진 두 점으로 대조합니다."
+      ],
+      [
+        "픽업 시간 순위",
+        "카페에서 보리와 나비의 거리와 속도를 나누어 보세요.",
+        "보리는 450m를 초당 6m로 이동해 75초가 걸립니다.",
+        "거리 대신 픽업 예상 시간으로 정렬하는 이유는 무엇인가요?",
+        "이동 속도가 달라 가까운 기사가 항상 빨리 도착하지는 않습니다. 동률이면 거리와 기사 이름으로 순서를 고정합니다.",
+        "속도가 0으로 들어오면 어떻게 하나요?",
+        "해당 후보를 제외합니다. 정차 중인 기사와 잘못된 센서 값을 구별하려면 별도 상태와 갱신 시각을 확인합니다."
+      ],
+      [
+        "동시 수락",
+        "단위 테스트의 한 배차에 100명이 동시에 수락하는 상황을 실행하세요.",
+        "최초 한 명만 성공하고 같은 기사의 재확인은 성공합니다.",
+        "왜 잠금 안에서 읽기와 쓰기를 함께 하나요?",
+        "확인과 저장 사이에 다른 요청이 들어오면 두 기사 모두 빈 자리를 볼 수 있습니다. 한 임계 구역에서 승자를 결정합니다.",
+        "서버가 두 대면 이 잠금으로 충분한가요?",
+        "프로세스별 메모리는 공유되지 않습니다. 같은 제안을 확인하는 모든 인스턴스가 공통 저장소에서 원자적으로 확정해야 합니다."
+      ],
+      [
+        "공유 저장소에서 수락",
+        "로컬 검증에서 같은 제안으로 200건의 수락 요청을 실행하세요.",
+        "Redis의 조건부 쓰기로 서로 다른 기사 중 한 명만 확정됩니다.",
+        "같은 기사가 다시 보내면 어떻게 응답하나요?",
+        "기록된 승자가 본인인지 비교해 같은 결과를 반환합니다. 다른 기사라면 실패하므로 배정이 바뀌지 않습니다.",
+        "응답이 끊어졌다면 새 제안을 만들어도 되나요?",
+        "먼저 원래 제안 키에서 승자를 조회합니다. 결과가 미확정이면 별도 제안을 자동 생성하지 않습니다."
+      ],
+      [
+        "거절과 응답 만료",
+        "거절과 응답 만료를 번갈아 눌러 첫 제안과 배정 기사를 비교하세요.",
+        "두 경우 모두 다음 후보를 고르며 만료 때만 15초가 추가됩니다.",
+        "완료 예측이 15초만큼 늘지 않을 수도 있나요?",
+        "음식 준비가 더 늦으면 추가 대기가 그 안에 포함됩니다. 기사 도착이 준비보다 늦어질 때 차이가 드러납니다.",
+        "기한이 지난 기사가 뒤늦게 수락하면 어떻게 하나요?",
+        "실서비스에서는 제안 버전과 만료 시각을 확정 시점에 검사해야 합니다. 공개판은 첫 제안을 건너뛴 결과만 재생합니다."
+      ],
+      [
+        "기사 부족 처리",
+        "기사 부족을 누른 뒤 반경 넓히기를 선택하세요.",
+        "100m 범위에서는 유효 후보가 없고 기본 범위로 복구하면 배정됩니다.",
+        "후보가 없을 때 왜 별도 상태를 주나요?",
+        "배정이 끝난 것처럼 시간을 제시하면 잘못된 안내가 됩니다. 후보 부재와 확정을 구별해 다음 행동을 제시합니다.",
+        "반경을 넓혀도 후보가 없다면 무엇을 확인하나요?",
+        "접속 기사 수와 최신 위치 수, 운영 구역과 검색 단위를 대조합니다. 고객에게는 아직 배정 전임을 표시합니다."
+      ],
+      [
+        "묶음 배송 경로",
+        "예제의 103동을 선택하고 묶음 배송을 누르세요.",
+        "세 건을 101동부터 103동까지 차례로 방문해 원래 순서보다 1,080m 줄입니다.",
+        "왜 모든 순열을 비교하나요?",
+        "최대 세 곳이라 여섯 경로만 비교하면 됩니다. 작은 표본에서 정확한 최단 순서를 쉽게 검증할 수 있습니다.",
+        "배송지가 크게 늘면 어떻게 바꾸나요?",
+        "순열 수가 빠르게 증가합니다. 묶음 제한과 시간 약속을 두고 가까운 곳부터 고른 뒤 부분 경로를 개선하는 방법을 비교합니다."
+      ],
+      [
+        "주방과 기사 동기화",
+        "단건과 묶음의 예상 완료를 비교하세요.",
+        "음식 준비와 기사 도착 중 더 늦은 시점에서 배송 거리를 속도로 나눈 시간을 더합니다.",
+        "왜 주문을 묶으면 항상 빨라지지 않나요?",
+        "한 번에 운행하는 거리는 줄어도 마지막 음식이 준비될 때까지 다른 주문도 기다립니다. 개별 마감 시각까지 고려해야 합니다.",
+        "조리가 예정보다 늦으면 어떤 조치가 필요한가요?",
+        "조리 완료 예상과 기사 위치를 다시 확인합니다. 이미 수락한 기사에게 중복 배정하지 않고 변경된 도착 예상 시각을 안내합니다."
+      ],
+      [
+        "위치 추적 검증",
+        "로컬 positions WebSocket과 3D 배송 재생을 각각 확인하세요.",
+        "로컬은 열두 개의 가상 좌표를 전송합니다. 3D에서는 매장 픽업 후 선택한 건물로 이동합니다.",
+        "두 화면의 위치 데이터 출처는 무엇인가요?",
+        "로컬은 실습 서버에서 합성 좌표를 보내고 공개판은 AWS가 반환한 경유지를 브라우저에서 보간합니다.",
+        "위치 연결이 끊기면 배송 완료로 볼 수 있나요?",
+        "마지막 관측 위치만 남겨야 합니다. 실제 완료는 인도 확인과 업무 기록을 별도로 대조해야 합니다."
+      ]
+    ],
+    "sources": [
+      {
+        "url": "https://github.com/Ryucho7/dispatchflow/blob/30a1f760ceb11de36fc98834120a29476404378a/src/dispatch.py#L1-L9",
+        "label": "dispatch.py 1–9행",
+        "code": "\"\"\"가상 좌표를 미터로 환산한 직교 도로에서 픽업, 기사 선정, 배송지 순서를 계산한다.\"\"\"\nfrom itertools import permutations\nfrom threading import Lock\n\n# 이름, 도로 위 위치(m), 이동 속도(m/s), 마지막 위치 갱신 후 초\nRIDERS = [(\"보리\",-450,6,2), (\"나비\",-820,9,1), (\"두리\",980,7,4), (\"솔\",100,8,75)]\nSTORES = [0, 640]\nHOMES = [1460, 1830, 2170]\n"
+      },
+      {
+        "url": "https://github.com/Ryucho7/dispatchflow/blob/30a1f760ceb11de36fc98834120a29476404378a/src/dispatch.py#L11-L18",
+        "label": "dispatch.py 11–18행",
+        "code": "def candidates(shop, riders, radius):\n    \"\"\"반경 밖 또는 30초 이상 지난 위치는 배제하고 예상 픽업 시간으로 정렬한다.\"\"\"\n    result = []\n    for name, x, speed, age in riders:\n        distance = abs(x-STORES[shop])\n        if 0 <= age < 30 and distance <= radius and speed > 0:\n            result.append(dict(name=name, x=x, distance=distance, eta=round(distance/speed,2), speed=speed))\n    return sorted(result, key=lambda r:(r[\"eta\"],r[\"distance\"],r[\"name\"]))"
+      },
+      {
+        "url": "https://github.com/Ryucho7/dispatchflow/blob/30a1f760ceb11de36fc98834120a29476404378a/src/geo.py#L13-L24",
+        "label": "geo.py 13–24행",
+        "code": "def nearby(key,lon,lat,radius):\n    \"\"\"Redis로 좁힌 후보군을 PostGIS의 지리 거리로 검산한다. 경계 오차를 위해 검색 반경을 늘린다.\"\"\"\n    hits=cache.geosearch(key,longitude=lon,latitude=lat,radius=radius*1.01,unit=\"m\",sort=\"ASC\",withcoord=True)\n    with database(\"roads\") as conn:\n        conn.execute(\"create extension if not exists postgis\")\n        return conn.execute(\"\"\"\n            with riders as (select * from unnest(%s::text[],%s::float8[],%s::float8[]) as r(name,x,y)),\n            points as (select name,ST_SetSRID(ST_MakePoint(x,y),4326)::geography as p from riders),\n            shop as (select ST_SetSRID(ST_MakePoint(%s,%s),4326)::geography as s)\n            select name,round(ST_Distance(p,s)) as meters from points,shop\n            where ST_DWithin(p,s,%s) order by meters,name\"\"\",\n            ([h[0] for h in hits],[h[1][0] for h in hits],[h[1][1] for h in hits],lon,lat,radius)).fetchall()"
+      },
+      {
+        "url": "https://github.com/Ryucho7/dispatchflow/blob/30a1f760ceb11de36fc98834120a29476404378a/src/geo.py#L15-L24",
+        "label": "geo.py 15–24행",
+        "code": "    hits=cache.geosearch(key,longitude=lon,latitude=lat,radius=radius*1.01,unit=\"m\",sort=\"ASC\",withcoord=True)\n    with database(\"roads\") as conn:\n        conn.execute(\"create extension if not exists postgis\")\n        return conn.execute(\"\"\"\n            with riders as (select * from unnest(%s::text[],%s::float8[],%s::float8[]) as r(name,x,y)),\n            points as (select name,ST_SetSRID(ST_MakePoint(x,y),4326)::geography as p from riders),\n            shop as (select ST_SetSRID(ST_MakePoint(%s,%s),4326)::geography as s)\n            select name,round(ST_Distance(p,s)) as meters from points,shop\n            where ST_DWithin(p,s,%s) order by meters,name\"\"\",\n            ([h[0] for h in hits],[h[1][0] for h in hits],[h[1][1] for h in hits],lon,lat,radius)).fetchall()"
+      },
+      {
+        "url": "https://github.com/Ryucho7/dispatchflow/blob/30a1f760ceb11de36fc98834120a29476404378a/src/dispatch.py#L11-L18",
+        "label": "dispatch.py 11–18행",
+        "code": "def candidates(shop, riders, radius):\n    \"\"\"반경 밖 또는 30초 이상 지난 위치는 배제하고 예상 픽업 시간으로 정렬한다.\"\"\"\n    result = []\n    for name, x, speed, age in riders:\n        distance = abs(x-STORES[shop])\n        if 0 <= age < 30 and distance <= radius and speed > 0:\n            result.append(dict(name=name, x=x, distance=distance, eta=round(distance/speed,2), speed=speed))\n    return sorted(result, key=lambda r:(r[\"eta\"],r[\"distance\"],r[\"name\"]))"
+      },
+      {
+        "url": "https://github.com/Ryucho7/dispatchflow/blob/30a1f760ceb11de36fc98834120a29476404378a/src/dispatch.py#L21-L32",
+        "label": "dispatch.py 21–32행",
+        "code": "class Offer:\n    \"\"\"단일 프로세스의 동시 수락 모델이다. 여러 인스턴스에서는 로컬 실습의 Redis 연산을 쓴다.\"\"\"\n    def __init__(self):\n        self.lock = Lock()\n        self.winner = None\n\n    def accept(self, rider):\n        with self.lock:\n            if self.winner is None:\n                self.winner = rider\n            return self.winner == rider\n"
+      },
+      {
+        "url": "https://github.com/Ryucho7/dispatchflow/blob/30a1f760ceb11de36fc98834120a29476404378a/src/geo.py#L27-L30",
+        "label": "geo.py 27–30행",
+        "code": "def accept(offer, rider):\n    \"\"\"단일 명령으로 최초 수락을 확정한다. 제안 번호는 재사용하지 않는다.\"\"\"\n    key=\"accepted:\"+offer\n    return bool(cache.set(key,rider,nx=True) or cache.get(key)==rider)"
+      },
+      {
+        "url": "https://github.com/Ryucho7/dispatchflow/blob/30a1f760ceb11de36fc98834120a29476404378a/src/dispatch.py#L34-L42",
+        "label": "dispatch.py 34–42행",
+        "code": "def plan(shop, destination, mode, ready, extra):\n    \"\"\"최대 세 곳까지 모든 경로를 비교한다. 거절 또는 시간 만료는 다음 후보로 이동한다.\"\"\"\n    pool = candidates(shop, RIDERS, 100 if mode==\"empty\" else 1600)\n    skip = int(mode in (\"reject\",\"timeout\"))\n    if len(pool) <= skip:\n        return {\"pool\": pool, \"route\": [], \"winner\": None}\n    winner = pool[skip]\n    delay = 15 if mode==\"timeout\" else 0\n    start = STORES[shop]"
+      },
+      {
+        "url": "https://github.com/Ryucho7/dispatchflow/blob/30a1f760ceb11de36fc98834120a29476404378a/src/dispatch.py#L34-L40",
+        "label": "dispatch.py 34–40행",
+        "code": "def plan(shop, destination, mode, ready, extra):\n    \"\"\"최대 세 곳까지 모든 경로를 비교한다. 거절 또는 시간 만료는 다음 후보로 이동한다.\"\"\"\n    pool = candidates(shop, RIDERS, 100 if mode==\"empty\" else 1600)\n    skip = int(mode in (\"reject\",\"timeout\"))\n    if len(pool) <= skip:\n        return {\"pool\": pool, \"route\": [], \"winner\": None}\n    winner = pool[skip]"
+      },
+      {
+        "url": "https://github.com/Ryucho7/dispatchflow/blob/30a1f760ceb11de36fc98834120a29476404378a/src/dispatch.py#L43-L49",
+        "label": "dispatch.py 43–49행",
+        "code": "    stops = [HOMES[(destination+i)%3] for i in range(1+(min(2,extra) if mode==\"bundle\" else 0))]\n    def cost(path):\n        return sum(abs(b-a) for a,b in zip((start,)+path, path))\n    route = min(permutations(stops), key=cost)\n    pickup = max(ready, delay+winner[\"eta\"])\n    return dict(pool=pool, winner=winner[\"name\"], x=winner[\"x\"], store=start,\n                route=route, delay=delay, pickup=pickup, eta=round(pickup+cost(route)/winner[\"speed\"]),"
+      },
+      {
+        "url": "https://github.com/Ryucho7/dispatchflow/blob/30a1f760ceb11de36fc98834120a29476404378a/src/dispatch.py#L46-L50",
+        "label": "dispatch.py 46–50행",
+        "code": "    route = min(permutations(stops), key=cost)\n    pickup = max(ready, delay+winner[\"eta\"])\n    return dict(pool=pool, winner=winner[\"name\"], x=winner[\"x\"], store=start,\n                route=route, delay=delay, pickup=pickup, eta=round(pickup+cost(route)/winner[\"speed\"]),\n                meters=cost(route), saved=cost(tuple(stops))-cost(route))"
+      },
+      {
+        "url": "https://github.com/Ryucho7/dispatchflow/blob/30a1f760ceb11de36fc98834120a29476404378a/src/geo.py#L13-L24",
+        "label": "geo.py 13–24행",
+        "code": "def nearby(key,lon,lat,radius):\n    \"\"\"Redis로 좁힌 후보군을 PostGIS의 지리 거리로 검산한다. 경계 오차를 위해 검색 반경을 늘린다.\"\"\"\n    hits=cache.geosearch(key,longitude=lon,latitude=lat,radius=radius*1.01,unit=\"m\",sort=\"ASC\",withcoord=True)\n    with database(\"roads\") as conn:\n        conn.execute(\"create extension if not exists postgis\")\n        return conn.execute(\"\"\"\n            with riders as (select * from unnest(%s::text[],%s::float8[],%s::float8[]) as r(name,x,y)),\n            points as (select name,ST_SetSRID(ST_MakePoint(x,y),4326)::geography as p from riders),\n            shop as (select ST_SetSRID(ST_MakePoint(%s,%s),4326)::geography as s)\n            select name,round(ST_Distance(p,s)) as meters from points,shop\n            where ST_DWithin(p,s,%s) order by meters,name\"\"\",\n            ([h[0] for h in hits],[h[1][0] for h in hits],[h[1][1] for h in hits],lon,lat,radius)).fetchall()"
+      }
+    ]
+  }
+]

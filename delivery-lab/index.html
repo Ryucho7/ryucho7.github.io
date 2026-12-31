@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>상점가 배달센터 · 회원부터 배차까지</title><link rel="stylesheet" href="style.css"><script defer src="app.js"></script></head>
+<body>
+<!-- 매장 장부와 체험 시나리오는 별도의 상태로 표시한다. -->
+<header><a href="/?delivery=live" target="_top">← 3D 배달센터</a><strong>상점가 배달센터</strong></header>
+<main>
+<nav id="floors" aria-label="배달 처리 단계"></nav>
+<div class="source"><span id="source">주문 확인 중</span><button id="sample" hidden>예제 사용</button></div>
+<div class="bar"><select id="shop" aria-label="매장 선택"><option>고양이 카페</option><option>토끼 식당</option></select><button id="reset">처음부터</button></div>
+<section>
+<div class="eyebrow" id="name"></div><h1 id="title"></h1><p id="lead"></p>
+<div id="choices" role="group" aria-label="실습 선택"></div>
+<div class="console" aria-live="polite"><div id="output"></div></div>
+<div id="actions"></div>
+<button hidden id="again">다시 조회</button>
+<p class="note">체험 계정과 가상 위치를 사용합니다. AWS에 최근 주문 최대 24건의 매장·번호·시각·금액·수량만 보내 다시 계산합니다. 심사와 배송은 모의 처리이며 원장과 실제 배달에는 영향이 없습니다.</p>
+</section>
+<footer><a id="guide" target="_blank" rel="noopener">12단계 가이드 ↗</a><a id="qa" target="_blank" rel="noopener">면접 문답 24개 ↗</a><a id="git" target="_blank" rel="noopener">GitHub ↗</a></footer>
+</main></body></html>
