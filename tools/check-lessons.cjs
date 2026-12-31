@@ -4,6 +4,7 @@ const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
 const {lessons,revisions}=require('../lessons/31~105단계_코드와_해설.json');
 Object.assign(lessons,require('../lessons/15~30단계_코드와_해설.json'));
+const guides=require('../lessons/15~105단계_구현_이유와_실행_순서.json');
 const labs=require('../lessons/15~105단계_상황별_실습.json');
 const root=path.resolve(process.argv[2]),base='https://preview.invalid';
 (async()=>{
@@ -67,6 +68,33 @@ const root=path.resolve(process.argv[2]),base='https://preview.invalid';
       assert.equal(await $('#practice details div').innerText(),labs[n].check);
       assert.equal(await $('.quiz details').count(),2);
       assert.equal(await $('#nav [aria-current]').getAttribute('href'),n+'.html');
+      // 줄 번호, 실행 순서, 코드 본문을 모두 대조한다. 테스트가 앞서고 함수가 뒤에 오는 설명도 있다.
+      const guide=guides[n];
+      assert.equal(await $('#flow>p').textContent(),guide.reason);
+      assert.equal(await $('#flow dt').textContent(),guide.term);
+      const chunks=await $('#steps li').evaluateAll(list=>list.map(li=>({
+        title:li.querySelector('h3').lastChild.textContent,
+        text:li.querySelector('p').textContent,
+        lines:[...li.querySelectorAll('.line')].map(el=>[Number(el.dataset.number),el.textContent])
+      })));
+      assert.deepEqual(chunks,guide.steps.map(({part,title,text,fromLine,toLine})=>{
+        const p=doc.parts[part-1],start=p.start||1;
+        const lines=p.code.split('\n').slice(fromLine-start,toLine-start+1).map((line,i)=>[fromLine+i,line]);
+        return {title,text,lines};
+      }),n+'단계 코드 해설');
+      assert.equal(await $('#steps details[open]').count(),guide.steps.length);
+      if([15,31,63,96,105].includes(n)){
+        await $('#toggleSteps').press('Enter');
+        assert.equal(await $('#steps details[open]').count(),0);
+        await $('#steps summary').first().press('Enter');
+        assert.equal(await $('#steps details[open]').count(),1);
+        await page.evaluate(()=>window.dispatchEvent(new Event('beforeprint')));
+        assert.equal(await $('#steps details[open]').count(),guide.steps.length);
+        await page.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
+        assert.equal(await $('#steps details[open]').count(),1);
+        await $('#toggleSteps').click();
+        assert.equal(await $('#steps details[open]').count(),guide.steps.length);
+      }
       const refs=await $('.interviews a').evaluateAll(ls=>ls.map(a=>[Number(a.hash.slice(2)),a.textContent]));
       // 단계별 대표 문항은 한 개, 실무 문항을 포함한 전체 연결은 질문 은행과 일치해야 한다.
       if(n>=31)assert.equal(refs.filter(([id])=>bank.collections['31-105'].includes(id)).length,1);
@@ -113,6 +141,6 @@ const root=path.resolve(process.argv[2]),base='https://preview.invalid';
     await $('.progress a').click();
     assert.deepEqual(await $('article input:checked').evaluateAll(els=>els.map(b=>b.value)),['15','31','105']);
     assert.deepEqual(errors,[]);
-    console.log('학습서 91편 · 코드 182곳 · 비교 실습 91개 · 복습 91문제 · 예제 실행 3건 · 링크와 진도 · 1360/390/320px 통과');
+    console.log('학습서 91편 · 코드 182곳 · 실행 순서와 원본 행 대조 · 비교 실습 91개 · 복습 91문제 · 예제 실행 3건 · 링크와 진도 · 1360/390/320px 통과');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -6,6 +6,7 @@ const root=path.join(__dirname,'..');
 const read=file=>fs.readFileSync(path.join(root,file),'utf8').replaceAll('\r\n','\n');
 const {lessons,revisions}=JSON.parse(read('lessons/31~105단계_코드와_해설.json'));
 Object.assign(lessons,JSON.parse(read('lessons/15~30단계_코드와_해설.json')));
+const guides=JSON.parse(read('lessons/15~105단계_구현_이유와_실행_순서.json'));
 const labs=JSON.parse(read('lessons/15~105단계_상황별_실습.json'));
 // 학습 목차의 책갈피 아이콘은 1단계와 같은 원본을 사용한다.
 const icon=read('order-study/01_Spring_Boot_프로젝트_시작.html').match(/<svg aria-hidden="true" viewBox="0 0 30 34".*?<\/svg>/)[0];
@@ -13,6 +14,7 @@ const css=read('lessons/read.css'), js=notes.script;
 const dir=process.argv[2];
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const steps=Array.from({length:91},(_,i)=>15+i);
+assert.deepEqual(Object.keys(guides),steps.map(String));
 assert.deepEqual(Object.keys(labs),steps.map(String));
 assert.deepEqual(Object.keys(lessons),steps.map(String));
 
@@ -62,6 +64,41 @@ function highlight(line){
   return line.split(tokens).map((s,i)=>i%2
     ? `<span class="${/^(#|\/\/)/.test(s)?'comment':/^['"]/.test(s)?'literal':'keyword'}">${escape(s)}</span>` : escape(s)).join('');
 }
+// 실행 순서와 파일에 적힌 순서가 다른 장도 있다. 원고가 지정한 순서로
+// 발췌 안의 실제 행을 가져와 표시하고, 줄이 범위를 벗어나면 게시를 멈춘다.
+function sourceLines(lines, start){
+  return lines.map((l,k)=>`<span class="line" data-number="${start+k}">${highlight(l)}</span>`).join('\n');
+}
+function walkthrough(n,parts){
+  const {term,definition,reason,steps}=guides[n];
+  assert(term&&definition&&reason&&steps.length>=4,n+'단계 해설 확인 필요');
+  assert.deepEqual([...new Set(steps.map(s=>s.part))].sort(),[1,2]);
+  const rows=steps.map(({title,part,fromLine,toLine,text},i)=>{
+    const p=parts[part-1], lines=p.code.split('\n'), first=p.start||1;
+    const id=`step-${i+1}`;
+    assert(title&&text&&Number.isInteger(fromLine)&&Number.isInteger(toLine)&&
+      first<=fromLine&&fromLine<=toLine&&toLine<first+lines.length, n+'단계 '+id);
+    const chunk=lines.slice(fromLine-first,toLine-first+1);
+    assert(chunk.join('').trim(), n+'단계 빈 코드 '+id);
+    const label=p.path?path.basename(p.path):'보충 예제 '+part;
+    const range=fromLine===toLine?fromLine:`${fromLine}~${toLine}`;
+    return `<li id="${id}">
+<h3><span class="ordinal" aria-hidden="true">${i+1}.</span>${escape(title)}</h3>
+<p>${escape(text)}</p>
+<details open><summary>${escape(label)} · ${range}행</summary>
+<div class="code"><pre aria-label="${escape(title)} 관련 코드">${sourceLines(chunk,fromLine)}</pre></div>
+</details></li>`;
+  }).join('\n');
+  return `<section id="flow" aria-labelledby="flow-title">
+<h2 id="flow-title">왜 이렇게 구현했을까요?</h2>
+<p>${escape(reason)}</p>
+<dl class="term"><dt>${escape(term)}</dt><dd>${escape(definition)}</dd></dl>
+<div class="flow-title"><h2>실행 순서 따라가기</h2><button id="toggleSteps" hidden type="button" aria-controls="steps">코드 모두 접기</button></div>
+<ol id="steps">${rows}</ol>
+<a class="to-source" href="#part1">두 코드의 전체 발췌문 보기 ↓</a>
+</section>`;
+}
+
 function panel(p,i,extra,heading){
   assert(p.code && p.explanation);
   const lines=p.code.split('\n'),start=p.start||1,end=start+lines.length-1;
@@ -72,7 +109,7 @@ function panel(p,i,extra,heading){
     const url=`https://github.com/Ryucho7/${p.repo}/blob/${revision}/${p.path.split('/').map(encodeURIComponent).join('/')}#L${start}-L${end}`;
     caption=`<a href="${url}" target="_blank" rel="noopener" aria-label="${p.path} ${start}~${end}행 원본 새 창에서 보기">${path.basename(p.path)} · ${start}–${end}행 ↗</a>`;
   }
-  const code=lines.map((l,k)=>`<span class="line" data-number="${start+k}">${highlight(l)}</span>`).join('\n');
+  const code=sourceLines(lines,start);
   return `<div class="explain" id="code${i+1}"><h3><span class="ordinal">${i+1}.</span>${escape(heading)}</h3>
     <p>${escape(p.explanation)}</p>
     <div class="code"><header>${caption}<button type="button" class="copy">코드 복사</button></header><pre><code>${code}</code></pre></div>
@@ -110,7 +147,7 @@ function render(n){
 ${notes.picker(n)}
 <div class="label navlabel">${group[n]}</div>${chapters}</nav>
 <div class="toc"><div class="label">이 페이지에서</div>
-<a href="#part0">실습 미리보기</a><a href="#part1">소스 따라가기</a>
+<a href="#part0">실습 미리보기</a><a href="#flow">구현 이유와 실행 순서</a><a href="#part1">소스 따라가기</a>
 <a href="#practice">직접 따라 하기</a><a href="#question">복습 문제</a><a href="#interviews">기술 면접 연습</a></div></aside>
 <main><article>
 <div class="toolbar"><button class="menu" aria-controls="nav" aria-expanded="false">☰ 목차</button>
@@ -120,10 +157,11 @@ ${notes.picker(n)}
 <h1>${titles[n]}</h1><p>${escape(goal)}</p></header>
 ${result?'<p class="evidence">이 장은 프로젝트 구현과 진도에서 제외한 보충 예제입니다. 예제 코드는 이 브라우저 안에서만 실행합니다.</p>':''}
 <div class="compare"><div><b>먼저 살펴볼 것</b><p>${practice[n]||escape(headings[0])}</p></div>
-<div><b>소스 따라가기</b><p><a href="#code1">1. ${escape(headings[0])}</a><br><a href="#code2">2. ${escape(headings[1])}</a></p></div></div>
+<div><b>소스 따라가기</b><p><a href="#flow">구현 이유와 실행 순서</a><br><a href="#code1">1. ${escape(headings[0])}</a><br><a href="#code2">2. ${escape(headings[1])}</a></p></div></div>
 <section id="part0"><div class="lab"><header><h2>${escape(title)}</h2>
 <p class="hint">상황을 골라 처리 순서와 결과를 비교하세요. 실제 서버에는 요청을 보내지 않습니다.</p></header>
 <div class="choices" role="group" aria-label="상황 선택">${buttons}</div><div aria-live="polite">${results}</div></div></section>
+${walkthrough(n,parts)}
 <section id="part1"><h2>소스 따라가기</h2>
 ${parts.map((p,i)=>panel(p,i,result,headings[i])).join('\n')}</section>
 <section id="practice"><h2>직접 따라 하기</h2><p>${escape(action)}</p>

@@ -20,11 +20,11 @@
 
 [백엔드 전체 학습 목차](https://ryucho7.github.io/study.html)에서 1~105번 중 구현한 102단계를 순서대로 읽을 수 있습니다. [1~30단계만 보기](https://ryucho7.github.io/study.html?range=1-30)도 지원합니다. 1~14는 OrderFlow, [15~18](https://ryucho7.github.io/study.html#s15)은 TicketFlow의 같은 번호, 19~30은 통합 운영과 면접, 31~105는 공동 매장과 June Pay, June City입니다. 96·97·99는 프로젝트 구현에서 제외해 보충 예제만 제공합니다. 별도 과정 번호는 합산하지 않았습니다.
 
-[1단계부터 이어 읽기](https://ryucho7.github.io/order-study/01.html)를 열고 하단의 다음 단계로 이동하세요. [15단계 예매 모니터링](https://ryucho7.github.io/lessons/15.html)부터 [30단계 긴급 복구](https://ryucho7.github.io/lessons/30.html)까지도 독립된 학습 노트가 있습니다. 15~105단계는 두 상황을 바꿔 보는 실습과 코드 해설, 직접 따라 하기, 복습 문제와 면접 연습을 제공합니다.
+[1단계부터 이어 읽기](https://ryucho7.github.io/order-study/01.html)를 열고 하단의 다음 단계로 이동하세요. [15단계 예매 모니터링](https://ryucho7.github.io/lessons/15.html)부터 [30단계 긴급 복구](https://ryucho7.github.io/lessons/30.html)까지도 독립된 학습 노트가 있습니다. 15~105단계는 두 상황을 바꿔 보는 실습과 코드 해설, 직접 따라 하기, 복습 문제와 면접 연습을 제공합니다. [31단계 실행 순서 예시](https://ryucho7.github.io/lessons/31.html#flow)처럼 각 장에서 구현 이유와 핵심 용어를 읽은 뒤 실행 순서대로 관련 코드 줄을 펼쳐 볼 수 있습니다.
 
 [31~105단계 코드와 설명](https://ryucho7.github.io/study.html?range=31-105)에서 [31단계 공동 주문과 장부](https://ryucho7.github.io/lessons/31.html)부터 [105단계 3D 주문 이력 재생](https://ryucho7.github.io/lessons/105.html)까지 순서대로 읽습니다. 72편은 공개 커밋의 코드 두 곳과 해설, 결과 예측 문제를 담았습니다. 나머지 3편은 브라우저에서만 계산하는 예제이며 진도에서 제외됩니다. 원본 코드 링크는 해당 커밋과 줄 번호를 가리킵니다.
 
-`lessons/15~30단계_코드와_해설.json`과 `lessons/31~105단계_코드와_해설.json`의 발췌문, `lessons/15~105단계_상황별_실습.json`의 예제, 해설과 목차의 제목·링크를 `tools/build-lessons.cjs`가 정적 HTML로 만듭니다. 발췌문을 변경할 때는 해당 저장소의 커밋과 시작 줄도 함께 대조합니다. `node tools/check-lessons.cjs <site>`로 1~14단계의 이동 경로와 15~105단계 91편의 코드 표시, 예제, 문제, 모바일 화면과 진도 연동을 검사합니다.
+`lessons/15~30단계_코드와_해설.json`과 `lessons/31~105단계_코드와_해설.json`의 발췌문, `lessons/15~105단계_상황별_실습.json`의 예제, 해설과 목차의 제목·링크를 `tools/build-lessons.cjs`가 정적 HTML로 만듭니다. `lessons/15~105단계_구현_이유와_실행_순서.json`의 part는 해당 발췌문 번호(1 또는 2)입니다. fromLine과 toLine은 양 끝을 포함하는 원본 줄 번호입니다. 발췌문을 변경할 때는 해당 저장소의 커밋, 줄 번호와 연결된 해설도 대조합니다. `node tools/check-lessons.cjs <site>`로 1~14단계의 이동 경로와 15~105단계 91편의 코드 표시, 예제, 문제, 모바일 화면과 진도 연동을 검사합니다.
 
 게시본으로 `node tools/check-study.cjs <site>`와 `node tools/check-interview.cjs <site>`를 실행해 목차, 링크와 진도 복원을 확인합니다. Chrome과 playwright-core가 필요합니다.
 

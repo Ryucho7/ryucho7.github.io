@@ -15,6 +15,22 @@ for(const button of document.querySelectorAll('[data-answer]')){
     $('#reason').hidden=false;
   };
 }
+// 각 구간을 따로 열어 보거나 해설만 이어 읽는다. 복습 문항의 열림 상태는 건드리지 않는다.
+const toggle=$('#toggleSteps');
+if(toggle){
+  const fragments=[...document.querySelectorAll('#steps details')];
+  const allOpen=()=>fragments.every(d=>d.open);
+  const sync=()=>{toggle.textContent=allOpen()?'코드 모두 접기':'코드 모두 펼치기'};
+  toggle.hidden=false;
+  toggle.onclick=()=>{
+    const open=!allOpen();
+    for(const detail of fragments)detail.open=open;
+    sync();
+  };
+  for(const detail of fragments)detail.addEventListener('toggle',sync);
+  sync();
+}
+
 // 기존 진도 배열에서 현재 단계만 변경한다. 다른 탭과 뒤로 가기에서 저장된 최신 진도를 다시 읽는다.
 const done=$('#done'), key='ryucho7:study:steps:v1', step=document.body.dataset.step;
 function progress(){
