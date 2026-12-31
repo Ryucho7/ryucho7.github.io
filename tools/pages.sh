@@ -53,6 +53,12 @@ publish_lesson 29단계_통합_기술면접_질문과_답변.html interview.html
 publish_lesson 30단계_배포_대기와_긴급_복구.html direct.html
 # 3D 화면 한 벌로 기본 주소와 기존 /cafe-3d/를 모두 제공한다.
 node cafe-3d/publish.cjs "$RUNNER_TEMP/site/cafe-3d" --home
+# 개인 체험과 별도 경로로 배포하고 공통 3D 자산은 기존 파일을 참조한다.
+test ! -L together || exit 1
+mkdir "$RUNNER_TEMP/site/together"
+for file in index.html square.js square.css crowd.js; do
+  publish_lesson "together/$file" "together/$file"
+done
 
 # 별도 가맹점 운영실은 공개용 번들과 검토한 소스 원문만 내보낸다.
 # 마트는 공개 실습과 단계별 자료만 복사한다.

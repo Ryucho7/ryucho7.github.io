@@ -201,7 +201,8 @@ function buildStreet({T,root,scene,group,box,cyl,ball,rod,shade,cup,plant,table,
     const approach=clamp(t/2.77),exit=clamp((t-11.75)/3.25),turn=ease((t-11.33)/.96);
     const walk=freeze?0:Math.min(1,(1-approach)*7+exit*14);
     const step=t*9.1;
-    g.visible=true;
+    // 공동 매장에서는 이미 동물 아바타가 창구에 서 있다. 전달이 끝나면 소품도 함께 치운다.
+    g.visible=!row.shared;
     // 좌석 사이 통로를 따라 걷다가 창구에 도착하면 바리스타 쪽으로 돌아선다.
     const dx=shop?-2.98:3.09,travel=1-approach;
     const incoming=shop?2.54:3.78;
@@ -230,7 +231,7 @@ function buildStreet({T,root,scene,group,box,cyl,ball,rod,shade,cup,plant,table,
     });
     const hand=ease((t-10.2)/1.12),slide=ease((t-6.36)/2.28);
     const traySize=Math.min(1,2.15/row.qty);
-    carry.visible=drinks.visible=t>4.18;
+    carry.visible=drinks.visible=t>4.18&&(!row.shared||stage<3);
     carry.position.set(base+mix(mix(-2.524,-.813,slide),g.position.x-base+.51*Math.sin(g.rotation.y),hand),
       mix(1.43,1.31+body.position.y,hand)+Math.sin(slide*PI)*.19,
       mix(1.762,g.position.z+.51*Math.cos(g.rotation.y),hand));

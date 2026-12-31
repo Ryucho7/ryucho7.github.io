@@ -18,6 +18,9 @@ for(const name of ['index.html','guest.html','app.js','shops.js','cloud.js','act
       contents=contents.replace('<script defer src="app.js"></script>',
         '<link rel="stylesheet" href="ops.css"><script defer src="ops-cloud.js"></script><script defer src="ops.js"></script>$&');
       if(!contents.includes('src="ops.js"'))throw Error('운영실 모듈 확인 필요');
+      // 공동 체험은 Pages에서만 공개한다. 기존 개인 주문을 그대로 두고 별도로 입장한다.
+      if(process.argv.includes('--home'))contents=contents.replace('<button id="manager" class="pill">POS · DID</button>',
+        '$&<a class="pill" id="togetherLink" href="/together/">함께하기</a>');
     }
   }
   fs.writeFileSync(path.join(out,name),contents);

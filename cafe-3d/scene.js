@@ -438,6 +438,8 @@ function createCafe(canvas) {
     }
   }
   const street=buildStreet({T,root,scene,group,box,cyl,ball,rod,shade,cup,plant,table,disc,mat,label,pack,lit,glass,cat,head,paws,PI});
+  // 공동 매장 페이지에서만 접속자 캐릭터를 만들고 개인 체험의 3D 자산은 그대로 유지한다.
+  const crowd=window.sharedVisitors?.({scene,group,box,cyl,ball,shade,label,pack,camera,gap:street.gap});
   let shop=0,followUntil=0;
   // 식당 옆 블록의 본사. POS의 매장 인덱스와 분리하고, 유리문 안쪽에 실제 상담실을 만든다.
   const hqX=street.gap*2,hall=group(scene,hqX),doors=[],screens=[];
@@ -1470,10 +1472,11 @@ function createCafe(canvas) {
       target=[shop*street.gap-.57,1.8,2.27,Math.max(6.87,6.42/ratio),-.32,.175];
       dirty=true;return;
     }
-    const h=tight?(narrow?Math.max(6.6,4.8/ratio):Math.max(4.6,5.6/(ratio-380/height))):
+    const h=crowd?Math.max(height<430?12.25:9.9,12.4/ratio):
+      tight?(narrow?Math.max(6.6,4.8/ratio):Math.max(4.6,5.6/(ratio-380/height))):
       Math.max(10.8,(narrow?11.65:13.46)/ratio);
     const offset=(panel&&!narrow?h*203/height:0)+shop*street.gap;
-    target=[(tight?-.85:narrow ? .34 : 0)+offset,tight?(narrow&&panel?2-h*.275:2.015):3.09,1.54,
+    target=[(tight?-.85:narrow ? .34 : 0)+offset,tight?(narrow&&panel?2-h*.275:2.015):crowd&&height<430?2.65:3.09,1.54,
       h/zoom,angle,tight?pitch:Math.max(.065,pitch+(narrow ? .147 : 0))];
     dirty=true;
   }
@@ -1621,10 +1624,12 @@ function createCafe(canvas) {
     if(metro){district.tick(still?0:dt);if(!still)dirty=true}
     if(inPlant&&factoryScene.tick(still?0:dt)&&!still)dirty=true;
     street.animate(ts,still);
+    crowd?.animate(ts,dt,still);
     renderer.render(scene,camera);
   }
   frame(performance.now());
   return {view,time,serve,setZoom,
+    visitors(people){crowd?.update(people);dirty=true},
     events(rows,now,seats){street.sync(shop,rows,now,seats);dirty=true},
     dataFloor(index){displays.forEach((s,i)=>s.visible=i===index);dirty=true},
     // 전용 운영실에서만 임시 전광판을 쓰고 퇴장 시 원래 층별 화면을 복원한다.

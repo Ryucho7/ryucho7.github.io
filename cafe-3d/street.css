@@ -22,6 +22,12 @@ body[data-shop="1"]{--green:#973421;--wash:#faeada}
 #streetSwitch button[aria-pressed=true],#officeTabs [aria-pressed=true]{color:white;background:var(--green)}
 #serviceDock{display:flex;gap:8px;bottom:calc(max(var(--pad),12px + env(safe-area-inset-bottom)) + 78px)}
 #serviceDock button{font-size:15px}
+/* 좁은 화면에서 개인 주문 추적과 공동 매장 입구가 겹치지 않도록 입구만 한 줄 올린다. */
+#togetherLink{display:flex;align-items:center;justify-content:center;pointer-events:auto;min-height:48px;padding:0 14px;text-decoration:none;background:#12654d;color:white;font-size:15px;font-weight:700}
+@media(max-width:520px) and (min-height:541px){
+ #track:not([hidden])~#togetherLink{position:absolute;bottom:56px;right:0}
+}
+@media(max-width:520px){#togetherLink{font-size:13px;padding:0 10px}}
 #track{background:var(--ink);color:white}
 #track:hover{color:var(--ink)}
 #moreMenu,#allSales{color:var(--green);background:var(--wash);margin:4px 0 14px}
@@ -134,6 +140,8 @@ body[data-guest] h1{border-radius:0;box-shadow:none;background:none;font-size:24
  #streetSwitch button{padding:0 10px;font-size:14px}
  #serviceDock{bottom:calc(50% - 41px);left:10px;right:10px;transform:none;justify-content:space-between;pointer-events:none}
  #serviceDock button{pointer-events:auto;font-size:13px;padding:0 12px}
+ #togetherLink{order:-1;font-size:13px;padding:0 10px}
+ #serviceDock:has(#togetherLink) #visit{margin-left:auto}
  #dev{bottom:10px;right:10px;top:auto;margin:0}
  nav{bottom:6px;padding:4px}
  nav button{min-height:48px}
