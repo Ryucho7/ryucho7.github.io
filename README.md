@@ -18,6 +18,10 @@
 
 ## 전체 학습 자료
 
+[백엔드 전체 학습 목차](https://ryucho7.github.io/study.html)에서 1~105번 중 구현한 102단계를 순서대로 읽을 수 있습니다. [1~30단계만 보기](https://ryucho7.github.io/study.html?range=1-30)도 지원합니다. 1~14는 OrderFlow, [15~18](https://ryucho7.github.io/study.html#s15)은 TicketFlow의 같은 번호, 19~30은 통합 운영과 면접, 31~105는 공동 매장과 June Pay, June City입니다. 96·97·99는 당시 제외한 주제입니다. 별도 과정 번호는 합산하지 않았습니다.
+
+게시본으로 `node tools/check-study.cjs <site>`와 `node tools/check-interview.cjs <site>`를 실행해 목차, 링크와 진도 복원을 확인합니다. Chrome과 playwright-core가 필요합니다.
+
 [OrderFlow 단계별 학습 목차](https://ryucho7.github.io/order-study/index.html)에서 1~14단계와 세부 실습 29편을 읽을 수 있습니다. [프로젝트별 실습과 19~30단계](https://ryucho7.github.io/classic.html#lessons)도 함께 참고하세요.
 
 학습 원본은 [OrderFlow 14-5 커밋](https://github.com/Ryucho7/orderflow/tree/a213c9dd62cb39b2047d7dcdf15fff358899122d/docs/주문으로_배우는_백엔드)의 HTML, CSS, JS입니다. `tools/order-study.cjs`가 게시할 파일만 골라 장별 주소와 소스 링크를 변환합니다.
@@ -131,9 +135,11 @@ TicketFlow를 로컬 Docker 내부망에서 10~1,000 VU로 측정했습니다. �
 
 ## 29단계 · 통합 기술 면접
 
-[기술 면접 연습실](https://ryucho7.github.io/interview.html)에서 여섯 서비스와 3D 상점가, 운영 실습에 관한 160문제와 꼬리질문을 공부할 수 있습니다. 각 답변에는 실제 코드 발췌와 해당 커밋의 행 번호가 있습니다. 모의 면접을 선택하면 답을 가리고 1분 동안 연습할 수 있습니다. 진도와 다시 보기 표시는 브라우저에 저장됩니다.
+[기술 면접 연습실](https://ryucho7.github.io/interview.html)에서 여섯 서비스와 3D 상점가, 운영 실습에 관한 180문제와 꼬리질문을 공부할 수 있습니다. 각 답변에는 실제 코드 발췌와 해당 커밋의 행 번호가 있습니다. 모의 면접을 선택하면 답을 가리고 1분 동안 연습할 수 있습니다. 진도와 다시 보기 표시는 브라우저에 저장됩니다.
 
 난이도는 입문(개념과 예시), 기초(코드 읽기), 중급(구현과 경계 조건), 고급(동시성과 복구), 심화(설계 판단과 검증)로 나눴습니다. 기존 질문 번호를 유지하고 [Q81](https://ryucho7.github.io/interview.html#q81)부터 [Q160](https://ryucho7.github.io/interview.html#q160)까지 추가했습니다. 주제·난이도·연습 상태를 함께 고르면 무작위 질문과 인쇄에도 같은 범위가 적용됩니다.
+
+[Q161~Q180](https://ryucho7.github.io/interview.html#q161)에서는 공동 주문 이벤트, 기동 예산, 분할 환불, 수요 예측, 업체 API 호환성, 구독과 결재를 다룹니다. 각 문항에서 해당 실습 단계로 돌아갈 수 있습니다.
 
 처음에는 [주문 중복 방지](https://ryucho7.github.io/interview.html#q6), [좌석 선점과 결제 보상](https://ryucho7.github.io/interview.html#q28), [성능 개선 수치 해석](https://ryucho7.github.io/interview.html#q48) 순으로 연습해 보세요.
 

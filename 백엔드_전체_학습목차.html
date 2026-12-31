@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>백엔드 전체 학습 목차 · 1~105단계 | Ryucho7</title>
+<style>
+/* 기존 면접 연습실과 같은 글꼴과 색으로 긴 목차의 번호, 제목과 학습 진도를 정렬한다. */
+@font-face{font-family:Read;src:url(./PretendardVariable.woff2) format('woff2');font-display:swap}
+:root{--deep:#103e35;--green:#08644d;--ink:#163b34;--muted:#50685f;--line:#d3e2da;--wash:#e3f2e9;--paper:#f9fbf8;scroll-padding-top:20px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 Read,"Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+a{color:var(--green);text-underline-offset:4px;text-decoration-thickness:1px}
+a:hover{color:#934217}button,input,select{font:inherit;color:inherit;min-width:0}
+button,select,input[type=search]{min-height:48px;border:1px solid #a2bbb0;background:white;border-radius:8px;padding:8px 14px}
+button,select,label,input[type=checkbox]{cursor:pointer}
+button{font-weight:650}button:hover{background:var(--wash)}
+:focus-visible{outline:3px solid #ba661c;outline-offset:3px}
+h1,h2,h3,p{margin:0}h1,h2,h3{letter-spacing:-.035em;line-height:1.35}
+.wrap,main{width:min(1120px,92%);margin:auto}
+header{background:var(--deep)}header .wrap,nav,.links,.line,.bar,.head,.meter{display:flex;align-items:center;flex-wrap:wrap;gap:0 20px}
+header .wrap,.head,.line,.meter{justify-content:space-between}
+header .wrap{min-height:66px}header a,nav a,.links a,.number,.head a,footer a{display:inline-flex;align-items:center;min-height:48px}
+header a,header a:hover{color:white;text-decoration:none}header a:hover{text-decoration:underline}
+.brand{font-weight:760;font-size:20px}
+.head{padding:38px 0 30px;gap:18px 32px}
+h1{font-size:36px}.head p{color:var(--muted);margin-top:6px}
+.progress{width:248px}.meter{font-size:14px}.meter b{color:var(--green)}
+progress{display:block;width:100%;height:8px;accent-color:var(--green);margin:6px 0;border:0;border-radius:4px;overflow:hidden}
+progress::-webkit-progress-bar{background:#dce8df}progress::-webkit-progress-value{background:var(--green)}
+.columns{display:grid;grid-template-columns:255px minmax(0,1fr);gap:44px;align-items:start}
+aside{position:sticky;top:12px;max-height:calc(100dvh - 24px);overflow:auto;padding:4px;scrollbar-width:thin}
+aside nav{display:grid;gap:2px}aside a{font-weight:600;text-decoration:none;gap:13px;padding:6px 10px;border-radius:8px;font-size:15px}
+aside a span{min-width:54px;font-size:14px;color:var(--muted)}
+aside a:hover,aside a[aria-current]{background:var(--wash);color:var(--deep)}
+aside p{font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin:14px 10px 0;padding:14px 0}
+.bar{gap:8px}.bar input{flex:1}.bar select{width:156px}.bar button[aria-pressed=true]{color:white;background:var(--green);border-color:var(--green)}
+#jump{display:none}.stats{display:flex;justify-content:space-between;align-items:center;min-height:50px;font-size:14px;color:var(--muted);gap:10px}
+.stats a{min-height:48px;display:flex;align-items:center}
+section{margin-bottom:36px}
+.line{padding:14px 0;border-bottom:2px solid var(--deep);gap:8px 16px}
+h2{font-size:24px}h2 span{color:var(--green);font-size:16px;margin-right:14px;display:inline-block;vertical-align:3px;letter-spacing:0}
+.line small{color:var(--muted);font-size:14px}.line a{color:var(--green)}
+article{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:start;gap:0 14px;padding:14px 0 9px;border-bottom:1px solid var(--line)}
+article:target{background:#ebf5ed}article:target h3{color:#074f3c}
+h3{padding:10px 0 6px;font-size:20px}
+.number{justify-content:center;font-size:18px;font-weight:730;text-decoration:none}
+.number:hover{text-decoration:underline}
+article p,.more p{color:#415e54;max-width:66ch}
+.links{font-size:15px;font-weight:640;gap:0 18px}
+.links a:first-child{font-weight:740}
+label{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;color:var(--muted);min-height:48px;padding:0 6px}
+input[type=checkbox]{margin:0;width:19px;height:19px;accent-color:var(--green)}
+article:has(:checked) label{color:var(--green);font-weight:700}
+details{margin-bottom:8px}summary{display:flex;align-items:center;min-height:48px;cursor:pointer;font-weight:650;color:var(--green);font-size:15px}
+summary::after{content:"+";margin-left:10px;font-size:19px}details[open] summary::after{content:"−"}
+details a{display:flex;align-items:center;min-height:48px;padding:4px 12px;border-top:1px solid var(--line);background:white;font-size:15px}
+.skip{padding:6px 0;align-items:center;color:var(--muted)}.skip h3{font-size:16px;padding:0}.skip .number{font-size:16px;color:inherit}.skip small{padding-right:8px}
+.more p{margin:16px 0}.paths{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
+.paths a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;border-bottom:1px solid var(--line);text-decoration:none;font-weight:650}
+.paths a:hover{text-decoration:underline}.paths small{color:var(--muted);flex-shrink:0}
+footer{padding:8px 0 48px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+#empty{padding:28px 0}#empty button{margin-top:14px}
+[hidden]{display:none!important}
+@media(max-width:960px){.columns{grid-template-columns:222px minmax(0,1fr);gap:24px}aside a{font-size:14px;gap:9px;padding-inline:8px}.bar select{width:132px}.bar button{padding-inline:10px}.head{padding-top:26px}article{gap:0 8px;grid-template-columns:42px minmax(0,1fr) auto}}
+@media(max-width:820px){
+:root{scroll-padding-top:70px}.columns{display:block}aside{display:none}#jump{display:block;position:sticky;top:0;z-index:2;background:var(--paper);padding:6px 0}#jump select{width:100%}
+.head{padding:22px 0 12px;gap:15px}.progress{width:100%}h1{font-size:29px}
+h2{font-size:21px}h3{font-size:18px}header nav{gap:14px;font-size:14px}.brand{font-size:18px}
+.bar input{flex-basis:100%}.bar select{flex:1}.bar button{font-size:15px}
+article{grid-template-columns:38px 1fr auto;padding-top:10px}article>div{display:contents}
+article h3{grid-column:2}article label,article>small{grid-area:1/3}
+article p,article .links,details{grid-column:2/-1}.skip small{font-size:12px;padding-right:2px}.skip h3{padding:10px 0}.links{gap:0 14px}.line{padding:10px 0}.number{font-size:16px}section{margin-bottom:24px}
+}
+@media(max-width:560px){.paths{display:block}.head p{font-size:15px}header .wrap{gap:0 12px}article{grid-template-columns:32px 1fr auto}header nav{gap:12px}.brand{font-size:17px}label{padding:0 3px}.bar button{padding-inline:9px}h2 span{font-size:15px;vertical-align:2px;margin-right:9px}.stats{font-size:13px}}
+@media print{header,aside,#jump,.bar,.stats,.progress,footer,article label{display:none}.columns{display:block}body{background:white;font-size:11pt}article{break-inside:avoid}h2{break-after:avoid}a{color:inherit}.links a{min-height:24px}}
+</style>
+</head>
+<body id="top">
+<header><div class="wrap"><a class="brand" href="./">Ryucho7 · 백엔드</a><nav aria-label="관련 자료"><a href="#courses">분야별 과정</a><a href="./interview.html">면접 180문제</a></nav></div></header>
+<main>
+<div class="head"><div><h1>백엔드 전체 학습 목차</h1><p>주문 한 건에서 시작해 공동 매장과 June City 운영까지 이어지는 102개 단계</p></div>
+<div class="progress"><div class="meter"><b id="score">학습 완료 0 / 102</b><span id="rate">0%</span></div><progress max="102" value="0" aria-label="전체 학습 진도"></progress></div></div>
+<div class="columns">
+<aside><nav aria-label="구간 바로가기"><a href="#part1"><span>1~14</span>주문과 정산</a>
+<a href="#part15"><span>15~18</span>예매와 배포</a>
+<a href="#part19"><span>19~30</span>성능과 장애 복구</a>
+<a href="#part31"><span>31~37</span>공동 매장</a>
+<a href="#part38"><span>38~45</span>실시간 분산 처리</a>
+<a href="#part46"><span>46~53</span>체험 서버 운영</a>
+<a href="#part54"><span>54~61</span>주문 추적과 복구</a>
+<a href="#part62"><span>62~69</span>가상 결제와 정산</a>
+<a href="#part70"><span>70~87</span>다채널 주문과 분석</a>
+<a href="#part88"><span>88~105</span>운영 센터</a>
+<a href="#courses">분야별 과정</a></nav>
+<p>1~14는 OrderFlow, 15~18은 TicketFlow의 해당 단계를 연결했습니다. 별도 과정은 각자 원래 번호를 씁니다.</p>
+<p>96·97·99는 당시 구현에서 제외해 진도에 포함하지 않습니다.</p>
+</aside>
+<div>
+<div id="jump"><select aria-label="구간 바로가기"><option value="">구간 바로가기 · 1~105단계</option><option value="#part1">1~14 · 주문과 정산</option>
+<option value="#part15">15~18 · 예매와 배포</option>
+<option value="#part19">19~30 · 성능과 장애 복구</option>
+<option value="#part31">31~37 · 공동 매장</option>
+<option value="#part38">38~45 · 실시간 분산 처리</option>
+<option value="#part46">46~53 · 체험 서버 운영</option>
+<option value="#part54">54~61 · 주문 추적과 복구</option>
+<option value="#part62">62~69 · 가상 결제와 정산</option>
+<option value="#part70">70~87 · 다채널 주문과 분석</option>
+<option value="#part88">88~105 · 운영 센터</option>
+<option value="#courses">분야별 과정</option></select></div>
+<div class="bar"><input type="search" placeholder="단계 번호 또는 주제 검색" aria-label="단계 번호 또는 주제 검색" id="search">
+<select aria-label="학습 범위" id="scope"><option value="all">전체 단계</option><option value="first">1~30단계</option><option value="rest">31~105단계</option></select>
+<button type="button" aria-pressed="false" id="todo">미완료만</button><button type="button" id="clear">필터 해제</button></div>
+<div class="stats"><span role="status" id="result">102개 단계 · 제외 3개</span><a href="#s1" id="resume">첫 단계 읽기</a></div>
+<div id="empty" hidden><p>조건에 맞는 단계가 없습니다.</p><button id="reset">전체 단계 보기</button></div>
+<section data-section="1" id="part1"><div class="line"><h2><span>1~14단계</span>주문과 정산</h2><small>OrderFlow</small></div>
+<article id="s1"><a class="number" href="#s1" aria-label="1단계 고유 주소">01</a><div><h3>Spring Boot 프로젝트 시작</h3><p>Spring Boot와 빌드 도구의 역할을 구분하고 앱을 실행하는 첫 줄을 찾습니다.</p><div class="links"><a href="./order-study/01.html">설명 읽기</a></div></div><label><input type="checkbox" value="1" aria-label="1단계 학습 완료">완료</label></article>
+<article id="s2"><a class="number" href="#s2" aria-label="2단계 고유 주소">02</a><div><h3>주문 생성과 모의 승인</h3><p>요청 키로 주문 중복을 막고 모의 승인과 POS 응답을 따로 확인합니다.</p><div class="links"><a href="./order-study/02.html">설명 읽기</a><a href="./interview.html#q81">면접 Q81</a></div></div><label><input type="checkbox" value="2" aria-label="2단계 학습 완료">완료</label></article>
+<article id="s3"><a class="number" href="#s3" aria-label="3단계 고유 주소">03</a><div><h3>상품별 매출 조회</h3><p>한국시간 승인일과 상품 코드로 조회하고 주문 수, 판매 수량, 매출액을 구분합니다.</p><div class="links"><a href="./order-study/03.html">설명 읽기</a><a href="./interview.html#q84">면접 Q84</a></div></div><label><input type="checkbox" value="3" aria-label="3단계 학습 완료">완료</label></article>
+<article id="s4"><a class="number" href="#s4" aria-label="4단계 고유 주소">04</a><div><h3>상품과 주문에 DDD 적용</h3><p>상품 가격, 주문 당시 금액, 승인 규칙을 각각 어떤 객체가 책임질지 정합니다.</p><div class="links"><a href="./order-study/04.html">설명 읽기</a><a href="./interview.html#q83">면접 Q83</a></div></div><label><input type="checkbox" value="4" aria-label="4단계 학습 완료">완료</label></article>
+<article id="s5"><a class="number" href="#s5" aria-label="5단계 고유 주소">05</a><div><h3>여러 상품을 한 번에 주문하기</h3><p>V1 호환성을 유지하며 V2 장바구니 한 건에 여러 품목을 담습니다.</p><div class="links"><a href="./order-study/05.html">설명 읽기</a><a href="./interview.html#q82">면접 Q82</a></div></div><label><input type="checkbox" value="5" aria-label="5단계 학습 완료">완료</label></article>
+<article id="s6"><a class="number" href="#s6" aria-label="6단계 고유 주소">06</a><div><h3>클린 코드와 클린 아키텍처</h3><p>긴 메서드를 나누고 주문 규칙을 HTTP, Redis, JPA에서 분리합니다.</p><div class="links"><a href="./order-study/06.html">설명 읽기</a><a href="./interview.html#q101">면접 Q101</a></div></div><label><input type="checkbox" value="6" aria-label="6단계 학습 완료">완료</label></article>
+<article id="s7"><a class="number" href="#s7" aria-label="7단계 고유 주소">07</a><div><h3>시큐어 코딩과 Spring Security</h3><p>인증, 역할, 주문 소유권을 차례로 확인하고 401·403·404를 구분합니다.</p><div class="links"><a href="./order-study/07.html">설명 읽기</a><a href="./interview.html#q104">면접 Q104</a></div></div><label><input type="checkbox" value="7" aria-label="7단계 학습 완료">완료</label></article>
+<article id="s8"><a class="number" href="#s8" aria-label="8단계 고유 주소">08</a><div><h3>JWT 인증과 권한 관리</h3><p>로그인부터 토큰 갱신과 로그아웃까지, 누가 어떤 일을 할 수 있는지 확인합니다.</p><div class="links"><a href="./order-study/08.html">설명 읽기</a><a href="./interview.html#q105">면접 Q105</a></div></div><label><input type="checkbox" value="8" aria-label="8단계 학습 완료">완료</label></article>
+<article id="s9"><a class="number" href="#s9" aria-label="9단계 고유 주소">09</a><div><h3>SaaS 멀티테넌트 구조</h3><p>같은 주문 키가 다른 매장의 주문이나 매출을 가리키지 않게 만듭니다.</p><div class="links"><a href="./order-study/09.html">설명 읽기</a><a href="./interview.html#q12">면접 Q12</a></div></div><label><input type="checkbox" value="9" aria-label="9단계 학습 완료">완료</label></article>
+<article id="s10"><a class="number" href="#s10" aria-label="10단계 고유 주소">10</a><div><h3>MSA 서비스 분리</h3><p>주문과 승인 집계를 독립된 Spring Boot 앱으로 나누고 장애의 영향을 확인합니다.</p><div class="links"><a href="./order-study/10.html">설명 읽기</a><a href="./interview.html#q80">면접 Q80</a></div></div><label><input type="checkbox" value="10" aria-label="10단계 학습 완료">완료</label></article>
+<article id="s11"><a class="number" href="#s11" aria-label="11단계 고유 주소">11</a><div><h3>Kafka 이벤트 처리</h3><p>승인 기록을 Kafka로 보내고, 장애 후 같은 이벤트를 다시 받아도 한 번만 집계합니다.</p><div class="links"><a href="./order-study/11.html">설명 읽기</a><a href="./interview.html#q75">면접 Q75</a></div></div><label><input type="checkbox" value="11" aria-label="11단계 학습 완료">완료</label></article>
+<article id="s12"><a class="number" href="#s12" aria-label="12단계 고유 주소">12</a><div><h3>APM과 서비스 모니터링</h3><p>한 요청이 두 서버를 통과하는 경로와 전체 요청의 지연 분포를 각각 확인합니다.</p><div class="links"><a href="./order-study/12.html">설명 읽기</a><a href="./interview.html#q119">면접 Q119</a></div><details><summary>세부 실습 4편</summary><a href="./order-study/aws.html">AWS 인프라 구축과 배포</a><a href="./order-study/12-2.html">12-2 · GitHub Actions와 Spring Boot 자동 배포</a><a href="./order-study/12-3.html">12-3 · 실제 API 연결</a><a href="./order-study/12-4.html">12-4 · 방문자 분리와 자동 삭제</a></details></div><label><input type="checkbox" value="12" aria-label="12단계 학습 완료">완료</label></article>
+<article id="s13"><a class="number" href="#s13" aria-label="13단계 고유 주소">13</a><div><h3>부하 테스트와 성능 개선</h3><p>합성 주문 24만 건에서 복합 인덱스의 실행 계획과 응답 시간을 대조합니다.</p><div class="links"><a href="./order-study/13.html">설명 읽기</a><a href="./interview.html#q48">면접 Q48</a></div><details><summary>세부 실습 6편</summary><a href="./order-study/13-aws.html">13 · AWS 모니터링과 장애 대응</a><a href="./order-study/13-1.html">13-1 · 무중단 전환과 복구</a><a href="./order-study/13-2.html">13-2 · 정산 조회 부하 테스트와 성능 개선</a><a href="./order-study/13-3.html">13-3 · AWS 비용 분석과 조회 최적화</a><a href="./order-study/13-4.html">13-4 · 장애와 복구 이메일 알림</a><a href="./order-study/13-5.html">13-5 · 전체 아키텍처와 면접 연습</a></details></div><label><input type="checkbox" value="13" aria-label="13단계 학습 완료">완료</label></article>
+<article id="s14"><a class="number" href="#s14" aria-label="14단계 고유 주소">14</a><div><h3>Maven에서 Gradle로 전환</h3><p>Android의 모듈 구성과 비교해 두 앱을 빌드하고, QueryDSL과 테스트 의존성을 확인합니다.</p><div class="links"><a href="./order-study/14.html">설명 읽기</a><a href="./interview.html#q17">면접 Q17</a></div><details><summary>세부 실습 5편</summary><a href="./order-study/14-1.html">14-1 · 주문과 정산 연결</a><a href="./order-study/14-2.html">14-2 · 일별·월별 자동 정산</a><a href="./order-study/14-3.html">14-3 · 취소·부분 환불과 수수료</a><a href="./order-study/14-4.html">14-4 · 마감과 차액 재정산</a><a href="./order-study/14-5.html">14-5 · 매출·정산 대시보드</a></details></div><label><input type="checkbox" value="14" aria-label="14단계 학습 완료">완료</label></article>
+</section>
+<section data-section="15" id="part15"><div class="line"><h2><span>15~18단계</span>예매와 배포</h2><small>TicketFlow</small></div>
+<article id="s15"><a class="number" href="#s15" aria-label="15단계 고유 주소">15</a><div><h3>Prometheus와 Grafana 모니터링</h3><p>예매가 느려졌을 때 요청 수와 지연을 함께 읽고 병목을 의심할 지점을 고릅니다.</p><div class="links"><a href="https://ryucho7.github.io/ticketflow/guide.html#s15">설명 읽기</a><a href="./interview.html#q52">면접 Q52</a></div></div><label><input type="checkbox" value="15" aria-label="15단계 학습 완료">완료</label></article>
+<article id="s16"><a class="number" href="#s16" aria-label="16단계 고유 주소">16</a><div><h3>Terraform과 시드니 자동 배포</h3><p>예매 전용 인프라와 배포 권한이 기존 주문 서비스와 어떻게 분리되는지 살펴봅니다.</p><div class="links"><a href="https://ryucho7.github.io/ticketflow/guide.html#s16">설명 읽기</a><a href="./interview.html#q55">면접 Q55</a></div></div><label><input type="checkbox" value="16" aria-label="16단계 학습 완료">완료</label></article>
+<article id="s17"><a class="number" href="#s17" aria-label="17단계 고유 주소">17</a><div><h3>React와 TypeScript 예매 화면</h3><p>좌석 선택부터 선점, 결제 중, 완료까지 화면 상태를 나누고 중복 클릭을 처리합니다.</p><div class="links"><a href="https://ryucho7.github.io/ticketflow/guide.html#s17">설명 읽기</a><a href="./interview.html#q23">면접 Q23</a></div></div><label><input type="checkbox" value="17" aria-label="17단계 학습 완료">완료</label></article>
+<article id="s18"><a class="number" href="#s18" aria-label="18단계 고유 주소">18</a><div><h3>예매 포트폴리오와 면접 설명</h3><p>같은 주문의 재시도와 서로 다른 사용자의 좌석 경쟁을 비교해 설명합니다.</p><div class="links"><a href="https://ryucho7.github.io/ticketflow/guide.html#s18">설명 읽기</a><a href="./interview.html#q21">면접 Q21</a></div></div><label><input type="checkbox" value="18" aria-label="18단계 학습 완료">완료</label></article>
+</section>
+<section data-section="19" id="part19"><div class="line"><h2><span>19~30단계</span>성능과 장애 복구</h2><small>통합 실습</small></div>
+<article id="s19"><a class="number" href="#s19" aria-label="19단계 고유 주소">19</a><div><h3>AWS 비용과 자동 운영</h3><p>서버를 쉬게 할 시간과 디스크가 유지되는 기간을 나눠 예상 비용을 계산합니다.</p><div class="links"><a href="./power.html">실습 보기</a><a href="./interview.html#q98">면접 Q98</a></div></div><label><input type="checkbox" value="19" aria-label="19단계 학습 완료">완료</label></article>
+<article id="s20"><a class="number" href="#s20" aria-label="20단계 고유 주소">20</a><div><h3>통합 모니터링</h3><p>주문과 예매의 같은 시간대를 비교합니다. 지표가 없는 구간과 실제 0건을 구분합니다.</p><div class="links"><a href="./monitor.html">실습 보기</a><a href="./interview.html#q119">면접 Q119</a></div></div><label><input type="checkbox" value="20" aria-label="20단계 학습 완료">완료</label></article>
+<article id="s21"><a class="number" href="#s21" aria-label="21단계 고유 주소">21</a><div><h3>장애 감지와 메모리 개선</h3><p>연속 무응답과 복구 신호를 따라가며 자동 재시작이 허용되는 조건을 확인합니다.</p><div class="links"><a href="./recovery.html">실습 보기</a><a href="./interview.html#q148">면접 Q148</a></div></div><label><input type="checkbox" value="21" aria-label="21단계 학습 완료">완료</label></article>
+<article id="s22"><a class="number" href="#s22" aria-label="22단계 고유 주소">22</a><div><h3>k6 부하 테스트와 좌석 조회</h3><p>가상 사용자 수를 바꾸고 최적화 전후의 지연과 48석 응답이 함께 유지되는지 봅니다.</p><div class="links"><a href="./performance.html">실습 보기</a><a href="./interview.html#q120">면접 Q120</a></div></div><label><input type="checkbox" value="22" aria-label="22단계 학습 완료">완료</label></article>
+<article id="s23"><a class="number" href="#s23" aria-label="23단계 고유 주소">23</a><div><h3>Redis 캐싱과 장애 대응</h3><p>잔여석을 캐싱한 뒤 Redis 연결이 끊겼을 때의 조회와 실제 좌석 선점을 비교합니다.</p><div class="links"><a href="./cache.html">실습 보기</a><a href="./interview.html#q129">면접 Q129</a></div></div><label><input type="checkbox" value="23" aria-label="23단계 학습 완료">완료</label></article>
+<article id="s24"><a class="number" href="#s24" aria-label="24단계 고유 주소">24</a><div><h3>PostgreSQL 실행 계획과 인덱스</h3><p>활성 예매만 담은 인덱스가 만료 대상 조회에서 읽는 범위를 얼마나 줄이는지 비교합니다.</p><div class="links"><a href="./query.html">실습 보기</a><a href="./interview.html#q153">면접 Q153</a></div></div><label><input type="checkbox" value="24" aria-label="24단계 학습 완료">완료</label></article>
+<article id="s25"><a class="number" href="#s25" aria-label="25단계 고유 주소">25</a><div><h3>Kafka 대량 소비와 재처리</h3><p>감사 이벤트를 묶어 저장한 뒤 처음부터 다시 읽어 중복과 잘못된 메시지를 확인합니다.</p><div class="links"><a href="./events.html">실습 보기</a><a href="./interview.html#q141">면접 Q141</a></div></div><label><input type="checkbox" value="25" aria-label="25단계 학습 완료">완료</label></article>
+<article id="s26"><a class="number" href="#s26" aria-label="26단계 고유 주소">26</a><div><h3>Saga 결제 대조와 보상</h3><p>예약 기한 뒤 도착한 모의 승인을 추적합니다. 취소할 건과 금액이 달라 보류할 건을 나눕니다.</p><div class="links"><a href="./saga.html">실습 보기</a><a href="./interview.html#q152">면접 Q152</a></div></div><label><input type="checkbox" value="26" aria-label="26단계 학습 완료">완료</label></article>
+<article id="s27"><a class="number" href="#s27" aria-label="27단계 고유 주소">27</a><div><h3>조회 무중단 전환과 자동 복귀</h3><p>새 버전이 응답하지 않을 때 기존 버전으로 복귀하는 과정과 조회 결과를 확인합니다.</p><div class="links"><a href="./rollout.html">실습 보기</a><a href="./interview.html#q54">면접 Q54</a></div></div><label><input type="checkbox" value="27" aria-label="27단계 학습 완료">완료</label></article>
+<article id="s28"><a class="number" href="#s28" aria-label="28단계 고유 주소">28</a><div><h3>통합 성능 개선 보고서</h3><p>조회와 이벤트 처리의 개선 전후 조건을 비교하고 실험 결과로 설명할 수 있는 범위를 정합니다.</p><div class="links"><a href="./reliability.html">실습 보기</a><a href="./interview.html#q147">면접 Q147</a></div></div><label><input type="checkbox" value="28" aria-label="28단계 학습 완료">완료</label></article>
+<article id="s29"><a class="number" href="#s29" aria-label="29단계 고유 주소">29</a><div><h3>백엔드 기술 면접 180문제</h3><p>입문부터 심화까지 난이도와 주제를 선택합니다. 답변을 가리고 1분 동안 설명한 뒤 실제 코드와 비교합니다.</p><div class="links"><a href="./interview.html">면접 연습</a></div></div><label><input type="checkbox" value="29" aria-label="29단계 학습 완료">완료</label></article>
+<article id="s30"><a class="number" href="#s30" aria-label="30단계 고유 주소">30</a><div><h3>배포 대기와 긴급 복구</h3><p>GitHub Actions에서 대기와 실행 시간을 구분하고, 전환 결과를 모를 때 복구 판단을 연습합니다.</p><div class="links"><a href="./direct.html">실습 보기</a><a href="./interview.html#q59">면접 Q59</a></div></div><label><input type="checkbox" value="30" aria-label="30단계 학습 완료">완료</label></article>
+</section>
+<section data-section="31" id="part31"><div class="line"><h2><span>31~37단계</span>공동 매장</h2><small>SharedFlow</small></div>
+<article id="s31"><a class="number" href="#s31" aria-label="31단계 고유 주소">31</a><div><h3>공동 주문과 장부</h3><p>손님과 카운터 화면에서 같은 주문 번호를 찾습니다. 두 매장의 재고와 일 매출이 섞이지 않는지 봅니다.</p><div class="links"><a href="./together/">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/공동매장_운영가이드.md?plain=1#L18">실습 가이드</a></div></div><label><input type="checkbox" value="31" aria-label="31단계 학습 완료">완료</label></article>
+<article id="s32"><a class="number" href="#s32" aria-label="32단계 고유 주소">32</a><div><h3>WebSocket 연결 복원</h3><p>변경 버전은 소켓으로 알리고 실제 상태는 HTTPS로 다시 읽습니다. 재접속 뒤 두 화면의 버전을 비교합니다.</p><div class="links"><a href="./together/">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/공동매장_운영가이드.md?plain=1#L19">실습 가이드</a></div></div><label><input type="checkbox" value="32" aria-label="32단계 학습 완료">완료</label></article>
+<article id="s33"><a class="number" href="#s33" aria-label="33단계 고유 주소">33</a><div><h3>방문자와 캐릭터 동기화</h3><p>매장 안에서 위치와 역할을 바꾼 뒤 다시 접속합니다. 방문 정보와 새 연결 번호의 차이를 확인합니다.</p><div class="links"><a href="./together/">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/공동매장_운영가이드.md?plain=1#L20">실습 가이드</a><a href="./interview.html#q161">면접 Q161</a></div></div><label><input type="checkbox" value="33" aria-label="33단계 학습 완료">완료</label></article>
+<article id="s34"><a class="number" href="#s34" aria-label="34단계 고유 주소">34</a><div><h3>역할별 주문 처리</h3><p>손님이 주문한 음식이 카운터, 주방, 기사에게 넘어가는 순서와 각 역할에 허용된 명령을 확인합니다.</p><div class="links"><a href="./together/">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/공동매장_운영가이드.md?plain=1#L21">실습 가이드</a></div></div><label><input type="checkbox" value="34" aria-label="34단계 학습 완료">완료</label></article>
+<article id="s35"><a class="number" href="#s35" aria-label="35단계 고유 주소">35</a><div><h3>마지막 재고와 동시 주문</h3><p>한 개 남은 상품을 두 사람이 주문하거나 같은 입고를 반복할 때 재고가 어떻게 변하는지 봅니다.</p><div class="links"><a href="./together/">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/공동매장_운영가이드.md?plain=1#L22">실습 가이드</a><a href="./interview.html#q162">면접 Q162</a></div></div><label><input type="checkbox" value="35" aria-label="35단계 학습 완료">완료</label></article>
+<article id="s36"><a class="number" href="#s36" aria-label="36단계 고유 주소">36</a><div><h3>전달일 기준 정산</h3><p>한국시간 자정을 넘겨 배달한 건의 매출과 3% 수수료가 어느 영업일에 들어가는지 비교합니다.</p><div class="links"><a href="./together/">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/공동매장_운영가이드.md?plain=1#L23">실습 가이드</a><a href="./interview.html#q163">면접 Q163</a></div></div><label><input type="checkbox" value="36" aria-label="36단계 학습 완료">완료</label></article>
+<article id="s37"><a class="number" href="#s37" aria-label="37단계 고유 주소">37</a><div><h3>3D 데이터센터 지표</h3><p>주문 수와 접속자 수, 조회 지연을 살펴보고 별도 분석기에서 수집한 값의 시점을 확인합니다.</p><div class="links"><a href="./together/">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/공동매장_운영가이드.md?plain=1#L24">실습 가이드</a></div></div><label><input type="checkbox" value="37" aria-label="37단계 학습 완료">완료</label></article>
+</section>
+<section data-section="38" id="part38"><div class="line"><h2><span>38~45단계</span>실시간 분산 처리</h2><small>Kafka · Flink · Temporal</small></div>
+<article id="s38"><a class="number" href="#s38" aria-label="38단계 고유 주소">38</a><div><h3>분산 처리 실습 환경</h3><p>한 호스트에 배치된 Kafka, Flink, Temporal, PostgreSQL이 각각 어떤 기록을 담당하는지 구분합니다.</p><div class="links"><a href="./together/">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/분산처리_운영과_검증.md?plain=1#L17">실습 가이드</a></div></div><label><input type="checkbox" value="38" aria-label="38단계 학습 완료">완료</label></article>
+<article id="s39"><a class="number" href="#s39" aria-label="39단계 고유 주소">39</a><div><h3>참여 시간과 기동 제어</h3><p>두 창이 동시에 시작할 때 한쪽만 예산을 확보하는 과정과 참여가 끝난 뒤 종료되는 조건을 확인합니다.</p><div class="links"><a href="./together/">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/분산처리_운영과_검증.md?plain=1#L18">실습 가이드</a></div></div><label><input type="checkbox" value="39" aria-label="39단계 학습 완료">완료</label></article>
+<article id="s40"><a class="number" href="#s40" aria-label="40단계 고유 주소">40</a><div><h3>원장 변경에서 Kafka 발행까지</h3><p>주문 원장, 명령 영수증, 발행 대기 기록이 함께 저장된 뒤 연속 번호로 전달되는 과정을 따라갑니다.</p><div class="links"><a href="./together/">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/분산처리_운영과_검증.md?plain=1#L19">실습 가이드</a><a href="./interview.html#q164">면접 Q164</a></div></div><label><input type="checkbox" value="40" aria-label="40단계 학습 완료">완료</label></article>
+<article id="s41"><a class="number" href="#s41" aria-label="41단계 고유 주소">41</a><div><h3>Flink 중복 제거와 매출 집계</h3><p>주문 번호와 단계로 사건을 구분하고, 전달이 끝난 주문만 모아 공동 장부와 비교합니다.</p><div class="links"><a href="./together/">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/분산처리_운영과_검증.md?plain=1#L20">실습 가이드</a><a href="./interview.html#q165">면접 Q165</a></div></div><label><input type="checkbox" value="41" aria-label="41단계 학습 완료">완료</label></article>
+<article id="s42"><a class="number" href="#s42" aria-label="42단계 고유 주소">42</a><div><h3>Temporal 워크플로 추적</h3><p>주문별 신호가 전달된 시각과 실제 작업이 끝난 시각을 구분합니다. PostgreSQL 발송 대기 행도 확인합니다.</p><div class="links"><a href="./together/">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/분산처리_운영과_검증.md?plain=1#L21">실습 가이드</a></div></div><label><input type="checkbox" value="42" aria-label="42단계 학습 완료">완료</label></article>
+<article id="s43"><a class="number" href="#s43" aria-label="43단계 고유 주소">43</a><div><h3>격리된 재시도 실험</h3><p>별도 실습에서 첫 시도가 실패한 뒤 몇 번째에 완료되는지 확인합니다. 실제 주문 이력과 분리해 읽습니다.</p><div class="links"><a href="./together/">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/분산처리_운영과_검증.md?plain=1#L22">실습 가이드</a></div></div><label><input type="checkbox" value="43" aria-label="43단계 학습 완료">완료</label></article>
+<article id="s44"><a class="number" href="#s44" aria-label="44단계 고유 주소">44</a><div><h3>호스트 자원과 엔진 상태</h3><p>3D 랙에서 CPU와 메모리를 살피고 엔진별 표시가 달라지는 이유를 확인합니다.</p><div class="links"><a href="./together/">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/분산처리_운영과_검증.md?plain=1#L23">실습 가이드</a></div></div><label><input type="checkbox" value="44" aria-label="44단계 학습 완료">완료</label></article>
+<article id="s45"><a class="number" href="#s45" aria-label="45단계 고유 주소">45</a><div><h3>월 예산과 기동 가능 횟수</h3><p>미리 확보한 비용과 실제 청구 내역의 차이를 살펴보고 월말을 넘기는 예약이 예산에 미치는 영향을 따져봅니다.</p><div class="links"><a href="./together/">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/분산처리_운영과_검증.md?plain=1#L24">실습 가이드</a><a href="./interview.html#q168">면접 Q168</a></div></div><label><input type="checkbox" value="45" aria-label="45단계 학습 완료">완료</label></article>
+</section>
+<section data-section="46" id="part46"><div class="line"><h2><span>46~53단계</span>체험 서버 운영</h2><small>서버 5대</small></div>
+<article id="s46"><a class="number" href="#s46" aria-label="46단계 고유 주소">46</a><div><h3>체험별 서버 기동</h3><p>카페, 공연, 통합 실습에 필요한 서버를 구분하고 기동 요청과 기존 거래 API의 역할을 살펴봅니다.</p><div class="links"><a href="./together/?fleet=1">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/서버5대_자동운영과_예산.md?plain=1#L7">실습 가이드</a></div></div><label><input type="checkbox" value="46" aria-label="46단계 학습 완료">완료</label></article>
+<article id="s47"><a class="number" href="#s47" aria-label="47단계 고유 주소">47</a><div><h3>사용 시간과 자동 정지</h3><p>마지막 참여 후 15분과 최초 기동 후 30분 중 어느 기한이 먼저 오는지 계산합니다.</p><div class="links"><a href="./together/?fleet=1">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/서버5대_자동운영과_예산.md?plain=1#L8">실습 가이드</a><a href="./interview.html#q166">면접 Q166</a></div></div><label><input type="checkbox" value="47" aria-label="47단계 학습 완료">완료</label></article>
+<article id="s48"><a class="number" href="#s48" aria-label="48단계 고유 주소">48</a><div><h3>앱 준비 상태 확인</h3><p>서버가 켜진 뒤에도 주문 합계, 공연 목록, 통합 상태가 올바르게 응답하는지 확인해야 하는 이유를 봅니다.</p><div class="links"><a href="./together/?fleet=1">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/서버5대_자동운영과_예산.md?plain=1#L9">실습 가이드</a></div></div><label><input type="checkbox" value="48" aria-label="48단계 학습 완료">완료</label></article>
+<article id="s49"><a class="number" href="#s49" aria-label="49단계 고유 주소">49</a><div><h3>서버 다섯 대 한눈에 보기</h3><p>세 체험 서버와 두 분석기의 현재 상태, 종료 예정 시각과 남은 기동 횟수를 읽습니다.</p><div class="links"><a href="./together/?fleet=1">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/서버5대_자동운영과_예산.md?plain=1#L10">실습 가이드</a></div></div><label><input type="checkbox" value="49" aria-label="49단계 학습 완료">완료</label></article>
+<article id="s50"><a class="number" href="#s50" aria-label="50단계 고유 주소">50</a><div><h3>공통 예산의 동시 사용</h3><p>각 서버가 동시에 남은 예산을 읽더라도 사용권과 예산 예약이 함께 확정되는지 살펴봅니다.</p><div class="links"><a href="./together/?fleet=1">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/서버5대_자동운영과_예산.md?plain=1#L11">실습 가이드</a><a href="./interview.html#q167">면접 Q167</a></div></div><label><input type="checkbox" value="50" aria-label="50단계 학습 완료">완료</label></article>
+<article id="s51"><a class="number" href="#s51" aria-label="51단계 고유 주소">51</a><div><h3>운영자와 체험자 권한</h3><p>공개 화면의 개발자 역할과 서버 기동 시간을 연장할 수 있는 운영자의 권한 범위를 구분합니다.</p><div class="links"><a href="./together/?fleet=1">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/서버5대_자동운영과_예산.md?plain=1#L12">실습 가이드</a></div></div><label><input type="checkbox" value="51" aria-label="51단계 학습 완료">완료</label></article>
+<article id="s52"><a class="number" href="#s52" aria-label="52단계 고유 주소">52</a><div><h3>조기 정지와 자동 복구</h3><p>만료 전 멈춘 서버를 언제 한 번만 복구하는지, 응답 지연만 발생하면 무엇을 알리는지 확인합니다.</p><div class="links"><a href="./together/?fleet=1">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/서버5대_자동운영과_예산.md?plain=1#L13">실습 가이드</a></div></div><label><input type="checkbox" value="52" aria-label="52단계 학습 완료">완료</label></article>
+<article id="s53"><a class="number" href="#s53" aria-label="53단계 고유 주소">53</a><div><h3>3D 랙과 상태표 동기화</h3><p>같은 응답을 사용하는 숫자와 랙 표시를 비교합니다. 조회 실패 시 이전 관측값을 현재값으로 오해하지 않도록 합니다.</p><div class="links"><a href="./together/?fleet=1">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/서버5대_자동운영과_예산.md?plain=1#L14">실습 가이드</a></div></div><label><input type="checkbox" value="53" aria-label="53단계 학습 완료">완료</label></article>
+</section>
+<section data-section="54" id="part54"><div class="line"><h2><span>54~61단계</span>주문 추적과 복구</h2><small>운영 실습실</small></div>
+<article id="s54"><a class="number" href="#s54" aria-label="54단계 고유 주소">54</a><div><h3>주문 한 건 추적</h3><p>추적 번호로 영수증, 원장 커밋, Kafka 위치, Flink 저장, Temporal 완료 시점을 연결합니다.</p><div class="links"><a href="./together/?ops=trace">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/운영실습실_주문추적과_복구.md?plain=1#L7">실습 가이드</a></div></div><label><input type="checkbox" value="54" aria-label="54단계 학습 완료">완료</label></article>
+<article id="s55"><a class="number" href="#s55" aria-label="55단계 고유 주소">55</a><div><h3>격리된 장애 실험</h3><p>응답 유실, 중복 요청, DB 지연, 마지막 재고 경합을 방문자별 임시 DB에서 재현합니다.</p><div class="links"><a href="./together/?ops=fault">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/운영실습실_주문추적과_복구.md?plain=1#L8">실습 가이드</a></div></div><label><input type="checkbox" value="55" aria-label="55단계 학습 완료">완료</label></article>
+<article id="s56"><a class="number" href="#s56" aria-label="56단계 고유 주소">56</a><div><h3>부하 비교와 기록 재생</h3><p>10·50·100건 시험과 1,000건 재생을 구분합니다. 인덱스가 처리량과 합계에 미치는 영향을 살펴봅니다.</p><div class="links"><a href="./together/?ops=bench">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/운영실습실_주문추적과_복구.md?plain=1#L9">실습 가이드</a></div></div><label><input type="checkbox" value="56" aria-label="56단계 학습 완료">완료</label></article>
+<article id="s57"><a class="number" href="#s57" aria-label="57단계 고유 주소">57</a><div><h3>결제 대사와 보류 마감</h3><p>원거래 조회와 추가 승인 취소를 마친 뒤 확정액, 수수료를 뺀 순액, 보류액을 따로 확인합니다.</p><div class="links"><a href="./together/?ops=match">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/운영실습실_주문추적과_복구.md?plain=1#L10">실습 가이드</a><a href="./interview.html#q169">면접 Q169</a></div></div><label><input type="checkbox" value="57" aria-label="57단계 학습 완료">완료</label></article>
+<article id="s58"><a class="number" href="#s58" aria-label="58단계 고유 주소">58</a><div><h3>배달 거절과 역순 보상</h3><p>모의 결제, 커피 주문, 좌석 선점을 차례로 되돌린 뒤 남은 수량을 확인합니다.</p><div class="links"><a href="./together/?ops=saga">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/운영실습실_주문추적과_복구.md?plain=1#L11">실습 가이드</a></div></div><label><input type="checkbox" value="58" aria-label="58단계 학습 완료">완료</label></article>
+<article id="s59"><a class="number" href="#s59" aria-label="59단계 고유 주소">59</a><div><h3>통합 관제</h3><p>접속과 응답 시간, 처리 적체, 서버 다섯 대의 자원, 월 예약액을 함께 읽고 장애 범위를 좁힙니다.</p><div class="links"><a href="./together/?ops=watch">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/운영실습실_주문추적과_복구.md?plain=1#L12">실습 가이드</a></div></div><label><input type="checkbox" value="59" aria-label="59단계 학습 완료">완료</label></article>
+<article id="s60"><a class="number" href="#s60" aria-label="60단계 고유 주소">60</a><div><h3>적체와 복구 재생</h3><p>데이터센터에 쌓이는 상자가 어떤 작업을 뜻하는지 확인하고 복구 전후의 이동을 비교합니다.</p><div class="links"><a href="./together/?ops=room">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/운영실습실_주문추적과_복구.md?plain=1#L13">실습 가이드</a></div></div><label><input type="checkbox" value="60" aria-label="60단계 학습 완료">완료</label></article>
+<article id="s61"><a class="number" href="#s61" aria-label="61단계 고유 주소">61</a><div><h3>장애 대응 미션</h3><p>결제 유실, 중복 승인, 정산 차이 중 하나를 골라 복구 순서를 정하고 해설과 비교합니다.</p><div class="links"><a href="./together/?ops=mission">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/운영실습실_주문추적과_복구.md?plain=1#L14">실습 가이드</a></div></div><label><input type="checkbox" value="61" aria-label="61단계 학습 완료">완료</label></article>
+</section>
+<section data-section="62" id="part62"><div class="line"><h2><span>62~69단계</span>가상 결제와 정산</h2><small>June Pay</small></div>
+<article id="s62"><a class="number" href="#s62" aria-label="62단계 고유 주소">62</a><div><h3>가상 결제와 웹훅</h3><p>승인 응답이 끊긴 뒤 원래 거래를 조회하고, 같은 알림을 다시 받았을 때 수신 기록이 어떻게 남는지 봅니다.</p><div class="links"><a href="./june-pay/">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/JunePay_가상결제와_정산_실습.md?plain=1#L9">실습 가이드</a><a href="./interview.html#q170">면접 Q170</a></div></div><label><input type="checkbox" value="62" aria-label="62단계 학습 완료">완료</label></article>
+<article id="s63"><a class="number" href="#s63" aria-label="63단계 고유 주소">63</a><div><h3>역분개와 부분 환불</h3><p>여러 번 나눠 환불한 뒤 원장으로 재계산한 잔액을 저장 잔액과 대조합니다.</p><div class="links"><a href="./june-pay/">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/JunePay_가상결제와_정산_실습.md?plain=1#L10">실습 가이드</a><a href="./interview.html#q171">면접 Q171</a></div></div><label><input type="checkbox" value="63" aria-label="63단계 학습 완료">완료</label></article>
+<article id="s64"><a class="number" href="#s64" aria-label="64단계 고유 주소">64</a><div><h3>송금, QR 결제와 포인트</h3><p>가상 지갑 간 송금과 QR 결제를 구분하고 쿠폰, 사용 포인트, 적립 후 환불을 계산합니다.</p><div class="links"><a href="./june-pay/">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/JunePay_가상결제와_정산_실습.md?plain=1#L11">실습 가이드</a></div></div><label><input type="checkbox" value="64" aria-label="64단계 학습 완료">완료</label></article>
+<article id="s65"><a class="number" href="#s65" aria-label="65단계 고유 주소">65</a><div><h3>동시 출금과 손실 갱신</h3><p>1만 원에서 3천 원씩 열 번 요청한 실험을 봅니다. 다른 출금 열 건과 같은 출금의 반복을 구분합니다.</p><div class="links"><a href="./june-pay/">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/JunePay_가상결제와_정산_실습.md?plain=1#L12">실습 가이드</a></div></div><label><input type="checkbox" value="65" aria-label="65단계 학습 완료">완료</label></article>
+<article id="s66"><a class="number" href="#s66" aria-label="66단계 고유 주소">66</a><div><h3>가맹점별 지급과 재처리</h3><p>카페 D+1, 식당 D+2, 공연장 다음 월요일의 지급 예정일과 지급 후 환불 차감 방식을 비교합니다.</p><div class="links"><a href="./june-pay/">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/JunePay_가상결제와_정산_실습.md?plain=1#L13">실습 가이드</a></div></div><label><input type="checkbox" value="66" aria-label="66단계 학습 완료">완료</label></article>
+<article id="s67"><a class="number" href="#s67" aria-label="67단계 고유 주소">67</a><div><h3>위험 신호와 정산 보류</h3><p>금액, 시도 빈도와 최근 거래 취소율로 산출한 점수를 Flink 재계산 결과와 비교합니다.</p><div class="links"><a href="./june-pay/">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/JunePay_가상결제와_정산_실습.md?plain=1#L14">실습 가이드</a><a href="./interview.html#q172">면접 Q172</a></div></div><label><input type="checkbox" value="67" aria-label="67단계 학습 완료">완료</label></article>
+<article id="s68"><a class="number" href="#s68" aria-label="68단계 고유 주소">68</a><div><h3>정산 결재와 초대 권한</h3><p>조회자와 승인자가 처리할 수 있는 범위, 고액 환불이나 보류 해제에 필요한 검토 과정을 살펴봅니다.</p><div class="links"><a href="./june-pay/">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/JunePay_가상결제와_정산_실습.md?plain=1#L15">실습 가이드</a></div></div><label><input type="checkbox" value="68" aria-label="68단계 학습 완료">완료</label></article>
+<article id="s69"><a class="number" href="#s69" aria-label="69단계 고유 주소">69</a><div><h3>공동 은행의 거래 흐름</h3><p>두 화면의 최근 거래 순번을 비교하고 결제 표시와 Temporal 검증 완료 시점을 구분합니다.</p><div class="links"><a href="./june-pay/">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/JunePay_가상결제와_정산_실습.md?plain=1#L16">실습 가이드</a></div></div><label><input type="checkbox" value="69" aria-label="69단계 학습 완료">완료</label></article>
+</section>
+<section data-section="70" id="part70"><div class="line"><h2><span>70~87단계</span>다채널 주문과 분석</h2><small>June City</small></div>
+<article id="s70"><a class="number" href="#s70" aria-label="70단계 고유 주소">70</a><div><h3>여섯 채널의 주문 통합</h3><p>POS, 키오스크, 테이블 QR, 모바일, 배달과 외부 주문이 같은 재고와 매출에 반영되는지 봅니다.</p><div class="links"><a href="./june-city/#city">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_70단계부터_87단계_운영과검증.md?plain=1#L7">실습 가이드</a><a href="./interview.html#q173">면접 Q173</a></div></div><label><input type="checkbox" value="70" aria-label="70단계 학습 완료">완료</label></article>
+<article id="s71"><a class="number" href="#s71" aria-label="71단계 고유 주소">71</a><div><h3>주방 KDS와 배달 상태</h3><p>조리 시작, 준비 완료, 고객 호출을 따라가며 매장 수령과 배달에서 달라지는 단계를 확인합니다.</p><div class="links"><a href="./june-city/#kds">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_70단계부터_87단계_운영과검증.md?plain=1#L8">실습 가이드</a></div></div><label><input type="checkbox" value="71" aria-label="71단계 학습 완료">완료</label></article>
+<article id="s72"><a class="number" href="#s72" aria-label="72단계 고유 주소">72</a><div><h3>오프라인 단말 재연결</h3><p>연결이 끊긴 사이 재고가 소진된 경우와 주문 응답만 사라진 경우를 구분하고 기존 요청부터 대조합니다.</p><div class="links"><a href="./june-city/#city">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_70단계부터_87단계_운영과검증.md?plain=1#L9">실습 가이드</a></div></div><label><input type="checkbox" value="72" aria-label="72단계 학습 완료">완료</label></article>
+<article id="s73"><a class="number" href="#s73" aria-label="73단계 고유 주소">73</a><div><h3>영수증과 전표 대사</h3><p>한 주문의 영수증, 결제 기록, 주문, 전표를 나란히 읽고 값이 다른 곳부터 찾습니다.</p><div class="links"><a href="./june-city/#hq">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_70단계부터_87단계_운영과검증.md?plain=1#L10">실습 가이드</a></div></div><label><input type="checkbox" value="73" aria-label="73단계 학습 완료">완료</label></article>
+<article id="s74"><a class="number" href="#s74" aria-label="74단계 고유 주소">74</a><div><h3>가맹점 정책 단계 배포</h3><p>합성 매장 5곳에서 1,000곳까지 적용 범위를 늘리고 오류율이 2%를 넘으면 이전 정책으로 돌아갑니다.</p><div class="links"><a href="./june-city/#hq">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_70단계부터_87단계_운영과검증.md?plain=1#L11">실습 가이드</a></div></div><label><input type="checkbox" value="74" aria-label="74단계 학습 완료">완료</label></article>
+<article id="s75"><a class="number" href="#s75" aria-label="75단계 고유 주소">75</a><div><h3>지역·채널별 판매 분석</h3><p>메뉴와 취소율을 살피고 공동 매장 데이터와 별도 토픽에서 집계한 결과를 비교합니다.</p><div class="links"><a href="./june-city/#data">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_70단계부터_87단계_운영과검증.md?plain=1#L12">실습 가이드</a></div></div><label><input type="checkbox" value="75" aria-label="75단계 학습 완료">완료</label></article>
+<article id="s76"><a class="number" href="#s76" aria-label="76단계 고유 주소">76</a><div><h3>여덟 가지 장애 진단</h3><p>합성 장애의 단서를 읽고 복구 동작을 고릅니다. 틀린 선택과 진단 시간을 함께 확인합니다.</p><div class="links"><a href="./june-city/#game">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_70단계부터_87단계_운영과검증.md?plain=1#L13">실습 가이드</a></div></div><label><input type="checkbox" value="76" aria-label="76단계 학습 완료">완료</label></article>
+<article id="s77"><a class="number" href="#s77" aria-label="77단계 고유 주소">77</a><div><h3>3D 상권과 업무 화면</h3><p>주문 상태가 달라지면 지도에서 창고 재고와 주방 대기, 배달 차량이 어떻게 바뀌는지 확인합니다.</p><div class="links"><a href="./june-city/#city">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_70단계부터_87단계_운영과검증.md?plain=1#L14">실습 가이드</a></div></div><label><input type="checkbox" value="77" aria-label="77단계 학습 완료">완료</label></article>
+<article id="s78"><a class="number" href="#s78" aria-label="78단계 고유 주소">78</a><div><h3>수요 예측과 권장 발주</h3><p>35일 합성 자료 중 앞 28일로 학습하고 마지막 7일로 예측 오차를 확인한 뒤 현재 재고를 반영합니다.</p><div class="links"><a href="./june-city/#data">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_70단계부터_87단계_운영과검증.md?plain=1#L15">실습 가이드</a><a href="./interview.html#q174">면접 Q174</a></div></div><label><input type="checkbox" value="78" aria-label="78단계 학습 완료">완료</label></article>
+<article id="s79"><a class="number" href="#s79" aria-label="79단계 고유 주소">79</a><div><h3>동반 구매 추천</h3><p>함께 구매한 바구니 수와 개별 상품의 등장 빈도를 이용해 추천 순위를 계산합니다.</p><div class="links"><a href="./june-city/#data">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_70단계부터_87단계_운영과검증.md?plain=1#L16">실습 가이드</a><a href="./interview.html#q175">면접 Q175</a></div></div><label><input type="checkbox" value="79" aria-label="79단계 학습 완료">완료</label></article>
+<article id="s80"><a class="number" href="#s80" aria-label="80단계 고유 주소">80</a><div><h3>멤버십과 클라이언트 인증</h3><p>가상 지갑 동의부터 일회용 인가 코드와 PKCE, 토큰 발급까지 POS와 모바일의 흐름을 따라갑니다.</p><div class="links"><a href="./june-city/#member">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_70단계부터_87단계_운영과검증.md?plain=1#L17">실습 가이드</a></div></div><label><input type="checkbox" value="80" aria-label="80단계 학습 완료">완료</label></article>
+<article id="s81"><a class="number" href="#s81" aria-label="81단계 고유 주소">81</a><div><h3>한정 쿠폰과 중복 발급</h3><p>지갑당 한 장과 하루 1,000장 제한을 확인합니다. 별도 Redis Lua 실험과 공동 장부의 발급 기록을 구분합니다.</p><div class="links"><a href="./june-city/#member">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_70단계부터_87단계_운영과검증.md?plain=1#L18">실습 가이드</a></div></div><label><input type="checkbox" value="81" aria-label="81단계 학습 완료">완료</label></article>
+<article id="s82"><a class="number" href="#s82" aria-label="82단계 고유 주소">82</a><div><h3>초성 검색과 역색인</h3><p>상품명 일부와 분류, 초성을 입력하고 검색어별 후보의 교집합이 어떻게 줄어드는지 봅니다.</p><div class="links"><a href="./june-city/#city">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_70단계부터_87단계_운영과검증.md?plain=1#L19">실습 가이드</a></div></div><label><input type="checkbox" value="82" aria-label="82단계 학습 완료">완료</label></article>
+<article id="s83"><a class="number" href="#s83" aria-label="83단계 고유 주소">83</a><div><h3>재고 예약과 취소 보상</h3><p>수량 확보 후 5분 안에 승인하거나 해제합니다. 조리 전 취소 시 재고와 역분개가 함께 복구되는지 대조합니다.</p><div class="links"><a href="./june-city/#infra">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_70단계부터_87단계_운영과검증.md?plain=1#L20">실습 가이드</a></div></div><label><input type="checkbox" value="83" aria-label="83단계 학습 완료">완료</label></article>
+<article id="s84"><a class="number" href="#s84" aria-label="84단계 고유 주소">84</a><div><h3>CDC 동기화와 전환</h3><p>스냅숏 이후 추가된 판매가 아직 복제되지 않았을 때 전환을 막고, 로그 반영 뒤 다시 비교합니다.</p><div class="links"><a href="./june-city/#infra">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_70단계부터_87단계_운영과검증.md?plain=1#L21">실습 가이드</a></div></div><label><input type="checkbox" value="84" aria-label="84단계 학습 완료">완료</label></article>
+<article id="s85"><a class="number" href="#s85" aria-label="85단계 고유 주소">85</a><div><h3>Pod 수와 장애 복구</h3><p>격리된 배포 모델에서 복제 수와 장애 조건을 바꿉니다. 브라우저 모형과 별도 kind 검증 범위를 구분합니다.</p><div class="links"><a href="./june-city/#infra">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_70단계부터_87단계_운영과검증.md?plain=1#L22">실습 가이드</a></div></div><label><input type="checkbox" value="85" aria-label="85단계 학습 완료">완료</label></article>
+<article id="s86"><a class="number" href="#s86" aria-label="86단계 고유 주소">86</a><div><h3>OpenTelemetry 분산 추적</h3><p>브라우저 왕복 시간과 서버 처리 시간을 구분하고 추적 번호를 이용해 검증 환경의 Tempo 기록을 읽습니다.</p><div class="links"><a href="./june-city/#infra">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_70단계부터_87단계_운영과검증.md?plain=1#L23">실습 가이드</a></div></div><label><input type="checkbox" value="86" aria-label="86단계 학습 완료">완료</label></article>
+<article id="s87"><a class="number" href="#s87" aria-label="87단계 고유 주소">87</a><div><h3>기기 내 AI와 근거 검색</h3><p>검색한 매뉴얼과 가상 로그로 답을 확인합니다. 선택 기능인 기기 내 모델을 쓸 때도 원문과 대조합니다.</p><div class="links"><a href="./june-city/#infra">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_70단계부터_87단계_운영과검증.md?plain=1#L24">실습 가이드</a></div></div><label><input type="checkbox" value="87" aria-label="87단계 학습 완료">완료</label></article>
+</section>
+<section data-section="88" id="part88"><div class="line"><h2><span>88~105단계</span>운영 센터</h2><small>June City</small></div>
+<article id="s88"><a class="number" href="#s88" aria-label="88단계 고유 주소">88</a><div><h3>업체별 주문 형식과 장애 격리</h3><p>JSON, XML, 고정 길이 주문을 같은 상품과 수량으로 바꿉니다. 한 업체의 지연이 다른 업체에 미치는 영향을 봅니다.</p><div class="links"><a href="./june-city/#ops-partner">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_운영센터_구현과_검증.md?plain=1#L7">실습 가이드</a></div></div><label><input type="checkbox" value="88" aria-label="88단계 학습 완료">완료</label></article>
+<article id="s89"><a class="number" href="#s89" aria-label="89단계 고유 주소">89</a><div><h3>기존 앱과 업체의 계약 검증</h3><p>앱 10개와 업체 20개의 합성 요청에서 필수값, 기본값, 응답 타입 변경이 호환성에 미치는 영향을 확인합니다.</p><div class="links"><a href="./june-city/#ops-partner">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_운영센터_구현과_검증.md?plain=1#L8">실습 가이드</a><a href="./interview.html#q176">면접 Q176</a></div></div><label><input type="checkbox" value="89" aria-label="89단계 학습 완료">완료</label></article>
+<article id="s90"><a class="number" href="#s90" aria-label="90단계 고유 주소">90</a><div><h3>신구 조회 결과와 전환 비율</h3><p>같은 주문에서 금액을 두 방식으로 계산합니다. 100원 차이를 주입했을 때 후보 조회 비율이 0%가 되는지 봅니다.</p><div class="links"><a href="./june-city/#ops-partner">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_운영센터_구현과_검증.md?plain=1#L9">실습 가이드</a><a href="./interview.html#q177">면접 Q177</a></div></div><label><input type="checkbox" value="90" aria-label="90단계 학습 완료">완료</label></article>
+<article id="s91"><a class="number" href="#s91" aria-label="91단계 고유 주소">91</a><div><h3>대용량 DB 성능 비교</h3><p>합성 주문 10만·100만·1천만 건에서 실행 계획과 결과를 비교합니다. 캐시와 사전 집계 비용의 포함 범위를 확인합니다.</p><div class="links"><a href="./june-city/#ops-lab">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_운영센터_구현과_검증.md?plain=1#L10">실습 가이드</a></div></div><label><input type="checkbox" value="91" aria-label="91단계 학습 완료">완료</label></article>
+<article id="s92"><a class="number" href="#s92" aria-label="92단계 고유 주소">92</a><div><h3>과부하와 대기열 제어</h3><p>브라우저 모형에서 보호 기능을 켜기 전후 대기열, 진입 거절, 조회 차단, 결제 처리량을 비교합니다.</p><div class="links"><a href="./june-city/#ops-lab">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_운영센터_구현과_검증.md?plain=1#L11">실습 가이드</a></div></div><label><input type="checkbox" value="92" aria-label="92단계 학습 완료">완료</label></article>
+<article id="s93"><a class="number" href="#s93" aria-label="93단계 고유 주소">93</a><div><h3>PostgreSQL 시점 복구</h3><p>격리된 실험 기록에서 백업 검증, WAL 보관과 삭제 직전의 지정 시점 복구 결과를 확인합니다.</p><div class="links"><a href="./june-city/#ops-lab">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_운영센터_구현과_검증.md?plain=1#L12">실습 가이드</a></div></div><label><input type="checkbox" value="93" aria-label="93단계 학습 완료">완료</label></article>
+<article id="s94"><a class="number" href="#s94" aria-label="94단계 고유 주소">94</a><div><h3>주문 커밋 전후의 증거</h3><p>이벤트 순번으로 재고와 순매출 변화를 살핍니다. 관측하지 못한 분산 처리 단계는 미확인으로 둡니다.</p><div class="links"><a href="./june-city/#ops-trace">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_운영센터_구현과_검증.md?plain=1#L13">실습 가이드</a></div></div><label><input type="checkbox" value="94" aria-label="94단계 학습 완료">완료</label></article>
+<article id="s95"><a class="number" href="#s95" aria-label="95단계 고유 주소">95</a><div><h3>장애 근거와 검토 기안</h3><p>주문 증거와 매뉴얼을 찾아 분석 자료와 검토 요청으로 묶습니다. 기안 이후 서버 변경은 자동 실행되지 않습니다.</p><div class="links"><a href="./june-city/#ops-trace">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_운영센터_구현과_검증.md?plain=1#L14">실습 가이드</a></div></div><label><input type="checkbox" value="95" aria-label="95단계 학습 완료">완료</label></article>
+<article id="s96" class="skip"><a class="number" href="#s96" aria-label="96단계 고유 주소">96</a><h3>물류·배송 최적화 · LogisticsFlow</h3><small>구현 제외</small></article>
+<article id="s97" class="skip"><a class="number" href="#s97" aria-label="97단계 고유 주소">97</a><h3>스마트 물류창고 · WarehouseFlow 2.0</h3><small>구현 제외</small></article>
+<article id="s98"><a class="number" href="#s98" aria-label="98단계 고유 주소">98</a><div><h3>구독과 정기 승인</h3><p>가상 구독의 첫 거절과 재시도, 중복 메시지, 해지 뒤 늦게 들어온 승인 요청을 비교합니다.</p><div class="links"><a href="./june-city/#ops-cash">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_운영센터_구현과_검증.md?plain=1#L15">실습 가이드</a><a href="./interview.html#q178">면접 Q178</a></div></div><label><input type="checkbox" value="98" aria-label="98단계 학습 완료">완료</label></article>
+<article id="s99" class="skip"><a class="number" href="#s99" aria-label="99단계 고유 주소">99</a><h3>모의 거래소 · ExchangeFlow</h3><small>구현 제외</small></article>
+<article id="s100"><a class="number" href="#s100" aria-label="100단계 고유 주소">100</a><div><h3>가상 계좌 연결과 이체</h3><p>계좌별 동의와 철회를 구분하고 계좌, 지갑 분개, 이체 영수증이 함께 남는지 확인합니다.</p><div class="links"><a href="./june-city/#ops-cash">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_운영센터_구현과_검증.md?plain=1#L16">실습 가이드</a><a href="./interview.html#q179">면접 Q179</a></div></div><label><input type="checkbox" value="100" aria-label="100단계 학습 완료">완료</label></article>
+<article id="s101"><a class="number" href="#s101" aria-label="101단계 고유 주소">101</a><div><h3>실시간 공동 상담</h3><p>일회 초대로 참여하고 WebSocket으로 변경 순번을 받은 뒤 현재 참여 권한에 맞는 상담 내용을 다시 읽습니다.</p><div class="links"><a href="./june-city/#ops-team">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_운영센터_구현과_검증.md?plain=1#L17">실습 가이드</a></div></div><label><input type="checkbox" value="101" aria-label="101단계 학습 완료">완료</label></article>
+<article id="s102"><a class="number" href="#s102" aria-label="102단계 고유 주소">102</a><div><h3>기안, 반려와 재결재</h3><p>작성자와 검토자를 분리합니다. 반려 뒤 다시 올린 문서를 과거 버전으로 승인할 수 없는지 확인합니다.</p><div class="links"><a href="./june-city/#ops-team">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_운영센터_구현과_검증.md?plain=1#L18">실습 가이드</a><a href="./interview.html#q180">면접 Q180</a></div></div><label><input type="checkbox" value="102" aria-label="102단계 학습 완료">완료</label></article>
+<article id="s103"><a class="number" href="#s103" aria-label="103단계 고유 주소">103</a><div><h3>인프라 계획과 예산 검증</h3><p>Terraform 계획과 기동 예산 코드, 공개 정책을 대조합니다. 계획 검증과 실제 인프라 적용을 구분합니다.</p><div class="links"><a href="./june-city/#ops-cloud">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_운영센터_구현과_검증.md?plain=1#L19">실습 가이드</a></div></div><label><input type="checkbox" value="103" aria-label="103단계 학습 완료">완료</label></article>
+<article id="s104"><a class="number" href="#s104" aria-label="104단계 고유 주소">104</a><div><h3>운영 사건과 경고 이력</h3><p>본인의 최근 사건에서 업체 격리, 자동 복귀와 승인 실패를 찾습니다. 기록된 범위와 시점을 확인합니다.</p><div class="links"><a href="./june-city/#ops-cloud">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_운영센터_구현과_검증.md?plain=1#L20">실습 가이드</a></div></div><label><input type="checkbox" value="104" aria-label="104단계 학습 완료">완료</label></article>
+<article id="s105"><a class="number" href="#s105" aria-label="105단계 고유 주소">105</a><div><h3>3D 주문 이력 재생</h3><p>최근 최대 32개 커밋을 따라 재고, 순매출, 진행 중인 주문 수가 바뀌는 지점을 지도와 대조합니다.</p><div class="links"><a href="./june-city/#ops-twin">체험 열기</a><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/준시티_운영센터_구현과_검증.md?plain=1#L21">실습 가이드</a></div></div><label><input type="checkbox" value="105" aria-label="105단계 학습 완료">완료</label></article>
+</section>
+<section class="more" id="courses"><div class="line"><h2>분야별 과정</h2><small>독립된 학습 번호</small></div>
+<p>프로젝트별로 처음부터 읽을 때 이용하세요. 각 60단계 과정에는 주제별 면접 연습도 있습니다.</p>
+<div class="paths"><a href="./order-study/index.html">OrderFlow · 주문과 정산<small>29편</small></a>
+<a href="https://ryucho7.github.io/ticketflow/guide.html">TicketFlow · 공연 예매<small>18단계</small></a>
+<a href="https://ryucho7.github.io/supportflow/guide.html">SupportFlow · 고객 상담<small>25단계</small></a>
+<a href="https://ryucho7.github.io/deliveryflow/guide.html">DeliveryFlow · 배달<small>12단계</small></a>
+<a href="https://ryucho7.github.io/payflow/guide.html">PayFlow · 포인트 지갑<small>12단계</small></a>
+<a href="./studio.html#study">여섯 프로젝트 소스 비교<small>10단계</small></a>
+<a href="./flow-city/guide.html">Flow City · 가맹점 운영<small>60단계</small></a>
+<a href="./data-center/guide.html">IT 데이터센터<small>60단계</small></a>
+<a href="./delivery-lab/guide.html">배달센터<small>60단계</small></a>
+<a href="./industry/guide.html">산업단지 · 공급망<small>60단계</small></a>
+<a href="./smart-factory/guide.html">스마트팩토리<small>60단계</small></a>
+<a href="./smart-city/guide.html">스마트시티<small>60단계</small></a>
+<a href="./finance/guide.html">금융센터<small>60단계</small></a>
+<a href="./retail/guide.html">스마트 대형마트<small>60단계</small></a></div></section>
+</div></div>
+<footer><p id="notice">완료 표시는 이 브라우저에만 저장됩니다. ‘필터 해제’는 검색과 범위만 해제합니다.</p>
+<p>결제·배달은 모의 거래입니다. 목차를 읽는 동안에는 서버 기동이나 주문 요청이 없습니다. 체험 화면은 공동 데이터를 사용할 수 있습니다.</p><a href="#top">맨 위로</a></footer>
+</main>
+<script>
+// 문서에 원래 붙인 단계 번호만 키로 쓴다. 별도 면접 연습실의 진도와 섞지 않는다.
+const $=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s));
+const rows=all('article'),parts=all('section[data-section]'),boxes=all('article input');
+const query=$('#search'),scope=$('#scope'),todo=$('#todo'),jump=$('#jump select');
+// 기본 30단계만 골라 보는 주소도 그대로 공유할 수 있다.
+const ranges={first:'1-30',rest:'31-105'};
+scope.value=Object.keys(ranges).find(k=>ranges[k]===new URLSearchParams(location.search).get('range'))||'all';
+function saveRange(){
+ if(location.protocol==='file:')return;
+ const u=new URL(location.href);
+ if(ranges[scope.value])u.searchParams.set('range',ranges[scope.value]);
+ else u.searchParams.delete('range');
+ history.replaceState(null,'',u);
+}
+const storage='ryucho7:study:steps:v1',progress=$('progress');
+const normalize=v=>v.normalize('NFC').toLowerCase().replace(/\s/g,'');
+const lookup=rows.map(row=>normalize(row.innerText+' '+row.closest('section').querySelector('h2').innerText+' '+(row.querySelector('details')?.textContent||'')));
+function memoryOnly(){$('#notice').textContent='이 브라우저에서는 진도를 저장할 수 없습니다. 현재 탭에서만 표시합니다.'}
+try{
+ const saved=JSON.parse(localStorage.getItem(storage));
+ if(Array.isArray(saved))for(const box of boxes)box.checked=saved.includes(box.value);
+}catch{memoryOnly()}
+function render(){
+ const input=query.value.trim(),exact=input.match(/^#?s?0*(\d+)(?:\s*단계)?$/i),words=input.split(/\s+/).map(normalize);
+ const pending=todo.ariaPressed==='true';
+ let count=0,skipped=0;
+ rows.forEach((r,i)=>{
+  const n=Number(r.id.slice(1)),box=r.querySelector('input');
+  const inScope=scope.value==='all'||(scope.value==='first'?n<=30:n>30);
+  const match=exact?n===Number(exact[1]):words.every(word=>lookup[i].includes(word));
+  r.hidden=!inScope||!match||(pending&&(!box||box.checked));
+  if(!r.hidden){if(box)count++;else skipped++}
+ });
+ for(const part of parts)part.hidden=!part.querySelector('article:not([hidden])');
+ $('#empty').hidden=count+skipped>0;
+ $('#result').textContent=count+'개 단계'+(skipped?' · 제외 '+skipped+'개':'');
+ const done=boxes.filter(b=>b.checked).length;
+ progress.value=done;$('#score').textContent='학습 완료 '+done+' / '+boxes.length;
+ $('#rate').textContent=Math.round(done/boxes.length*100)+'%';
+ const next=boxes.find(b=>!b.checked&&!b.closest('article').hidden),resume=$('#resume');
+ resume.hidden=!next;
+ if(next){resume.href='#s'+next.value;resume.textContent=next.value+'단계 '+(done?'이어 읽기':'바로가기')}
+ current();
+}
+function reset(){
+ query.value='';scope.value='all';saveRange();todo.ariaPressed='false';render();
+}
+function clearFilters(){reset();query.focus();history.replaceState(null,'',location.pathname+location.search)}
+$('#clear').onclick=$('#reset').onclick=clearFilters;
+query.oninput=render;
+scope.onchange=()=>{saveRange();render()};
+todo.onclick=()=>{todo.ariaPressed=todo.ariaPressed==='true'?'false':'true';render()};
+for(const box of boxes)box.onchange=()=>{
+ try{localStorage.setItem(storage,JSON.stringify(boxes.filter(b=>b.checked).map(b=>b.value)))}catch{memoryOnly()}
+ render();
+};
+// 가려진 문항의 공유 주소나 구간을 열 때만 필터를 푼다. 뒤로 가기와 같은 번호 재선택도 처리한다.
+function move(hash){
+ const el=document.getElementById(hash.slice(1));
+ if(!el)return;
+ if(el.hidden||el.closest('[hidden]'))reset();
+ el.scrollIntoView({block:'start'});
+}
+window.addEventListener('hashchange',()=>move(location.hash));
+jump.onchange=()=>{const h=jump.value;jump.value='';if(h){if(h===location.hash)move(h);else location.hash=h}};
+for(const link of all('a[href^="#"]'))link.onclick=()=>{if(link.hash===location.hash)move(link.hash)};
+query.onkeydown=e=>{if(e.key==='Enter'){const first=$('article:not([hidden]) .number');if(first){first.focus();first.click()}}};
+function current(){
+ let active=parts.find(p=>!p.hidden);
+ for(const p of [...parts,$('#courses')])if(!p.hidden&&p.getBoundingClientRect().top<=110)active=p;
+ for(const link of all('aside a')){
+  if(active&&link.hash==='#'+active.id)link.setAttribute('aria-current','location');
+  else link.removeAttribute('aria-current');
+ }
+}
+let scheduled=false;
+window.addEventListener('scroll',()=>{if(!scheduled){scheduled=true;requestAnimationFrame(()=>{current();scheduled=false})}},{passive:true});
+render();
+if(location.hash)requestAnimationFrame(()=>move(location.hash));
+
+</script>
+</body>
+</html>

@@ -50,10 +50,10 @@ const errors=[];
     await page.evaluate(()=>localStorage.setItem('ryucho7:interview:29:v1',
       JSON.stringify({active:53,done:[0,53],saved:[5]})));
     await page.goto(base+'/interview.html');
-    assert.match(await page.title(),/160문제/);
+    assert.match(await page.title(),/180문제/);
     assert.match(page.url(),/#q54$/);
     assert.match(await page.innerText('#title'),/조회가 계속/);
-    assert.equal(await page.innerText('#count'),'연습 완료 2 / 160');
+    assert.equal(await page.innerText('#count'),'연습 완료 2 / 180');
     assert.equal(await page.innerText('#saved'),'다시 보기 1');
     assert.equal(await page.getAttribute('#done','aria-pressed'),'true');
     await page.locator('#next').press('Enter');
@@ -114,6 +114,6 @@ const errors=[];
     assert.equal(await page.getAttribute('#mark','aria-pressed'),'true');
     assert(await page.isHidden('#article'));
     assert.deepEqual(errors,[]);
-    console.log('비상 사이트 3D 모의 모드, 기술 블로그, 2D, 30단계 네 가지 판단, 면접 160문제와 기존 진도 호환 통과');
+    console.log('비상 사이트 3D 모의 모드, 기술 블로그, 2D, 30단계 네 가지 판단, 면접 180문제와 기존 진도 호환 통과');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e.message.slice(0,600));process.exitCode=1});
