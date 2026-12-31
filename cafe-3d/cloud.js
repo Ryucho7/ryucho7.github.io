@@ -73,6 +73,34 @@ window.StreetCloud=(()=>{
   }
   // 모의 입고 기록은 이 장부가 열린 브라우저 안에만 둔다. 장부 식별자를 실습창에 넘기지 않는다.
   const supplyKey='industry-v1.'+owner.room;
+  // 생산 이력은 입고 차수별로 보관한다. 입고 장부의 기존 숫자 배열 형식은 유지한다.
+  const workKey='factory-v1.'+owner.room;
+  function production(){
+    try{
+      const rows=JSON.parse(localStorage.getItem(workKey)||'{}');
+      if(!rows||Array.isArray(rows)||typeof rows!=='object')return null;
+      if(!Object.values(rows).every(r=>Array.isArray(r?.job?.events)&&Array.isArray(r.job.loads)&&
+        r.job.loads.length===2&&r.job.loads.every(Number.isSafeInteger)&&Number.isSafeInteger(r.won)))return null;
+      return rows;
+    }catch{return null}
+  }
+  async function advance(record,current){
+    if(!navigator.locks||expired)return false;
+    return navigator.locks.request(supplyKey,()=>{
+      const receipts=journal(),table=production(),job=record?.job;
+      if(!table||!receipts||!current()||expired||!job||!Array.isArray(job.events)||
+        job.batch!==receipts.length+1||job.batch>40||!Array.isArray(job.loads)||job.loads.length!==2||
+        !job.loads.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=34000)||![0,1].includes(job.line))return false;
+      const previous=table[job.batch]?.job;
+      if(job.events.length!==(previous?.events.length||0)+1||job.events.length>80)return false;
+      if(previous&&(previous.line!==job.line||previous.hour!==job.hour||
+        JSON.stringify(previous.loads)!==JSON.stringify(job.loads)||
+        JSON.stringify(previous.events)!==JSON.stringify(job.events.slice(0,-1))))return false;
+      if(!previous&&job.events[0]!=='start')return false;
+      table[job.batch]=record;
+      localStorage.setItem(workKey,JSON.stringify(table));return true;
+    });
+  }
   function journal(){
     try{
       const rows=JSON.parse(localStorage.getItem(supplyKey)||'[]');
@@ -89,10 +117,12 @@ window.StreetCloud=(()=>{
     return navigator.locks.request(supplyKey,()=>{
       const data=journal();
       if(!data||data.length>=40||JSON.stringify(data)!==previous||expired||!current())return false;
+      const active=production()?.[data.length+1];
+      if(active&&(active.phase!=='ready'||row[5]!==0||active.job.loads.some((q,i)=>q!==row[i+3])))return false;
       localStorage.setItem(supplyKey,JSON.stringify([...data,row]));
       return true;
     });
   }
-  return {relay,read,bridge,journal,receive,get expired(){return expired},event:event=>call('event',{event}),
+  return {relay,read,bridge,journal,receive,production,advance,get expired(){return expired},event:event=>call('event',{event}),
     trace:(shop,id)=>call('trace',{shop,id}),statement:()=>call('statement')};
 })();

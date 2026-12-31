@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>스마트팩토리 · 생산 관제실</title><link rel="stylesheet" href="style.css"><script defer src="app.js"></script></head>
+<body>
+<!-- 임시 표본과 현재 장부를 명시적으로 분리한다. -->
+<header><a href="/?factory=live" target="_top">← 3D 스마트팩토리</a><strong>생산 관제실</strong></header>
+<main>
+<nav id="floors" aria-label="공장 부서"></nav>
+<div class="source"><span id="source"></span><button id="dock">물류센터로 →</button></div>
+<div class="bar"><select id="shop" aria-label="검사 대상"><option>원두 로스팅</option><option>파스타 제면</option></select>
+<button id="sample" hidden>예제 사용</button><button id="reset">예제 초기화</button></div>
+<div id="name" class="eyebrow"></div><h1 id="title"></h1>
+<div id="choices"></div>
+<div id="actions"></div>
+<p id="notice" role="status"></p>
+<section class="console" aria-label="현재 설비 정보"><div id="output"></div></section>
+<button id="retry" hidden>장부 다시 확인</button>
+<p class="note" id="help"></p>
+<footer><a id="guide" target="_blank" rel="noopener">12단계 가이드 ↗</a><a id="qa" target="_blank" rel="noopener">면접 문답 24개 ↗</a><a id="git" target="_blank" rel="noopener">GitHub ↗</a></footer>
+<p class="note">합성 데이터로 가동하는 모의 공장입니다. AWS에는 주문 번호·매장 구분·품목 수량과 실습 이력만 전송합니다. 생산과 입고는 같은 브라우저의 해당 장부에서만 공유됩니다.</p>
+</main></body></html>

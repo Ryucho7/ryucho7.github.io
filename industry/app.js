@@ -19,6 +19,10 @@ const add=(root,tag,text,cls)=>{const e=document.createElement(tag);e.textConten
 function btn(root,text,click,on){
  const b=add(root,'button',text);b.onclick=click;if(on!==undefined)b.setAttribute('aria-pressed',on);return b;
 }
+// 공장 작업이 있을 때만 확정된 생산량을 조회한다. 예제와 일반 발주는 기존 API를 유지한다.
+let plantJob=null,plantPhase='',invalidPlant=false;
+const plantAPI='https://73lyawywlj.execute-api.ap-southeast-2.amazonaws.com/smart-factory/v1';
+$('factory').onclick=()=>{if(embed)send('hall',{factory:true});else location.href='/?factory=live'};
 const display=$('output'),actions=$('actions'),note=text=>add(display,'p',text);
 const line=(key,value)=>{const r=add(display,'div','','line');add(r,'span',key);add(r,'strong',value)};
 const grams=n=>n.toLocaleString('ko-KR')+'g',names=['카페','식당'],materials=['원두','파스타면'];
@@ -149,14 +153,17 @@ function request(){
  actions.replaceChildren();$('again').hidden=true;
  $('sample').hidden=!street;$('sample').textContent=sample?'내 주문 보기':'예제 사용';
  $('source').textContent=sample?'예제 주문 5건':!known?'장부 확인 중':(online?'매장 주문 ':'갱신 확인 중 · ')+rows.length+'건';
- if(!sample&&(!known||!receipts||rows.length>500)){
+ const active=!sample&&plantJob;
+ $('plantInfo').textContent=active?(plantPhase==='ready'?'공장 검사 통과 · '+plantJob.batch+'차 출고 가능':'공장 생산 진행 중 · 합격 전까지 출고 보류'):'공장의 생산 과정을 직접 진행할 수 있습니다.';
+ if(!sample&&(invalidPlant||!known||!receipts||rows.length>500)){
    display.textContent=!known?'장부를 연결하고 있습니다.':'장부 이력 또는 500건 한도를 확인하세요.';return;
  }
- const body=JSON.stringify({rows:sample?demo:rows,receipts:sample?examples:receipts,mode});
+ const supply={rows:sample?demo:rows,receipts:sample?examples:receipts,mode};
+ const body=JSON.stringify(active?{supply,job:plantJob,view:'dock'}:supply);
  display.textContent='수요와 재고를 대조하고 있습니다…';
  timer=setTimeout(async()=>{
    try{
-     const r=await fetch(api,{method:'POST',body,headers:{'content-type':'application/json'},signal:AbortSignal.timeout(18000)});
+     const r=await fetch(active?plantAPI:api,{method:'POST',body,headers:{'content-type':'application/json'},signal:AbortSignal.timeout(18000)});
      if(!r.ok)throw Error();
      const result=await r.json();if(id!==seq)return;snapshot=result;render();
    }catch{if(id===seq){display.textContent='계산 결과를 확인하지 못했습니다.';$('again').hidden=false}}
@@ -181,6 +188,7 @@ if(embed){
    }
    if(!street||d?.type!=='industry-rows'||!Array.isArray(d.rows))return;
    const changed=version&&version!==d.version;
+   plantJob=d.job;plantPhase=d.phase;invalidPlant=d.invalid;
    version=d.version;rows=d.rows;receipts=d.receipts;known=d.known;online=d.online;
    if(!sample){
      if(changed&&(verified||arrived)&&!pending&&tab===3)message('주문 또는 연결 상태가 바뀌어 재검수가 필요합니다.');

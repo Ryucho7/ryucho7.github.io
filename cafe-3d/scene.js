@@ -588,6 +588,117 @@ function createCafe(canvas) {
   lamp(dcX+5.68,3.92);tree(root,dcX-5.86,1.3,3.54,1.92,leaves);
   // 배달센터, 상점 두 곳과 주거 블록을 잇는다. 도로 거리는 서버의 m 단위와 구분한다.
   // 서쪽 산업단지. 창고 앞에 트럭을 세우고 발주 공급처와 매장까지 이어진 도로를 놓는다.
+  // 산업단지 안의 설비를 처음 입장할 때만 만든다. 원래 매장과 같은 빛과 정사영 카메라를 쓴다.
+  const plantX=-116;
+  let factoryScene=null,inPlant=false;
+  function buildPlant(){
+    const room=group(scene,plantX,0,0),shell=group(room),belt=group(room),pi=Math.PI;
+    const navy='#244756',sea='#157669',iron='#436573',gold='#ffaf39',paper='#fff3d8',brick='#d75936',mint='#9addb7';
+    // 바닥 격자, 안전선, 공장 벽면과 집진 배관
+    box(shell,'#9ab8b6',0,-.31,2,60,.4,50);
+    box(shell,'#bdd3cd',0,6,-4,50,14,.3);
+    for(let k=-10;k<=10;k++){
+      for(let j=-2;j<=6;j++)box(shell,(k+j)%2?'#c3d3c6':'#b9cbc0',k*2,-.06,j*2,1.98,.1,1.98);
+      box(shell,iron,k*4,3.6,-3.7,.22,8,.24);
+      box(shell,'#7098aa',k*4+2,3.9,-3.79,3.45,3.7,.18);
+      for(let h=0;h<3;h++)box(shell,'#c6edef',k*4+2,2.83+h*1.12,-3.66,3.21,.99,.12);
+    }
+    for(const k of [0,1]){
+      const pipe=cyl(shell,k?gold:sea,0,5.1+k*.42,-2.95,.145,33);pipe.rotation.z=pi/2;
+      for(let j=-5;j<=5;j++)cyl(shell,iron,j*2.9,5.1+k*.42,-2.95,.19,.16).rotation.z=pi/2;
+      box(shell,'#ffdd7c',0,.01,2.87+k*3,25,.022,.11);
+    }
+    box(shell,navy,0,4.67,-1.85,8.1,1.18,.32,.11);
+    const boards=['01    원두 로스팅','02    파스타 제면'].map((name,i)=>label(room,name,paper,.35,4.67,-1.66,5.05,.69));
+    for(let i=0;i<3;i++)box(shell,gold,-3+i*.23,4.67,-1.66,.11,.49,.03).rotation.z=-.3;
+    // 투입 탱크와 회전 드럼
+    for(const [x,z] of [[-5,-.4],[-3.6,-1]]) {
+      cyl(shell,iron,x,1.45,z,.51,2.7);
+      cyl(shell,paper,x,2.95,z,.82,2.05);
+      cyl(shell,sea,x,4.05,z,.32,.31,.83);
+      for(const h of [2.1,3.76])cyl(shell,sea,x,h,z,.85,.18);
+    }
+    box(shell,sea,-3.64,1.42,-.85,2.95,2.55,1.78,.16);
+    for(const [r,z,c] of [[1.16,1.61,navy],[1,1.83,gold],[.83,1.97,iron],[.5,2.08,navy]]){
+      cyl(shell,c,-3.64,2.63,z-1.66,r,.35,r,32).rotation.x=pi/2;
+    }
+    const drum=group(room,-3.64,2.63,.64);
+    for(let i=0;i<6;i++)box(drum,paper,.63*Math.cos(i*pi/3),.63*Math.sin(i*pi/3),0,.19,.09,.08).rotation.z=i*pi/3;
+    box(shell,navy,-.4,1.02,1.65,10.4,.48,1.65,.1);
+    box(shell,iron,-.4,1.27,1.65,10.25,.07,1.51);
+    for(let i=0;i<6;i++){
+      for(const z of [1,2.28])box(shell,navy,-5+i*1.84,.5,z,.19,1,.19);
+      box(shell,gold,-5+i*1.84,.94,2.5,.65,.1,.05);
+    }
+    const ribs=[],packs=[];
+    for(let i=0;i<23;i++)ribs.push(box(belt,'#83a2a9',0,1.32,1.65,.11,.038,1.34));
+    for(let i=0;i<6;i++){
+      const item=group(belt),wrap=box(item,'#ffcd7e',0,.39,0,.82,.77,.75,.065);
+      box(item,paper,0,.39,.385,.46,.49,.025);
+      box(item,paper,0,.79,0,.18,.02,.72);
+      const emblem=box(item,sea,0,.4,.41,.24,.22,.03,.025);
+      packs.push({item,wrap,emblem});
+    }
+    // 검사 게이트와 분류 상자
+    for(const z of [.71,2.55])box(shell,sea,.2,1.6,z,.26,3.2,.23,.05);
+    box(shell,sea,.2,3.13,1.64,.61,.57,2.18,.08);
+    box(shell,navy,.2,2.78,1.64,.38,.23,.83);
+    const lamp=box(room,mint,.2,3.14,2.78,.34,.22,.1,.04);
+    box(shell,brick,.42,.39,3.38,1.7,.76,1.12,.07);
+    label(shell,'격리',paper,.42,.41,3.96,.93,.38);
+    // 로봇팔은 두 관절과 그리퍼를 각각 회전시킨다.
+    const robot=group(room,2.53,0,-.14);
+    cyl(robot,navy,0,.51,0,.65,1.02);
+    const shoulder=group(robot,0,1.09,0);
+    box(shoulder,gold,0,.97,0,.65,1.94,.63,.14);
+    const elbow=group(shoulder,0,1.91,0);
+    box(elbow,gold,0,0,.9,.49,.54,1.92,.09);
+    cyl(elbow,navy,0,0,0,.44,.86).rotation.z=pi/2;
+    const grip=group(elbow,0,0,1.87);
+    box(grip,iron,0,-.15,0,.85,.35,.5,.06);
+    for(const s of [-1,1])box(grip,navy,s*.43,-.49,0,.13,.53,.42);
+    cyl(shell,iron,4.67,1.97,1.7,.08,3.94);
+    const beacon=cyl(room,mint,4.67,4,1.7,.22,.46);
+    // 완제품 상차 구역의 포크와 바퀴
+    const lift=group(room,4.15,0,4.5);
+    box(lift,gold,.16,.73,0,1.96,.81,1.12,.13);
+    box(lift,navy,.04,1.18,0,.63,.33,.73,.08);
+    for(const x of [-.49,.67])for(const z of [-.46,.46]){
+      box(lift,navy,x,1.61,z,.08,1.18,.08);
+      cyl(lift,navy,x,.38,z,.37,.32).rotation.x=pi/2;
+      cyl(lift,paper,x,.38,z,.16,.36).rotation.x=pi/2;
+    }
+    box(lift,gold,.09,2.25,0,1.47,.17,1.23,.06);
+    for(const z of [-.37,.37]){
+      box(lift,iron,-.92,1.24,z,.16,2.41,.15);
+      box(lift,navy,-1.58,.32,z,1.49,.12,.16);
+    }
+    const cargo=group(lift,-1.61,.94,0);
+    box(cargo,'#d28141',0,0,0,1.2,1.1,1.14,.06);
+    box(cargo,paper,0,0,.58,.27,1.08,.03);
+    pack(shell);
+    let phase='plan',line=0,t=0;
+    return {room,show(p,l){phase=p;line=l;boards.forEach((o,i)=>o.visible=i===l)},
+      tick(dt){
+        const run=phase==='run',alarm=['alarm','hold','missing'].includes(phase);
+        if(run)t+=dt;
+        drum.rotation.z=-t*2.1;
+        ribs.forEach((o,i)=>o.position.x=-5.3+(i*.433+t*1.3)%9.96);
+        packs.forEach(({item,wrap,emblem},i)=>{
+          item.position.set(-5.24+(i*1.65+t*1.3)%9.9,1.36,1.64);
+          if(phase==='hold'&&i===3)item.position.set(.4,.78,3.37);
+          wrap.material=mat(phase==='hold'&&i===3?brick:line?'#f2c653':'#cd844f');
+          emblem.material=mat(line?brick:sea);
+        });
+        shoulder.rotation.x=.15+.13*Math.sin(t*2.4);
+        elbow.rotation.x=.12+.14*Math.cos(t*2.4);grip.rotation.x=-elbow.rotation.x-shoulder.rotation.x;
+        robot.rotation.y=-.55+.43*Math.sin(t*2.4);
+        beacon.material=lamp.material=mat(alarm?'#ff482d':run||phase==='ready'?mint:gold);
+        cargo.visible=phase==='ready';
+        lift.position.x=phase==='ready'?Math.min(6.2,lift.position.x+dt*1.1):4.48;
+        return run||phase==='ready'&&lift.position.x<6.2;
+      }};
+  }
   const depot=-48;
   let industrial=false,focusX=depot;
   const freight=(()=>{
@@ -853,6 +964,11 @@ function createCafe(canvas) {
       const pane=document.getElementById('hqRoom').getBoundingClientRect();
       const bottom=pane.width>=width-1;
       const w=bottom?width:width-pane.width,free=bottom?height-pane.height:height;
+      if(inPlant){
+        const scale=Math.max(8.8/Math.max(1,free),13.3/Math.max(1,w));
+        target=[plantX+(width-w)*scale/2,2.13-(height-free)*scale/2,1.28,height*scale,0,.34];
+        dirty=true;return;
+      }
       if(courier||industrial){
         const scale=Math.max(8.7/Math.max(1,free),11.7/Math.max(1,w));
         target=[(industrial?focusX:rideX)+(width-w)*scale/2,2.19-(height-free)*scale/2,6.1,height*scale,0,.24];
@@ -1017,6 +1133,7 @@ function createCafe(canvas) {
     }
     clouds.forEach((g,i)=>g.position.x=(i-5)*7+sin(t*.076)*1.6);
     verge.visible=v>.24&&h>13;
+    if(inPlant&&factoryScene.tick(still?0:dt)&&!still)dirty=true;
     street.animate(ts,still);
     renderer.render(scene,camera);
   }
@@ -1025,8 +1142,16 @@ function createCafe(canvas) {
     events(rows,now,seats){street.sync(shop,rows,now,seats);dirty=true},
     dataFloor(index){displays.forEach((s,i)=>s.visible=i===index);dirty=true},
     ride(m){if(courier&&room){setRide(m);lightPosition();compose()}},
+    plant(phase,line){
+      if(!industrial||!room)return;
+      inPlant=true;focusX=plantX;
+      if(!factoryScene)factoryScene=buildPlant();
+      factoryScene.room.visible=true;factoryScene.show(phase,line);lightPosition();compose();now=target.slice();
+    },
     freight(x){if(industrial&&room){freight(x);lightPosition();compose()}},
     headquarters(active,inside=false,dc=false,delivery=false,industry=false){
+      if(inPlant)now[0]+=depot-plantX;
+      inPlant=false;if(factoryScene)factoryScene.room.visible=false;
       industrial=active&&industry;
       if(!industrial||!inside)freight(null);
       courier=active&&delivery;

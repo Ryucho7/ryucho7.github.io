@@ -55,6 +55,13 @@ publish_lesson 30단계_배포_대기와_긴급_복구.html direct.html
 node cafe-3d/publish.cjs "$RUNNER_TEMP/site/cafe-3d" --home
 
 # 별도 가맹점 운영실은 공개용 번들과 검토한 소스 원문만 내보낸다.
+# 공장 화면과 원문이 검증된 학습 자료만 발행한다.
+test ! -L smart-factory || exit 1
+mkdir -p "$RUNNER_TEMP/site/smart-factory"
+for file in index.html app.js style.css guide.html guide.js lessons.json; do
+  publish_lesson "smart-factory/$file" "smart-factory/$file"
+done
+
 # 산업단지의 정적 화면과 검증된 강의 파일만 게시한다.
 test ! -L industry || exit 1
 mkdir -p "$RUNNER_TEMP/site/industry"

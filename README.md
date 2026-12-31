@@ -1,5 +1,9 @@
 # Ryucho7 · 카페의 하루
 
+[3D 스마트팩토리](https://ryucho7.github.io/?factory=live) · [생산 실습](https://ryucho7.github.io/smart-factory/) · [학습 60단계](https://ryucho7.github.io/smart-factory/guide.html) · [면접 문답 120개](https://ryucho7.github.io/smart-factory/guide.html?view=qa)
+
+[스마트팩토리 구현과 실행](https://github.com/Ryucho7/orderflow/tree/main/smart-factory)에서는 생산 지시, 설비 고장과 정비, 불량 격리, 에너지 비용을 확인합니다. 검사에 합격한 생산분은 산업단지에서 검수한 뒤 배송하며, 같은 브라우저에서 입고를 확인하면 본사의 재고가 갱신됩니다.
+
 [3D 산업단지 입장](https://ryucho7.github.io/?industry=live) · [예제 실습](https://ryucho7.github.io/industry/) · [학습 60단계](https://ryucho7.github.io/industry/guide.html) · [면접 문답 120개](https://ryucho7.github.io/industry/guide.html?view=qa)
 
 [수요 예측부터 입고와 LOT 추적까지](https://github.com/Ryucho7/orderflow/tree/main/industry) 체험할 수 있습니다. 직접 확인한 원두와 파스타면 입고는 같은 브라우저의 해당 장부에서만 본사 재고에 더해집니다.
