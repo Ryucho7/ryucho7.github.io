@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- 매장과 본사 값을 나란히 보며 다섯 장애 실험을 실행하는 공개 화면이다. -->
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,"><title>Flow City · 가맹점 운영실</title>
+<link rel="stylesheet" href="font.css"><link rel="stylesheet" href="city.css">
+<script defer src="../cafe-3d/three.js"></script><script defer src="city.js"></script><script defer src="app.js"></script>
+</head><body>
+<header><div class="wrap bar"><a class="brand" href="#sync">Flow City</a><span>가맹점 운영실</span>
+<a class="street" href="../cafe-3d/?dev=1" target="_blank" rel="noopener">3D 상점가 ↗</a></div></header>
+<nav class="wrap" aria-label="프로젝트"><a href="#sync"><span>매장 </span>동기화</a><a href="#stock">재고<span>·발주</span></a><a href="#traffic"><span>선착순 </span>쿠폰</a><a href="#search"><span>상품 </span>검색</a><a href="#deploy"><span>서버 </span>배포</a></nav>
+<main class="wrap">
+<div class="headline"><h1 id="title" class="ts-title">부산점 동기화</h1><span id="now">상태 조회 중</span></div>
+<p id="intro"></p>
+<p class="hint notice">AWS 시드니 · 이 탭에서 2시간 동안 모의 거래를 체험합니다. 실제 정보는 입력하지 마세요. <a href="https://github.com/Ryucho7/orderflow/tree/main/franchise">소스와 검증 기록 ↗</a></p><div class="layout">
+<section class="map" aria-label="가상 상권"><div id="city"><div id="scene"></div>
+<a class="pin" href="#deploy">본사</a><a class="pin" href="#stock">강남점</a><a class="pin" href="#sync" id="busan">부산점</a>
+</div><div id="legend"></div></section>
+<section class="work" id="work" aria-label="실험 도구">로컬 장부를 확인하고 있습니다.</section>
+</div>
+<div class="feedback" role="status" id="msg"></div>
+<button type="button" id="retry" hidden>같은 번호로 결과 확인</button><section id="evidence" aria-label="실행 결과"></section>
+<details><summary>개발자 모드 · API와 장부 확인</summary>
+<div id="trace"></div><pre id="raw"></pre>
+<h2>공개 함수와 로컬 프로젝트 원문</h2>
+<p class="hint">CityHandler와 CityDb는 공개판입니다. 쿠폰과 검색은 전용 SQLite 로직을 사용하며 HTTP 장애는 모의 판정합니다. 위 장부는 조회 시점의 값이며 실행 줄을 실시간으로 추적하지 않습니다.</p>
+<div class="actions" id="sources"></div><pre id="code"></pre></details>
+<footer><span>공개 장부 · 변경 최대 180회</span><span id="snapshot"></span><button id="new" type="button">새 체험</button></footer>
+</main></body></html>

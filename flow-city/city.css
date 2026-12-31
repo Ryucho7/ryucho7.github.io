@@ -1,0 +1,68 @@
+/* 비교할 값과 조작부의 위치를 고정하고 좁은 화면에서 한 열로 쌓는다. */
+@font-face{font-family:Pretendard;src:url(../PretendardVariable.woff2)}
+*{box-sizing:border-box}
+:root{--ink:#162f35;--line:#d8e2df;--green:#086a53;--muted:#506965;--bg:#f3f6f4}
+body{margin:0;font:16px/1.5 Figtree,Pretendard,system-ui,sans-serif;color:var(--ink);background:var(--bg);word-break:keep-all}
+.wrap{width:min(1160px,92%);margin:auto}
+header{background:#133831;color:white}
+.bar,.headline,footer,.row,#legend{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.bar{height:68px;justify-content:flex-start}
+a{text-decoration:none;color:inherit}
+.brand{font-size:27px;font-weight:750;letter-spacing:-1px}
+.bar span{font-size:14px;color:#bbd4cd}.street{margin-left:auto;font-size:15px}
+nav{display:flex;gap:32px;border-bottom:1px solid #cbd8d3;overflow:auto}
+nav a{white-space:nowrap;padding:17px 0 13px;border-bottom:3px solid transparent;font-weight:570;color:var(--muted)}
+nav a[aria-current]{border-color:var(--green);color:var(--green);font-weight:750}
+.headline{margin-top:28px}
+h1.ts-title{font-family:Figtree,Pretendard,sans-serif;font-size:clamp(28px,3vw,36px);font-weight:730;line-height:1.2}
+h1,h2,p{margin:0}h2{font-size:20px;font-weight:700}
+#now,small,footer,#trace{font-size:14px;color:var(--muted)}
+#intro{margin:8px 0 22px;color:var(--muted)}
+.layout{display:grid;grid-template-columns:1.13fr 1fr;gap:22px}
+.map,.work,#evidence,details{border-radius:16px;background:white;border:1px solid var(--line);min-width:0}
+.map{overflow:hidden;display:flex;flex-direction:column}
+#city{position:relative;min-height:320px;flex:1;background:#d5e8e0}
+#scene,#scene canvas{position:absolute;inset:0;width:100%;height:100%}
+.pin{position:absolute;padding:7px 14px;background:white;font-weight:700;border-radius:9px;box-shadow:0 3px 9px #183e3930;transform:translate(-50%,-100%);font-size:15px}
+.pin:after{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:white}
+.pin[aria-current]{background:#143e35;color:white}.pin[aria-current]:after{border-top-color:#143e35}
+.pin:nth-of-type(1){left:45%;top:24%}.pin:nth-of-type(2){left:20%;top:60%}.pin:nth-of-type(3){left:77%;top:61%}
+#legend{padding:16px 22px;font-size:15px}
+.work,#evidence,details{padding:24px}
+.row{margin-bottom:16px}
+.actions,form{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+button,input{font:inherit;color:inherit;min-height:48px;border:1px solid #bccdc7;border-radius:9px;background:#fff;padding:9px 14px;font-weight:570;cursor:pointer}
+input{min-width:0;width:100px;flex:1;cursor:text}
+button:hover{background:#edf5ef}
+button.ts-button{background:var(--green);color:white;border-color:transparent}
+button.ts-button:hover{background:#045541}button:disabled{opacity:.5;cursor:wait}
+:focus-visible{outline:3px solid #df7d29;outline-offset:2px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{text-align:right;border-bottom:1px solid #e5ebe9;padding:11px 4px}
+th{font-size:14px;color:var(--muted);font-weight:530}
+td:first-child,th:first-child{text-align:left}
+td{font-weight:560}
+.changed,.error{color:#a74315}
+.feedback{min-height:44px;padding:10px 2px;font-size:15px}
+#evidence h2{margin-bottom:12px}
+details{margin:16px 0;padding-block:15px}summary{cursor:pointer;font-weight:640}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#163932;color:#e5f1ec;padding:16px;max-height:380px;overflow:auto;border-radius:8px}
+footer{padding:8px 0 36px}
+#trace,.hint{margin:12px 0 0}.hint{color:var(--muted);font-size:15px}
+meter{width:100%;height:26px;accent-color:var(--green)}
+@media(max-width:920px){.layout{grid-template-columns:1fr}.map{max-height:380px}#city{min-height:290px}}
+@media(max-width:600px){
+.bar{height:60px;gap:8px}.bar span{display:none}.brand{font-size:24px}
+nav{gap:8px;justify-content:space-between}nav a{padding-block:14px 11px;text-align:center;min-width:48px}nav a span{display:none}
+.headline{margin-top:20px}.headline span{font-size:12px}
+#intro{font-size:15px;margin-bottom:15px}
+.layout{gap:12px}.work,#evidence,details{padding:16px}#city{min-height:210px}
+.pin{padding:5px 10px;font-size:13px}.pin:before{content:"";position:absolute;inset:-10px 0}
+#legend{padding:12px 14px;font-size:14px;gap:4px}
+td,th{font-size:14px;padding:10px 2px}
+button{font-size:15px;padding-inline:10px}
+#evidence td button{display:block;width:100%;margin:8px 0}
+footer{font-size:13px}.feedback{min-height:36px;padding:6px 0}
+}
+
+.notice{margin:-6px 0 17px}.notice a{text-decoration:underline;color:var(--green)} #retry{margin-bottom:12px} [hidden]{display:none!important}

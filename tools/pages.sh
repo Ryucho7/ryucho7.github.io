@@ -53,3 +53,14 @@ publish_lesson 29단계_통합_기술면접_질문과_답변.html interview.html
 publish_lesson 30단계_배포_대기와_긴급_복구.html direct.html
 # 3D 화면 한 벌로 기본 주소와 기존 /cafe-3d/를 모두 제공한다.
 node cafe-3d/publish.cjs "$RUNNER_TEMP/site/cafe-3d" --home
+
+# 별도 가맹점 운영실은 공개용 번들과 검토한 소스 원문만 내보낸다.
+test ! -L flow-city && test ! -L flow-city/source || exit 1
+mkdir -p "$RUNNER_TEMP/site/flow-city/source"
+for file in index.html city.css city.js app.js font.css OFL.txt; do
+  publish_lesson "flow-city/$file" "flow-city/$file"
+done
+for file in CityHandler.java CityDb.java SyncFlow.java StockFlow.java TrafficFlow.java SearchFlow.java DeployFlow.java Operations.java city.sql schema.sql; do
+  publish_lesson "flow-city/source/$file.txt" "flow-city/source/$file.txt"
+done
+grep -Fq '.execute-api.ap-southeast-2.amazonaws.com/city/v1' "$RUNNER_TEMP/site/flow-city/app.js"
