@@ -116,62 +116,62 @@
     ],
     "sources": [
       {
-        "url": "https://github.com/Ryucho7/gatewayflow/blob/1e025b2fff0be882b31c661be824c2d78401486b/src/lab/java/flow/GatewayLab.java#L38-L50",
+        "url": "https://github.com/Ryucho7/gatewayflow/blob/816e63306319c4040fd8c888ad40a509c5a9c290/src/lab/java/flow/GatewayLab.java#L38-L50",
         "label": "GatewayLab.java 38–50행",
         "code": "        var cfg=CircuitBreakerConfig.custom().slidingWindowSize(3).minimumNumberOfCalls(3)\n            .failureRateThreshold(100).permittedNumberOfCallsInHalfOpenState(1)\n            .waitDurationInOpenState(Duration.ofSeconds(5)).build();\n        var registry=CircuitBreakerRegistry.of(cfg);\n        return (ex,chain)->{\n            String path=ex.getRequest().getURI().getPath();\n            if(!path.matches(\"/v[12]/orders/(cafe|bistro)\"))return reject(ex,HttpStatus.NOT_FOUND);\n            String shop=path.substring(path.lastIndexOf('/')+1);\n            String expected=System.getenv(shop.toUpperCase(Locale.ROOT)+\"_KEY\");\n            if(expected==null||!expected.equals(ex.getRequest().getHeaders().getFirst(\"X-Shop-Key\")))\n                return reject(ex,HttpStatus.UNAUTHORIZED);\n            return redis.execute(LIMIT,List.of(\"quota:\"+shop)).single().flatMap(n->{\n                if(n>4)return reject(ex,HttpStatus.TOO_MANY_REQUESTS);"
       },
       {
-        "url": "https://github.com/Ryucho7/gatewayflow/blob/1e025b2fff0be882b31c661be824c2d78401486b/src/lab/java/flow/GatewayLab.java#L27-L31",
+        "url": "https://github.com/Ryucho7/gatewayflow/blob/816e63306319c4040fd8c888ad40a509c5a9c290/src/lab/java/flow/GatewayLab.java#L27-L31",
         "label": "GatewayLab.java 27–31행",
         "code": "    /** 요청 본문은 바꾸지 않고 두 버전을 같은 내부 경로로 전달한다. */\n    @Bean RouteLocator routes(RouteLocatorBuilder builder){\n        return builder.routes().route(\"orders\",r->r.path(\"/v1/orders/*\",\"/v2/orders/*\").and().method(HttpMethod.POST)\n            .filters(f->f.stripPrefix(1).removeRequestHeader(\"X-Shop-Key\")).uri(\"http://event-a:8080\")).build();\n    }"
       },
       {
-        "url": "https://github.com/Ryucho7/gatewayflow/blob/1e025b2fff0be882b31c661be824c2d78401486b/src/lab/java/flow/GatewayLab.java#L42-L47",
+        "url": "https://github.com/Ryucho7/gatewayflow/blob/816e63306319c4040fd8c888ad40a509c5a9c290/src/lab/java/flow/GatewayLab.java#L42-L47",
         "label": "GatewayLab.java 42–47행",
         "code": "        return (ex,chain)->{\n            String path=ex.getRequest().getURI().getPath();\n            if(!path.matches(\"/v[12]/orders/(cafe|bistro)\"))return reject(ex,HttpStatus.NOT_FOUND);\n            String shop=path.substring(path.lastIndexOf('/')+1);\n            String expected=System.getenv(shop.toUpperCase(Locale.ROOT)+\"_KEY\");\n            if(expected==null||!expected.equals(ex.getRequest().getHeaders().getFirst(\"X-Shop-Key\")))"
       },
       {
-        "url": "https://github.com/Ryucho7/gatewayflow/blob/1e025b2fff0be882b31c661be824c2d78401486b/src/main/java/flow/GatewayFlow.java#L13-L23",
+        "url": "https://github.com/Ryucho7/gatewayflow/blob/816e63306319c4040fd8c888ad40a509c5a9c290/src/main/java/flow/GatewayFlow.java#L13-L23",
         "label": "GatewayFlow.java 13–23행",
         "code": "    public synchronized int request(int shop,int second,boolean authenticated,int version,boolean healthy){\n        if(!authenticated)return 401;\n        if(version!=1&&version!=2)return 404;\n        State s=shops.computeIfAbsent(shop,k->new State());\n        if(second<s.last)throw new IllegalArgumentException();\n        s.tokens=Math.min(4,s.tokens+second-s.last);s.last=second;\n        if(second<s.until)return 503;\n        if(s.tokens==0)return 429;\n        s.tokens--;\n        if(healthy){s.failures=0;s.until=0;return 200;}\n        if(++s.failures>=3)s.until=second+5;"
       },
       {
-        "url": "https://github.com/Ryucho7/gatewayflow/blob/1e025b2fff0be882b31c661be824c2d78401486b/src/lab/java/flow/GatewayLab.java#L23-L25",
+        "url": "https://github.com/Ryucho7/gatewayflow/blob/816e63306319c4040fd8c888ad40a509c5a9c290/src/lab/java/flow/GatewayLab.java#L23-L25",
         "label": "GatewayLab.java 23–25행",
         "code": "    private static final DefaultRedisScript<Long> LIMIT=new DefaultRedisScript<>(\n        \"local n=redis.call('incr',KEYS[1]); if n==1 then redis.call('expire',KEYS[1],1) end; return n\",Long.class);\n    private final AtomicInteger cursor=new AtomicInteger();"
       },
       {
-        "url": "https://github.com/Ryucho7/gatewayflow/blob/1e025b2fff0be882b31c661be824c2d78401486b/src/lab/java/flow/GatewayLab.java#L48-L56",
-        "label": "GatewayLab.java 48–56행",
-        "code": "                return reject(ex,HttpStatus.UNAUTHORIZED);\n            return redis.execute(LIMIT,List.of(\"quota:\"+shop)).single().flatMap(n->{\n                if(n>4)return reject(ex,HttpStatus.TOO_MANY_REQUESTS);\n                String node=cursor.getAndIncrement()%2==0?\"event-a\":\"event-b\";\n                var circuit=registry.circuitBreaker(shop+\"-\"+node);\n                if(!circuit.tryAcquirePermission())return reject(ex,HttpStatus.SERVICE_UNAVAILABLE);\n                ex.getAttributes().put(\"center.node\",node);\n                return chain.filter(ex).doOnSuccess(v->{\n                    var code=ex.getResponse().getStatusCode();"
+        "url": "https://github.com/Ryucho7/gatewayflow/blob/816e63306319c4040fd8c888ad40a509c5a9c290/src/lab/java/flow/GatewayLab.java#L48-L60",
+        "label": "GatewayLab.java 48–60행",
+        "code": "                return reject(ex,HttpStatus.UNAUTHORIZED);\n            return redis.execute(LIMIT,List.of(\"quota:\"+shop)).single().flatMap(n->{\n                if(n>4)return reject(ex,HttpStatus.TOO_MANY_REQUESTS);\n                String node=cursor.getAndIncrement()%2==0?\"event-a\":\"event-b\";\n                var circuit=registry.circuitBreaker(shop+\"-\"+node);\n                if(!circuit.tryAcquirePermission())return reject(ex,HttpStatus.SERVICE_UNAVAILABLE);\n                ex.getAttributes().put(\"center.node\",node);\n                // 응답이 없는 노드도 회로에 실패를 기록한다. 제한 시간 이후에는 저장 여부를 알 수 없어 자동 재전송하지 않는다.\n                return chain.filter(ex).timeout(Duration.ofSeconds(3)).doOnSuccess(v->{\n                    var code=ex.getResponse().getStatusCode();\n                    if(code!=null&&code.is5xxServerError())circuit.onError(0,java.util.concurrent.TimeUnit.MILLISECONDS,new IllegalStateException());\n                    else circuit.onSuccess(0,java.util.concurrent.TimeUnit.MILLISECONDS);\n                }).doOnError(e->circuit.onError(0,java.util.concurrent.TimeUnit.MILLISECONDS,e))"
       },
       {
-        "url": "https://github.com/Ryucho7/gatewayflow/blob/1e025b2fff0be882b31c661be824c2d78401486b/src/lab/java/flow/GatewayLab.java#L64-L78",
-        "label": "GatewayLab.java 64–78행",
+        "url": "https://github.com/Ryucho7/gatewayflow/blob/816e63306319c4040fd8c888ad40a509c5a9c290/src/lab/java/flow/GatewayLab.java#L67-L81",
+        "label": "GatewayLab.java 67–81행",
         "code": "    @Bean org.springframework.cloud.gateway.filter.GlobalFilter destination(){\n        return new Destination();\n    }\n    /** RouteToRequestUrlFilter(10000) 다음에 실행해야 선택한 호스트를 덮어쓰지 않는다. */\n    static class Destination implements org.springframework.cloud.gateway.filter.GlobalFilter,org.springframework.core.Ordered {\n        public int getOrder(){return 10001;}\n        public Mono<Void> filter(ServerWebExchange ex,org.springframework.cloud.gateway.filter.GatewayFilterChain chain){\n            String key=org.springframework.cloud.gateway.support.ServerWebExchangeUtils.GATEWAY_REQUEST_URL_ATTR;\n            java.net.URI uri=ex.getRequiredAttribute(key);\n            String node=ex.getRequiredAttribute(\"center.node\");\n            ex.getAttributes().put(key, org.springframework.web.util.UriComponentsBuilder.fromUri(uri).host(node).build(true).toUri());\n            ex.getResponse().getHeaders().set(\"X-Lab-Node\",node);\n            return chain.filter(ex);\n        }\n    }"
       },
       {
-        "url": "https://github.com/Ryucho7/gatewayflow/blob/1e025b2fff0be882b31c661be824c2d78401486b/src/lab/java/flow/GatewayLab.java#L37-L58",
-        "label": "GatewayLab.java 37–58행",
-        "code": "    @Bean WebFilter admission(ReactiveStringRedisTemplate redis){\n        var cfg=CircuitBreakerConfig.custom().slidingWindowSize(3).minimumNumberOfCalls(3)\n            .failureRateThreshold(100).permittedNumberOfCallsInHalfOpenState(1)\n            .waitDurationInOpenState(Duration.ofSeconds(5)).build();\n        var registry=CircuitBreakerRegistry.of(cfg);\n        return (ex,chain)->{\n            String path=ex.getRequest().getURI().getPath();\n            if(!path.matches(\"/v[12]/orders/(cafe|bistro)\"))return reject(ex,HttpStatus.NOT_FOUND);\n            String shop=path.substring(path.lastIndexOf('/')+1);\n            String expected=System.getenv(shop.toUpperCase(Locale.ROOT)+\"_KEY\");\n            if(expected==null||!expected.equals(ex.getRequest().getHeaders().getFirst(\"X-Shop-Key\")))\n                return reject(ex,HttpStatus.UNAUTHORIZED);\n            return redis.execute(LIMIT,List.of(\"quota:\"+shop)).single().flatMap(n->{\n                if(n>4)return reject(ex,HttpStatus.TOO_MANY_REQUESTS);\n                String node=cursor.getAndIncrement()%2==0?\"event-a\":\"event-b\";\n                var circuit=registry.circuitBreaker(shop+\"-\"+node);\n                if(!circuit.tryAcquirePermission())return reject(ex,HttpStatus.SERVICE_UNAVAILABLE);\n                ex.getAttributes().put(\"center.node\",node);\n                return chain.filter(ex).doOnSuccess(v->{\n                    var code=ex.getResponse().getStatusCode();\n                    if(code!=null&&code.is5xxServerError())circuit.onError(0,java.util.concurrent.TimeUnit.MILLISECONDS,new IllegalStateException());\n                    else circuit.onSuccess(0,java.util.concurrent.TimeUnit.MILLISECONDS);"
+        "url": "https://github.com/Ryucho7/gatewayflow/blob/816e63306319c4040fd8c888ad40a509c5a9c290/src/lab/java/flow/GatewayLab.java#L37-L62",
+        "label": "GatewayLab.java 37–62행",
+        "code": "    @Bean WebFilter admission(ReactiveStringRedisTemplate redis){\n        var cfg=CircuitBreakerConfig.custom().slidingWindowSize(3).minimumNumberOfCalls(3)\n            .failureRateThreshold(100).permittedNumberOfCallsInHalfOpenState(1)\n            .waitDurationInOpenState(Duration.ofSeconds(5)).build();\n        var registry=CircuitBreakerRegistry.of(cfg);\n        return (ex,chain)->{\n            String path=ex.getRequest().getURI().getPath();\n            if(!path.matches(\"/v[12]/orders/(cafe|bistro)\"))return reject(ex,HttpStatus.NOT_FOUND);\n            String shop=path.substring(path.lastIndexOf('/')+1);\n            String expected=System.getenv(shop.toUpperCase(Locale.ROOT)+\"_KEY\");\n            if(expected==null||!expected.equals(ex.getRequest().getHeaders().getFirst(\"X-Shop-Key\")))\n                return reject(ex,HttpStatus.UNAUTHORIZED);\n            return redis.execute(LIMIT,List.of(\"quota:\"+shop)).single().flatMap(n->{\n                if(n>4)return reject(ex,HttpStatus.TOO_MANY_REQUESTS);\n                String node=cursor.getAndIncrement()%2==0?\"event-a\":\"event-b\";\n                var circuit=registry.circuitBreaker(shop+\"-\"+node);\n                if(!circuit.tryAcquirePermission())return reject(ex,HttpStatus.SERVICE_UNAVAILABLE);\n                ex.getAttributes().put(\"center.node\",node);\n                // 응답이 없는 노드도 회로에 실패를 기록한다. 제한 시간 이후에는 저장 여부를 알 수 없어 자동 재전송하지 않는다.\n                return chain.filter(ex).timeout(Duration.ofSeconds(3)).doOnSuccess(v->{\n                    var code=ex.getResponse().getStatusCode();\n                    if(code!=null&&code.is5xxServerError())circuit.onError(0,java.util.concurrent.TimeUnit.MILLISECONDS,new IllegalStateException());\n                    else circuit.onSuccess(0,java.util.concurrent.TimeUnit.MILLISECONDS);\n                }).doOnError(e->circuit.onError(0,java.util.concurrent.TimeUnit.MILLISECONDS,e))\n                  .onErrorResume(java.util.concurrent.TimeoutException.class,e->ex.getResponse().isCommitted()?\n                      Mono.error(e):reject(ex,HttpStatus.GATEWAY_TIMEOUT));"
       },
       {
-        "url": "https://github.com/Ryucho7/gatewayflow/blob/1e025b2fff0be882b31c661be824c2d78401486b/src/test/java/flow/GatewayFlowTest.java#L19-L27",
+        "url": "https://github.com/Ryucho7/gatewayflow/blob/816e63306319c4040fd8c888ad40a509c5a9c290/src/test/java/flow/GatewayFlowTest.java#L19-L27",
         "label": "GatewayFlowTest.java 19–27행",
         "code": "    /** 복구 대기 시간 안에는 장애 서버를 다시 호출하지 않는다. */\n    @Test void probe(){\n        var g=new GatewayFlow();\n        for(int i=0;i<3;i++)assertEquals(502,g.request(0,0,true,1,false));\n        assertEquals(503,g.request(0,4,true,1,true));\n        assertEquals(\"복구 확인 중\",g.state(0,5));\n        assertEquals(200,g.request(0,5,true,1,true));\n        assertEquals(\"정상\",g.state(0,5));\n    }"
       },
       {
-        "url": "https://github.com/Ryucho7/gatewayflow/blob/1e025b2fff0be882b31c661be824c2d78401486b/src/lab/java/flow/GatewayLab.java#L27-L31",
+        "url": "https://github.com/Ryucho7/gatewayflow/blob/816e63306319c4040fd8c888ad40a509c5a9c290/src/lab/java/flow/GatewayLab.java#L27-L31",
         "label": "GatewayLab.java 27–31행",
         "code": "    /** 요청 본문은 바꾸지 않고 두 버전을 같은 내부 경로로 전달한다. */\n    @Bean RouteLocator routes(RouteLocatorBuilder builder){\n        return builder.routes().route(\"orders\",r->r.path(\"/v1/orders/*\",\"/v2/orders/*\").and().method(HttpMethod.POST)\n            .filters(f->f.stripPrefix(1).removeRequestHeader(\"X-Shop-Key\")).uri(\"http://event-a:8080\")).build();\n    }"
       },
       {
-        "url": "https://github.com/Ryucho7/gatewayflow/blob/1e025b2fff0be882b31c661be824c2d78401486b/src/test/java/flow/GatewayFlowTest.java#L10-L18",
+        "url": "https://github.com/Ryucho7/gatewayflow/blob/816e63306319c4040fd8c888ad40a509c5a9c290/src/test/java/flow/GatewayFlowTest.java#L10-L18",
         "label": "GatewayFlowTest.java 10–18행",
         "code": "    /** 같은 매장의 폭주가 이웃 매장을 막지 않아야 한다. */\n    @Test void isolation(){\n        var g=new GatewayFlow();\n        assertEquals(401,g.request(0,0,false,1,true));\n        assertEquals(404,g.request(0,0,true,3,true));\n        for(int i=0;i<4;i++)assertEquals(200,g.request(0,0,true,2,true));\n        assertEquals(429,g.request(0,0,true,1,true));\n        assertEquals(200,g.request(1,0,true,1,true));\n    }"
       },
       {
-        "url": "https://github.com/Ryucho7/gatewayflow/blob/1e025b2fff0be882b31c661be824c2d78401486b/src/main/java/flow/GatewayFlow.java#L13-L31",
+        "url": "https://github.com/Ryucho7/gatewayflow/blob/816e63306319c4040fd8c888ad40a509c5a9c290/src/main/java/flow/GatewayFlow.java#L13-L31",
         "label": "GatewayFlow.java 13–31행",
         "code": "    public synchronized int request(int shop,int second,boolean authenticated,int version,boolean healthy){\n        if(!authenticated)return 401;\n        if(version!=1&&version!=2)return 404;\n        State s=shops.computeIfAbsent(shop,k->new State());\n        if(second<s.last)throw new IllegalArgumentException();\n        s.tokens=Math.min(4,s.tokens+second-s.last);s.last=second;\n        if(second<s.until)return 503;\n        if(s.tokens==0)return 429;\n        s.tokens--;\n        if(healthy){s.failures=0;s.until=0;return 200;}\n        if(++s.failures>=3)s.until=second+5;\n        return 502;\n    }\n\n    /** 차단 기간이 끝난 뒤 성공 응답을 확인할 때까지 복구 중으로 구분한다. */\n    public String state(int shop,int second){\n        State s=shops.get(shop);\n        return s==null||s.until==0?\"정상\":second<s.until?\"차단\":\"복구 확인 중\";\n    }"
       }
