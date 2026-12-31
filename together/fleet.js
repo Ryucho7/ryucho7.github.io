@@ -36,7 +36,7 @@ window.setupFleet=({$,time,money,direct,current,screen,leave})=>{
      row.querySelector('small').textContent=settings[n.id][1]+' · '+(n.until>now?
        (n.admin?'관리자 연장 ':'')+time(n.until)+' 종료 예정':n.state==='stopped'?'오늘 '+n.left+'회 남음':'종료 확인 중');
      row.querySelector('em').textContent=n.until<=now&&(!b.enabled||!b.room[n.id])?'예산 제한':
-       n.until>now&&n.repairs?'복구 '+n.repairs+'회':n.checked?'응답 확인 '+time(n.checked):'';
+       n.until>now&&n.repairs?'복구 '+n.repairs+'회':n.checked>=n.start&&n.checked?(n.state==='ready'?'응답 확인 ':'최근 점검 ')+time(n.checked):'';
    });
    $('allowance').hidden=false;
    $('cost46').textContent=money(b.reserved)+' / '+money(b.limit);
