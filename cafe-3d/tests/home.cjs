@@ -27,8 +27,12 @@ if(!live){
     const capture=async name=>p.screenshot({path:path.join(base,(live?'live-':'')+name+'.jpg'),quality:85});
     const sizes=[[1360,850],[1061,720],[1024,768],[781,820],[768,900],[740,810],[390,844],[375,812],[320,640],[844,390],[741,380],[671,375],[640,360],[568,320]];
     async function checkLayout(classic){
+      // 새 문서의 스타일과 글꼴이 적용되기 전에 첫 전환 버튼을 재면 기본 링크 크기가 잡힌다.
+      await p.waitForLoadState('load');
+      await p.evaluate(()=>document.fonts.ready);
       for(const [width,height] of sizes){
         await p.setViewportSize({width,height});
+        await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
         const issue=await p.evaluate(is2d=>{
           const link=document.querySelector(is2d?'.street-home':'#classicHome'),a=link.getBoundingClientRect();
           if(a.height<48||a.width<48||a.left<0||a.right>innerWidth||a.bottom>innerHeight)return '전환 버튼 잘림';
