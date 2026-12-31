@@ -36,9 +36,20 @@ const root=path.resolve(process.argv[2]),base='https://preview.invalid';
     await $('main nav a').last().click();
     assert(await $('#s31 input').isChecked());
     // 각 단계의 모든 링크가 게시 대상에 있으며, 표시 및 복사하는 코드가 원문과 같은지 검사한다.
+    // 코드 원문을 실은 72단계와 보충 예제 3단계 모두 질문 번호, 제목, 난이도, 코드가 일치해야 한다.
+    await page.goto(base+'/interview.html');
+    const bank=await page.evaluate(()=>JSON.parse(document.querySelector('#bank').textContent));
     for(let n=31;n<=105;n++){
       const doc=lessons[n];
       await page.goto(base+'/lessons/'+n+'.html');
+      const refs=await $('.interviews a').evaluateAll(ls=>ls.map(a=>[Number(a.hash.slice(2)),a.textContent]));
+      assert.equal(refs.filter(([id])=>id>180).length,1);
+      for(const [id,text] of refs){
+        const q=bank.questions[id-1];
+        assert.equal(bank.stages[id],n);
+        assert(text.endsWith(q[2]) && text.includes(Object.keys(bank.levels).find(k=>bank.levels[k].includes(id))));
+        if(id>180)assert.deepEqual(q.slice(8).map(k=>bank.refs[k].code).sort(),doc.parts.map(p=>p.code).sort());
+      }
       assert.equal(await $('#jump').inputValue(),String(n));
       assert.equal(await $('#jump option').count(),75);
       assert.deepEqual(await $('code').allTextContents(),doc.parts.map(p=>p.code));

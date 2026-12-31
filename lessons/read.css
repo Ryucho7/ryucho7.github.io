@@ -53,6 +53,11 @@ main nav{border-top:1px solid var(--line);padding:24px 0 48px;align-items:flex-s
 main nav a{display:block;text-decoration:none;width:48%}
 main nav a:last-child{text-align:right}
 strong{display:block;font-size:18px;color:var(--ink)}
+/* 질문과 난이도를 함께 읽고 한 번에 해당 답변으로 이동한다. */
+.interviews{padding:24px 0 16px;border-bottom:1px solid var(--line)}
+.interviews h2{margin-bottom:8px}
+.interviews a{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:4px 16px;padding:10px 0}
+.interviews a span{min-width:100px;color:var(--muted);font-size:15px}
 @media(max-width:860px){
   .part{grid-template-columns:minmax(0,1fr);gap:16px;padding:24px 0}
   .intro{padding:24px 0 16px}

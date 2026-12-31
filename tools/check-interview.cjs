@@ -24,16 +24,16 @@ const key='ryucho7:interview:29:v1', errors=[];
     await page.evaluate(k=>localStorage.setItem(k,JSON.stringify({active:79,saved:[5,79],done:[0,79]})),key);
     await goto('/interview.html');
     assert.match(page.url(),/#q80$/);
-    assert.equal(await page.innerText('#count'),'연습 완료 2 / 180');
+    assert.equal(await page.innerText('#count'),'연습 완료 2 / 255');
     for(const id of ['#done','#mark'])assert.equal(await page.getAttribute(id,'aria-pressed'),'true');
     const {questions,levels,refs}=await page.evaluate(()=>JSON.parse(document.querySelector('#bank').textContent));
-    assert.equal(questions.length,180);
-    assert.equal(new Set(questions.map(q=>q[2])).size,180);
+    assert.equal(questions.length,255);
+    assert.equal(new Set(questions.map(q=>q[2])).size,255);
     assert.deepEqual(Object.keys(levels),['입문','기초','중급','고급','심화']);
     assert.deepEqual(Object.values(levels).flat().sort((a,b)=>a-b),questions.map((_,i)=>i+1));
     for(const q of questions){
       assert(q.slice(1,8).every(s=>s.trim()));
-      assert(refs[q[8]].code && refs[q[9]].rev);
+      assert(refs[q[8]].code && (refs[q[9]].rev||refs[q[9]].example));
     }
     // 인쇄, 문제 이동, 무작위 선택은 필터 밖으로 나가지 않아야 한다.
     for(const [name,nums] of Object.entries(levels)){
@@ -51,13 +51,13 @@ const key='ryucho7:interview:29:v1', errors=[];
     await page.click('[data-filter=save]');
     assert(await page.isVisible('#empty'));
     await page.click('#showAll');
-    assert.equal(await page.locator('#list button').count(),180);
+    assert.equal(await page.locator('#list button').count(),255);
     await page.click('#practice');
     assert(await page.isHidden('#answer'));
     await page.click('#reveal');
     assert(await page.isVisible('#answer'));
     await page.click('#study');
-    // 180개 문항을 실제 선택해 렌더링 정보와 참조 경로가 해당 문항의 값인지 대조한다.
+    // 255개 문항을 실제 선택해 렌더링 정보와 참조 경로가 해당 문항의 값인지 대조한다.
     const links=await page.evaluate(()=>{
       const bank=JSON.parse(document.querySelector('#bank').textContent),links=new Set();
       for(const [i,q] of bank.questions.entries()){
@@ -65,7 +65,7 @@ const key='ryucho7:interview:29:v1', errors=[];
         for(const [j,id] of ['topic','title','short','one','two','challenge','reply'].entries()){
           if(document.getElementById(id).textContent!==q[j+1])throw Error(i+' '+id);
         }
-        for(const id of ['lesson','article']){
+        for(const id of ['lesson','article','stageDetail']){
           const a=document.getElementById(id);
           if(!a.hidden)links.add(a.href);
         }
@@ -114,13 +114,42 @@ const key='ryucho7:interview:29:v1', errors=[];
     await goto('/classic.html#lessons');
     await page.click('#lessons a[href="./order-study/index.html"]');
     await page.waitForURL('**/order-study/index.html');
-    // 새 문항은 면접과 목차에서 같은 단계로 서로 연결된다.
+    // 신규 문항만 연습해도 이전 번호의 완료 상태와 기존 난이도 필터가 유지된다.
+    await goto('/interview.html?set=31-105#q181');
+    assert.equal(await page.inputValue('#collection'),'31-105');
+    assert.equal(await page.locator('#list button').count(),75);
+    for(const [name,nums] of Object.entries(levels)){
+      await page.selectOption('#level',name);
+      const expected=nums.filter(n=>n>180);
+      assert.equal(await page.innerText('#level option:checked'),name+' ('+expected.length+')');
+      assert.equal(new URL(page.url()).searchParams.get('level'),String(Object.keys(levels).indexOf(name)+1));
+      await page.reload();
+      assert.equal(await page.inputValue('#level'),name);
+      assert.deepEqual(await page.locator('#list button span').evaluateAll(els=>els.map(el=>Number(el.innerText))),expected);
+      await page.click('#shuffle');
+      assert(expected.includes(Number(new URL(page.url()).hash.slice(2))));
+      await page.evaluate(()=>window.dispatchEvent(new Event('beforeprint')));
+      assert.equal(await page.locator('#paper section').count(),expected.length);
+      await widthCheck();
+    }
+    await page.click('#clear');
+    assert.equal(await page.locator('#list button').count(),255);
+    assert.equal(new URL(page.url()).search,'');
+    await goto('/interview.html#q255');
+    await page.click('#done');
+    await page.reload();
+    assert.equal(await page.getAttribute('#done','aria-pressed'),'true');
+    assert.equal(await page.innerText('#count'),'연습 완료 3 / 255');
+    await page.click('#stageDetail');
+    await page.click('.interviews a[href="../interview.html#q255"]');
+    await page.waitForURL('**/interview.html#q255');
+    // 기존 문항은 기존 목차와도 같은 번호로 연결된다.
     await goto('/interview.html#q180');
     await page.click('#lesson');
     await page.waitForURL('**/study.html#s102');
     await page.click('#s102 a[href="./interview.html#q180"]');
     await page.waitForURL('**/interview.html#q180');
     assert.deepEqual(errors,[]);
-    console.log('180문답·진도·난이도 5개·인쇄·키보드·29개 본문·PC와 모바일 검증 통과');
+    console.log('255문답·진도·난이도 5개·인쇄·키보드·29개 본문·PC와 모바일 검증 통과');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

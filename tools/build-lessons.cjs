@@ -12,6 +12,16 @@ assert.deepEqual(Object.keys(lessons),steps.map(String));
 
 // 목차의 제목과 체험·가이드·면접 링크를 공유한다. 원래 번호와 구현 제외 여부가 다르면 게시를 막는다.
 const index=read('백엔드_전체_학습목차.html');
+// 질문 은행의 번호를 그대로 사용해 제목과 난이도를 한 곳에서 관리한다.
+const bank=JSON.parse(read('29단계_통합_기술면접_질문과_답변.html').match(/<script type="application\/json" id="bank">([\s\S]*?)<\/script>/)[1]);
+const interviews={};
+for(const [level,ids] of Object.entries(bank.levels)){
+  for(const i of ids){
+    const stage=bank.stages[i];
+    if(!stage)continue;
+    (interviews[stage]??=[]).push({i,level,question:bank.questions[i-1][2]});
+  }
+}
 const titles={}, related={}, group={}, practice={};
 for(const n of steps){
   const article=index.match(new RegExp(`<article id="s${n}".*?</article>`))?.[0];
@@ -23,8 +33,10 @@ for(const n of steps){
   assert(!group[n].includes('<'));
   practice[n]=article.match(/<p>([^<]+)<\/p>/)?.[1];
   assert(lessons[n].result||practice[n]);
+  assert.equal(interviews[n].filter(q=>bank.collections['31-105'].includes(q.i)).length,1);
+  for(const {i} of interviews[n])assert(article.includes('href="./interview.html#q'+i+'"'));
   related[n]=[...article.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)]
-    .filter(([,url])=>!url.startsWith('./lessons/'))
+    .filter(([,url])=>!url.startsWith('./lessons/')&&!url.startsWith('./interview.html#'))
     .map(([,url,name])=>{
       assert(/^(\.\/|https:\/\/github.com\/Ryucho7\/)/.test(url),url);
       return `<a href="${url.replace(/^\.\//,'../')}">${name}</a>`;
@@ -47,7 +59,7 @@ function panel(p,i,extra){
     caption=`<a href="${url}" target="_blank" rel="noopener" aria-label="${p.path} ${start}~${end}행 원본 새 창에서 보기">${path.basename(p.path)} · ${start}–${end}행 ↗</a>`;
   }
   const code=lines.map((l,k)=>`<span class="line" data-number="${start+k}">${highlight(l)}</span>`).join('\n');
-  return `<section class="part">
+  return `<section class="part" id="code${i+1}">
     <div><h2>${i?'02':'01'} <span>${extra?(i?'결과 계산':'입력 준비'):p.path.includes('test_')?'테스트 읽기':i?'처리 흐름 따라가기':'코드 읽기'}</span></h2>
     <p>${escape(p.explanation)}</p></div>
     <div class="source"><div class="caption">${caption}<button type="button" class="copy">코드 복사</button></div><pre><code>${code}</code></pre></div>
@@ -77,7 +89,7 @@ function render(n){
 <div class="intro">
 <div class="eyebrow">${n}단계 &nbsp; / &nbsp; ${group[n]}${result?' · 보충 예제':''}</div>
 <h1>${titles[n]}</h1><p>${escape(goal)}</p>
-${result?'<p class="note">프로젝트 구현에서 제외한 주제입니다. 이 예제는 브라우저에서만 실행되며 학습 진도에 포함되지 않습니다.</p>':`<div class="related"><a href="#question">예측 문제로 이동 ↓</a><a href="#practice">체험과 자료 ↓</a></div>`}
+${result?'<p class="note">프로젝트 구현에서 제외한 주제입니다. 이 예제는 브라우저에서만 실행되며 학습 진도에 포함되지 않습니다.</p><a href="#interviews">면접 질문 ↓</a>':`<div class="related"><a href="#question">예측 문제로 이동 ↓</a><a href="#practice">체험과 자료 ↓</a><a href="#interviews">면접 질문 ↓</a></div>`}
 </div>
 ${parts.map((p,i)=>panel(p,i,result)).join('\n')}
 ${result?'<div class="sample"><button type="button" id="run">예제 실행</button><output id="output"></output></div>':''}
@@ -87,6 +99,9 @@ ${result?'<div class="sample"><button type="button" id="run">예제 실행</butt
 <div role="status"><b id="feedback"></b> <span id="reason" hidden>${escape(why)}</span></div>
 </section>
 ${result?'':`<section class="practice" id="practice"><h2>04 <span>체험에서 확인하기</span></h2><p>${practice[n]}</p><div class="related">${related[n]}</div></section>`}
+<section class="interviews" id="interviews"><h2>${result?'04':'05'} <span>기술 면접 연습</span></h2>
+${interviews[n].map(({i,level,question})=>`<a href="../interview.html#q${i}"><span>Q${i} · ${level}</span>${escape(question)}</a>`).join('')}
+</section>
 <div class="progress"><a href="${back}">목차에서 ${n}단계 보기</a>
 ${result?'':`<label><input type="checkbox" id="done"> ${n}단계 학습 완료</label>`}</div>
 <p id="notice" role="status"></p>
