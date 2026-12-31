@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id),originSite='https://ryucho7.github.io',a
 const params=new URLSearchParams(location.search),embed=parent!==window&&params.has('embed'),street=embed&&params.has('street');
 const projects=[["bank","은행","가상 은행","BankFlow"],["transfer","송금","송금 관제","TransferFlow"],["wallet","지갑","간편결제 지갑","WalletFlow"],["clearing","정산","가맹점 정산","ClearingFlow"],["risk","심사","이상거래 심사","RiskFlow"]];
 const names={cash:'현금',bank:'입출금',wallet:'지갑',friend:'받는 계좌',merchant:'가맹점',supplier:'공급사',energy:'공장 전력비',fee:'수수료',saving:'저축',holding:'정산 대기',reserve:'송금 대기'};
-const sources={cafe:'카페',food:'식당',qr:'QR 결제',city:'주차·충전',ticket:'공연 예매'};
+const sources={mart:'대형마트',cafe:'카페',food:'식당',qr:'QR 결제',city:'주차·충전',ticket:'공연 예매'};
 const output=$('output'),actions=$('actions'),records=$('records');
 let tab=Math.max(0,projects.findIndex(p=>p[0]===location.hash.slice(1))),sample=!street,live=null,model=null;
 let examples=[],busy=false,sent=false,failed='',timeout,seq=0,active=true,stamp=0;
@@ -108,6 +108,7 @@ function render(){
     if(!w.sales.length)el(records,'p','카페나 식당에서 주문하거나 위에서 QR을 발급하세요.','note');
     for(const r of [...w.sales].reverse()){
       const a=record(sources[r.shop]+(['cafe','food'].includes(r.shop)?' '+r.no+'번':'')+' · '+fmt(r.won),r.state+(r.state==='결제 완료'?' · '+r.points+' P':''));
+      if(r.shop==='mart'){a.append(' · 반품은 마트 계산대에서');continue}
       if(r.state==='충전 필요')action('결제 재확인','retry',r.id,a);
       if(['결제 완료','충전 필요'].includes(r.state))action(r.state==='충전 필요'?'대기 취소':'가상 환불','refund',r.id,a);
     }
@@ -119,6 +120,12 @@ function render(){
     if(s.difference)action('대사표 다시 조회','match');else action('100원 차이 실습','drift');
     $('help').textContent='정산 대기액과 청구 자료가 일치할 때만 지급합니다. 수수료는 거래별 원 단위 반올림입니다. 정산 후 환불하면 지급액과 수수료를 함께 회수합니다.';
     el(records,'h2','가맹점 통합 장부');
+    if(model.market){
+      row('대형마트 구매액',fmt(model.market.gross),records);
+      row('마트 사용 포인트',model.market.used.toLocaleString('ko-KR')+' P',records);
+      row('마트 상품 매입',fmt(model.market.purchase),records);
+      if(model.market.pending)el(records,'p','마트에서 승인 전표를 대조한 뒤 정산할 수 있습니다.','note');
+    }
     row('가맹점 잔액',fmt(b.merchant),records);row('누적 수수료',fmt(s.totalFee),records);
     row('도시 주차·충전 누계',fmt(model.city),records);row('입고 '+model.lots+'회 · 공급사 지급',fmt(b.supplier),records);
     row('공장 전력비',fmt(b.energy),records);row('비용 보류',model.arrears+'건',records);
@@ -129,6 +136,11 @@ function render(){
     button(actions,'12만 원 심사 실습',()=>dispatch(['send',0,120000]));
     button(actions,'송금 내역 보기',()=>choose(1));
     $('help').textContent='합성 데이터로 학습한 결정 트리입니다. 실습 버튼은 12만 원의 가상 송금을 만들며, 승인하면 실제로 실습 잔액이 이동합니다. 점수는 실제 금융 위험 확률이 아닙니다.';
+    if(model.market?.review){
+      const review=model.market.review;
+      el(records,'h2','대형마트 별도 심사');
+      record('영수증 #'+review.n+' · '+fmt(review.total)+' · '+review.score+'점',review.path.join(' / ')+' · 마트에서 승인 또는 반려하세요.');
+    }
     el(records,'h2','판정 근거');
     for(const r of [...tx].reverse()){
       const a=record(r.id+'번 · '+fmt(r.amount)+' · '+r.score+'점',r.state+' · '+r.path.join(' / '));

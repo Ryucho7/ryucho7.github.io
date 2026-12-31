@@ -591,6 +591,165 @@ function createCafe(canvas) {
   // 산업단지 안의 설비를 처음 입장할 때만 만든다. 원래 매장과 같은 빛과 정사영 카메라를 쓴다.
   // 도심은 광장에 입장할 때만 구성한다. 장식 건물과 도로는 정적으로 합치고 차량과 보행자만 움직인다.
   // 독립된 금융센터에 금고와 다섯 창구를 둔다. 금액과 조명은 확정한 실습 장부에서만 바꾼다.
+  // 마트는 독립된 절개 모형이다. 선반과 냉장고는 묶어서 그리고 가격과 재고만 따로 갱신한다.
+  const martX=240;
+  let shopping=false,marketRoom=null,aisle=0;
+  function buildMart(){
+    const room=group(scene,martX,0,0),base=group(room),boards=[],packs=[],lights=[];
+    const green='#155c49',pine='#123c38',butter='#ffcf65',red='#d44b37',cream='#fff5dc',
+      steel='#81a4a1',wood='#b97444',slate='#32454c',sky='#7ddbd2';
+    const colors=['#83c8ec','#ffc147','#86b161',red,'#804234',sky,'#de4531','#e5e2ae'];
+    const names=['흰우유','순한 라면','도시락','홍로 사과','원두','생수','매운 라면','저지방'];
+    box(base,'#9cbc88',0,-.46,-2,68,.6,60);
+    for(let i=-8;i<=8;i++){
+      let x=i*2.1;
+      cyl(base,wood,x,1.63,-7,.24,3.5);
+      ball(base,i%2?'#638c59':'#699f7a',x,3.5+i%3*.32,-7,1.95,2.3,1.5,9);
+    }
+    box(base,wood,0,0,.25,17.2,.48,12,.15);
+    for(let i=-7;i<=7;i++)for(let j=-4;j<=5;j++)
+      box(base,(i+j)%2?'#f5e4c9':'#f0d8b5',i*1.12,.24,j*1.13,1.1,.045,1.11);
+    box(base,pine,0,3,-4.35,17,5.72,.4,.18);
+    box(base,green,0,5.4,-4,17,.95,.52,.1);
+    label(base,'F L O W    M A R K E T',cream,0,5.42,-3.71,8.7,.69);
+    for(const x of [-6.8,6.8]){
+      for(let i=0;i<4;i++)box(base,cream,x-.75+i*.5,5.4,-3.7,.25,.58,.02);
+      box(base,green,Math.sign(x)*8.25,1.2,.65,.34,2,10);
+      box(base,butter,Math.sign(x)*8.25,2.28,.65,.42,.16,10);
+    }
+    for(let i=-12;i<=12;i++){
+      const x=i*.68,c=i%2?cream:'#df5a3e';
+      box(base,c,x,4.87,-3.62,.68,.13,1.46).rotation.x=.23;
+      box(base,c,x,4.6,-2.93,.68,.31,.14,.06);
+    }
+    function product(parent,sku,x,y,z){
+      const c=colors[sku];
+      if(sku===3){
+        ball(parent,red,x,y+.17,z,.183,.19,.17,9);
+        ball(parent,green,x+.042,y+.36,z,.1,.045,.05,7);
+      }else if(sku===5){
+        cyl(parent,c,x,y+.22,z,.128,.44,.13,8);
+        cyl(parent,green,x,y+.47,z,.076,.09,.08,8);
+        cyl(parent,cream,x,y+.2,z,.131,.14,.131,8);
+      }else{
+        const h=sku===2?.26:sku===0||sku===7?.56:.43;
+        box(parent,c,x,y+h/2,z,.335,h,.29);
+        box(parent,cream,x,y+h*.61,z+.15,.26,h*.32,.012);
+        if(sku===0||sku===7)box(parent,cream,x,y+h+.055,z,.335,.12,.24);
+        if(sku===2)box(parent,slate,x,y+.04,z,.38,.1,.33);
+      }
+    }
+    for(let i=0;i<8;i++){
+      const x=(i-3.5)*2;
+      box(base,steel,x,2.26,-3.72,1.97,4,.19);
+      box(base,cream,x-.95,2.24,-3.11,.09,4,1.27);
+      box(base,green,x,4.04,-3.03,1.95,.54,1.23);
+      label(base,names[i],cream,x,4.05,-2.396,1.76,.38);
+      const stock=[];
+      for(let j=0;j<3;j++){
+        const y=1.09+j*.85;
+        box(base,cream,x,y,-3.06,1.91,.11,1.23);
+        box(base,steel,x,y,-2.42,1.91,.12,.04);
+        for(let k=0;k<4;k++){
+          const g=group(room,x+(k-1.5)*.425,y+.058,-2.78);
+          product(g,i,0,0,0);stock.push(g);
+        }
+      }
+      packs.push(stock);
+      box(base,pine,x,.68,-2.94,1.95,.77,1.18);
+      box(base,pine,x,3.64,-2.38,1.94,.39,.12);
+      boards.push(label(room,'0,000',butter,x,3.64,-2.29,1.64,.35));
+      lights.push(box(room,butter,x,3.39,-2.38,1.86,.09,.12));
+    }
+    // 앞쪽 시장 가판대와 스트라이프 차양
+    for(const side of [-1,1]){
+      let x=side*5.66;
+      box(base,wood,x,.8,.54,3.88,1.09,2.28,.08);
+      for(let k=0;k<3;k++){
+        let px=x+(k-1)*1.25;
+        box(base,'#714630',px,1.38,.54,1.18,.12,2);
+        for(let j=0;j<15;j++)ball(base,side===1?[red,'#87b444',butter][k]:['#eb8d34','#f4cd59','#91bd55'][k],
+          px+(j%3-1)*.342,1.56+(j%2)*.06,.55+(Math.floor(j/3)-2)*.36,.18,.19,.18,8);
+        for(let z of [-.47,1.55])box(base,'#d9a363',px,1.52,z,1.22,.33,.08);
+      }
+      for(let dx of [-1.9,1.9])cyl(base,green,x+dx,1.74,.04,.06,2.94);
+      for(let i=-4;i<=4;i++){
+        let c=i%2?cream:side===1?green:'#e67838';
+        box(base,c,x+i*.48,3.22,.23,.48,.12,1.45).rotation.x=.26;
+        box(base,c,x+i*.48,2.89,.93,.48,.32,.12,.055);
+      }
+      box(base,green,x,.99,1.73,3.4,.68,.09);
+      label(base,side===1?'오늘의 과일':'산지 직송',cream,x,1,1.79,2.9,.44);
+    }
+    // 셀프 계산대의 표시창, 벨트와 스캐너
+    box(base,green,0,.84,.3,4.65,1.16,1.92,.13);
+    box(base,cream,0,1.43,.3,4.88,.18,2.07,.07);
+    box(base,slate,-.6,1.53,.29,3.35,.08,1.5);
+    for(let i=0;i<10;i++)box(base,steel,-2+i*.32,1.58,.29,.04,.02,1.4);
+    box(base,pine,0,1.94,-.45,.22,1.08,.18);
+    box(base,pine,0,2.6,-.43,3.38,1.23,.27,.12);
+    const till=label(room,'0원',butter,0,2.62,-.28,3.03,.72);
+    box(base,red,1.6,1.6,.24,.89,.15,1.27,.04);
+    label(base,'SELF CHECKOUT',cream,0,1,1.28,3.61,.4);
+    for(let i=0;i<4;i++)product(base,[1,0,2,5][i],i*.57-1.72,1.61,.24);
+    box(base,green,0,.29,5.29,5.7,.05,1.1);
+    label(base,'FLOW',cream,0,0,6.28,2,.34);
+    // 문 앞 보행로와 차도, 가로수를 모형에 배치한다.
+    box(base,'#7b9294',0,-.12,10.9,42,.18,4.3);
+    box(base,'#f1d9b9',0,-.06,7.54,18,.18,2.58,.06);
+    for(let j=-4;j<=4;j++)box(base,cream,j*.56,-.016,10.9,.34,.04,3.52);
+    for(let side of [-1,1]){
+      for(let j=0;j<6;j++){
+        const x=side*(3.2+j*1.12);
+        box(base,'#c6b297',x,.13,8.18,1.13,.34,.8,.08);
+        ball(base,j%2?'#628c57':'#7da25b',x,.44,8.16,.68,.47,.53,9);
+        if(j===4){
+          cyl(base,wood,x,1.27,8.1,.18,2.5);
+          ball(base,'#507a47',x,2.72,8.1,1.17,1.47,1.14,11);
+          ball(base,'#749552',x+.21,3.36,8,1.02,1.01,1.04,10);
+        }
+      }
+      for(let j=0;j<7;j++)box(base,'#f5d37e',side*(3.48+j*1.86),0,10.9,1.12,.03,.085);
+    }
+    for(let i=0;i<2;i++)box(base,'#dba875',0,.11-i*.094,6.46+i*.33,5.6,.14,.42,.04);
+    pack(base,false);
+    const trolley=group(room,0,0,4.37);
+    for(let dx of [-.73,.73])for(let dz of [-.41,.41]){
+      const wheel=cyl(trolley,slate,dx,.47,dz,.19,.12);
+      wheel.rotation.x=PI/2;
+      rod(trolley,steel,[dx,.46,dz],[dx*1.16,1.66,dz*1.26],.054);
+    }
+    box(trolley,pine,0,.88,0,1.7,.11,1.05);
+    for(let i=0;i<4;i++)for(let z of [-.49,.49])box(trolley,i===3?green:steel,0,.95+i*.23,z,1.76,.056,.06);
+    for(let i=0;i<7;i++)for(let z of [-.49,.49])box(trolley,steel,(i-3)*.264,1.26,z,.03,.7,.04);
+    for(let x of [-.84,.84])for(let y of [1.1,1.4,1.63])box(trolley,steel,x,y,0,.04,.062,1);
+    rod(trolley,red,[-.89,1.72,-.58],[-.89,1.72,.58],.095);
+    const groceries=Array.from({length:8},(_,i)=>{
+      const g=group(trolley,(i%4-1.5)*.39,1.2+Math.floor(i/4)*.19,i<4?.23:-.21);
+      return Array.from({length:8},(_,sku)=>{
+        const unit=group(g);product(unit,sku,0,0,0);unit.visible=false;return unit;
+      });
+    });
+    function print(obj,value){
+      const map=obj.material.map,canvas=map.image,{width:w,height:h}=canvas,ctx=canvas.getContext('2d');
+      ctx.clearRect(0,0,w,h);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=butter;
+      ctx.font='bold '+Math.round(h*.82)+'px Arial';ctx.fillText(value,w/2,h*.52,w*.97);map.needsUpdate=true;
+    }
+    let goal=0;
+    function show(index,s){
+      if(!s)return;
+      goal=index===2?0:(s.sku-3.5)*1.68;
+      print(till,s.total.toLocaleString('ko-KR')+'원');
+      // 작은 모형에는 실제 담은 순서 대신 SKU순으로 앞 8개를 펼친다.
+      groceries.forEach((options,i)=>options.forEach((g,j)=>g.visible=j===s.cart?.[i]));
+      boards.forEach((o,i)=>{
+        print(o,index===3||index===4?s.items[i].available+'개':s.items[i].price.toLocaleString('ko-KR'));
+        lights[i].material=mat(s.items[i].alert?red:i===s.sku?butter:sky);
+        packs[i].forEach((g,j)=>g.visible=j<s.items[i].available);
+      });
+    }
+    return {room,show,tick(dt){trolley.position.x+=(goal-trolley.position.x)*(dt?1-Math.exp(-dt*4):1)}};
+  }
   const bankX=179;
   let banking=false,branch=null,deskIndex=0;
   function buildBank(){
@@ -1265,6 +1424,12 @@ function createCafe(canvas) {
       const pane=document.getElementById('hqRoom').getBoundingClientRect();
       const bottom=pane.width>=width-1;
       const w=bottom?width:width-pane.width,free=bottom?height-pane.height:height;
+      if(shopping){
+        const size=[18.6,17.9,12.7,17.9,17.9][aisle],tilt=aisle===2?.48:.38;
+        const scale=Math.max(size*.64/Math.max(1,free),size/Math.max(1,w)),offset=(height-free)*scale/2;
+        target=[martX+(width-w)*scale/2,(aisle===2?1.63:2.08)-offset*cos(tilt),(aisle===2?1.01:0)+offset*sin(tilt),height*scale,0,tilt];
+        dirty=true;return;
+      }
       if(banking){
         const size=deskIndex===0?18.7:15.1,tilt=.39;
         const scale=Math.max(size*.67/Math.max(1,free),size/Math.max(1,w)),offset=(height-free)*scale/2;
@@ -1449,6 +1614,7 @@ function createCafe(canvas) {
     }
     clouds.forEach((g,i)=>g.position.x=(i-5)*7+sin(t*.076)*1.6);
     verge.visible=v>.24&&h>13;
+    if(shopping){marketRoom.tick(still?0:dt);if(!still)dirty=true}
     if(banking){branch.tick(still?0:dt);if(!still)dirty=true}
     if(metro){district.tick(still?0:dt);if(!still)dirty=true}
     if(inPlant&&factoryScene.tick(still?0:dt)&&!still)dirty=true;
@@ -1460,6 +1626,14 @@ function createCafe(canvas) {
     events(rows,now,seats){street.sync(shop,rows,now,seats);dirty=true},
     dataFloor(index){displays.forEach((s,i)=>s.visible=i===index);dirty=true},
     ride(m){if(courier&&room){setRide(m);lightPosition();compose()}},
+    retail(index,summary){
+      if(!industrial||!room)return;
+      const first=!shopping;
+      if(!marketRoom)marketRoom=buildMart();
+      shopping=true;aisle=index;focusX=martX;marketRoom.room.visible=true;
+      marketRoom.show(index,summary);lightPosition();compose();
+      if(first)now=target.slice();
+    },
     finance(index,summary){
       if(!industrial||!room)return;
       const first=!banking;
@@ -1484,6 +1658,8 @@ function createCafe(canvas) {
     },
     freight(x){if(industrial&&room){freight(x);lightPosition();compose()}},
     headquarters(active,inside=false,dc=false,delivery=false,industry=false){
+      if(shopping)now[0]+=depot-martX;
+      shopping=false;if(marketRoom)marketRoom.room.visible=false;
       if(banking)now[0]+=depot-bankX;
       banking=false;if(branch)branch.room.visible=false;
       if(metro)now[0]+=depot-metroX;

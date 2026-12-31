@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>스마트 대형마트 · 장보기와 셀프계산대</title>
+<link rel="stylesheet" href="style.css"><script src="app.js" defer></script></head>
+<body>
+<!-- 예제의 상태와 같은 브라우저의 상점가 장부는 분리한다. -->
+<header><a href="/?retail=live">← 3D 마트 입장</a><strong>스마트 대형마트</strong></header>
+<main>
+<nav id="floors" aria-label="매장 구역"></nav>
+<div class="source"><span id="source"></span><button id="retry">다시 조회</button></div>
+<h1 id="title"></h1>
+<p id="notice" role="status"></p>
+<div id="output" aria-busy="true">장부를 확인하고 있습니다.</div>
+<footer><a id="guide">학습 가이드</a><a id="qa">면접 문답</a><a id="code">GitHub ↗</a></footer>
+<p class="note">모든 상품과 결제는 가상입니다. 영업 시계는 18시부터 직접 진행합니다. 장부 하나당 마트 동작은 300회까지 기록됩니다.</p>
+</main></body></html>

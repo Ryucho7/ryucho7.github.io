@@ -1,0 +1,892 @@
+[
+  {
+    "name": "ProductFlow",
+    "slug": "product",
+    "title": "상품과 바코드",
+    "lead": "마트 상품 검색, 옵션과 가격표 개정 이력",
+    "steps": [
+      [
+        "이름과 옵션 나누기",
+        "우유 두 줄과 라면 두 줄의 속성을 대조합니다.",
+        "흰우유와 저지방은 가격과 기한이 다릅니다.",
+        "상품명을 재고 키로 쓰면 어떤 일이 생기나요?",
+        "같은 이름의 옵션끼리 판매가와 재고가 섞입니다. 개별 판매 단위인 SKU로 수량을 계산하고 이름은 검색에 씁니다.",
+        "매운맛 판매 후 순한맛만 줄었다면 어디부터 보나요?",
+        "영수증의 품목 번호와 바코드를 대조하고 옵션별 입출고를 재생합니다. 차이가 난 품목만 격리한 뒤 실사합니다."
+      ],
+      [
+        "검사 숫자 계산",
+        "0번 상품의 본문 12자리를 만든 뒤 홀수 위치와 짝수 위치의 가중치를 달리해 합산합니다.",
+        "마지막 숫자를 포함한 가중합은 10의 배수입니다.",
+        "검사 숫자의 역할은 무엇인가요?",
+        "입력 실수 일부를 판별합니다. 상품이 실제 등록됐는지는 마스터 조회로 별도 확인합니다.",
+        "스캐너에서 번호 끝자리가 누락되면 어떻게 처리하나요?",
+        "누락된 번호로 가격을 추정하지 않습니다. 원본 라벨과 입력 길이를 확인하고 다시 읽습니다."
+      ],
+      [
+        "옵션별 조회표 만들기",
+        "Catalog를 생성하고 items와 scanner의 길이를 비교합니다.",
+        "상품 8개와 서로 다른 바코드 8개가 대응합니다.",
+        "조회표에 가격까지 복사하지 않은 이유는 무엇인가요?",
+        "바코드를 품목 번호에만 대응시키면 가격을 변경해도 같은 원본을 조회합니다. 가격 사본을 별도로 갱신할 필요가 없습니다.",
+        "신규 등록 후 조회표 크기가 예상보다 작으면 무엇을 의심하나요?",
+        "같은 바코드가 덮어써졌을 수 있습니다. 중복 목록을 추출하고 고유 제약으로 등록 단계부터 막습니다."
+      ],
+      [
+        "바코드 스캔",
+        "문자열과 같은 값의 정수를 번갈아 scan에 전달합니다.",
+        "등록된 문자열만 판매 후보로 반환됩니다.",
+        "바코드를 문자열로 보관하는 이유가 있나요?",
+        "길이와 앞자리 0도 식별자의 일부입니다. 숫자 변환으로 서로 다른 표현을 합치면 오인식할 수 있습니다.",
+        "체크 숫자가 맞는데도 미등록이라면 어떻게 대응하나요?",
+        "라벨의 발급 범위와 마스터 동기화 시점을 대조합니다. 상품을 확인하기 전에는 임의 SKU로 결제하지 않습니다."
+      ],
+      [
+        "조회 결과의 독립성",
+        "검색 결과 한 건의 price를 1원으로 바꾸고 다시 조회합니다.",
+        "마스터 가격은 처음 값 그대로입니다.",
+        "사본을 반환하는 설계의 이점은 무엇인가요?",
+        "호출자가 원본을 수정해 버전 검사를 건너뛰는 일을 막습니다. 여기서는 값이 모두 단순 자료형이어서 얕은 복사로 충분합니다.",
+        "중첩 옵션을 추가한 뒤 원본도 같이 바뀐다면 어떻게 고치나요?",
+        "참조를 공유하는 필드를 재현한 뒤 불변 값이나 별도 응답 객체로 전환합니다. 수정 후 원본 불변 테스트를 추가합니다."
+      ],
+      [
+        "검색어 정규화",
+        "흰 우유와 흰우유를 검색하고 가공식품으로 범위를 바꿉니다.",
+        "공백이 다른 두 검색은 같고 분류 검색에는 라면 두 종류가 나옵니다.",
+        "표시명과 검색용 문자열을 나누는 근거는 무엇인가요?",
+        "검색은 공백과 대소문자 차이를 흡수해야 하지만 가격표에는 입력한 옵션 표기를 유지해야 합니다.",
+        "검색 결과가 갑자기 줄면 어떻게 원인을 좁히나요?",
+        "정확한 바코드 조회로 존재를 확인하고 검색어와 색인 쪽 정규화 규칙을 비교합니다. 재색인은 새 색인에서 표본을 검증한 뒤 전환합니다."
+      ],
+      [
+        "가격 변경 범위",
+        "100원과 50,000원을 경계로 안팎의 값을 넣습니다.",
+        "경계값은 허용하고 범위 밖의 값은 거절합니다.",
+        "원 단위 정수를 강제한 이유는 무엇인가요?",
+        "원 미만 반올림이 입력 단계마다 달라지는 문제를 줄입니다. 논리값도 정수처럼 해석되지 않게 타입을 확인합니다.",
+        "가격 전송 중 단위가 100배로 달라지면 어떻게 막나요?",
+        "가격 단위와 변경 전후 이력을 대조합니다. 일괄 변경을 보류하고 이상 폭을 점검한 뒤 새 버전으로 바로잡습니다."
+      ],
+      [
+        "버전 충돌 재현",
+        "개정 번호 1로 3,100원과 3,200원을 차례로 요청합니다.",
+        "첫 요청만 성공하고 이력에 이전 금액과 새 번호가 남습니다.",
+        "최종 저장자가 이기는 정책의 위험은 무엇인가요?",
+        "뒤늦게 도착한 예전 화면이 이미 승인한 가격을 덮어쓸 수 있습니다. 읽은 버전을 쓰기 조건에 포함합니다.",
+        "충돌 후 같은 요청을 자동 반복해도 되나요?",
+        "최신 원본과 사용자의 변경 의도를 먼저 비교합니다. 원하는 값이 이미 반영됐으면 완료로 대조하고 다르면 재선택을 받습니다."
+      ],
+      [
+        "Spring 원본 조회",
+        "격리망에서 상품 코드로 GET /sku/{code}를 호출하고 없는 번호도 조회합니다.",
+        "등록 상품은 가격과 revision을 반환하고 누락은 404입니다.",
+        "검색 결과로 바로 매출을 확정하지 않는 근거는 무엇인가요?",
+        "검색 색인은 원본 변경보다 늦을 수 있습니다. 계산 전에는 원본 가격과 매대 버전을 대조해야 합니다.",
+        "검색에는 있는데 원본에서 404가 나오면 무엇을 하나요?",
+        "품목 판매를 중지하고 삭제 여부와 색인 지연을 확인합니다. 오래된 문서를 제거한 뒤 같은 코드로 다시 조회합니다."
+      ],
+      [
+        "동시 가격 변경",
+        "통합 실습에서 두 작업이 같은 expected로 POST /price를 호출하는 지점을 봅니다.",
+        "한 요청만 행을 갱신하며 다른 요청은 409를 받습니다.",
+        "조건부 UPDATE가 동시 쓰기를 어떻게 줄이나요?",
+        "버전 비교와 증가를 같은 SQL에서 수행합니다. 잠금이 풀린 뒤에는 이미 변경된 버전이 조건에 맞지 않습니다.",
+        "갱신 행 수가 0이면 모두 장애인가요?",
+        "버전 충돌과 동일 금액, 없는 상품이 모두 가능합니다. 현재 행과 직전 요청을 조회해 구분합니다."
+      ],
+      [
+        "변경 이력의 원자성",
+        "갱신 직후 price_history가 읽는 행의 번호와 금액을 비교합니다.",
+        "새 버전의 가격이 원본과 이력에 함께 남습니다.",
+        "이력 INSERT를 같은 트랜잭션에 둔 이유는 무엇인가요?",
+        "가격만 바뀌고 동기화할 이력이 없는 상태를 막습니다. 색인 통신은 잠금 구간 밖에서 수행합니다.",
+        "이력 저장 중 제약 오류가 생기면 어떻게 검증하나요?",
+        "예외가 바깥으로 전달되는지 확인하고 별도 연결로 원본과 이력을 재조회합니다. 둘 다 변경되지 않은 상태를 기대합니다."
+      ],
+      [
+        "검색 색인 순서 대조",
+        "통합 검사에서 Elasticsearch에 개정 2를 전송한 뒤 개정 1을 다시 보냅니다.",
+        "이전 버전은 409로 거절되며 검색 결과는 최신 가격입니다.",
+        "외부 버전으로 원본 개정 번호를 쓰는 이점은 무엇인가요?",
+        "도착 시각이 달라도 같은 문서의 변경 순서를 원본 기준으로 비교할 수 있습니다. 문서 키는 바코드로 고정합니다.",
+        "색인 갱신 응답을 잃었다면 어떻게 복구하나요?",
+        "문서의 버전과 가격을 먼저 대조합니다. 뒤처진 문서만 원본 이력으로 다시 전송하고 더 높은 버전은 보존합니다."
+      ]
+    ],
+    "sources": [
+      {
+        "url": "https://github.com/Ryucho7/productflow/blob/7f277efae351906e45b36580333a9c0826867d2d/src/product.py#L3-L13",
+        "label": "product.py 3–13행",
+        "code": "# 이름, 옵션, 가격, 원가, 분류, 기한까지 남은 실습 시간\nSEED=(\n    (\"우유\",\"흰우유 1L\",3000,1200,\"유제품\",26),\n    (\"라면\",\"순한맛 1봉\",1000,550,\"가공식품\",96),\n    (\"도시락\",\"제육 1팩\",8000,3600,\"즉석식품\",2),\n    (\"사과\",\"홍로 1개\",2000,950,\"과일\",14),\n    (\"원두\",\"하우스 250g\",9000,4300,\"커피\",120),\n    (\"생수\",\"500mL\",800,300,\"음료\",240),\n    (\"라면\",\"매운맛 1봉\",1200,640,\"가공식품\",96),\n    (\"우유\",\"저지방 1L\",3400,1500,\"유제품\",30),\n)"
+      },
+      {
+        "url": "https://github.com/Ryucho7/productflow/blob/7f277efae351906e45b36580333a9c0826867d2d/src/product.py#L16-L22",
+        "label": "product.py 16–22행",
+        "code": "def barcode(i):\n    \"\"\"교육용 내부 번호에 EAN-13의 마지막 검사 숫자를 붙인다.\"\"\"\n    if type(i)!=int or i not in range(len(SEED)):\n        raise ValueError(\"상품 번호\")\n    body=f\"2000000{i+1:05d}\"\n    total=sum(int(x)*(3 if j%2 else 1) for j,x in enumerate(body))\n    return body+str((-total)%10)"
+      },
+      {
+        "url": "https://github.com/Ryucho7/productflow/blob/7f277efae351906e45b36580333a9c0826867d2d/src/product.py#L25-L31",
+        "label": "product.py 25–31행",
+        "code": "class Catalog:\n    def __init__(self):\n        self.items=[dict(id=i,name=name,option=option,price=price,cost=cost,category=category,\n                         life=life,code=barcode(i),version=1)\n                    for i,(name,option,price,cost,category,life) in enumerate(SEED)]\n        self.scanner={p[\"code\"]:p[\"id\"] for p in self.items}\n        self.changes=[]"
+      },
+      {
+        "url": "https://github.com/Ryucho7/productflow/blob/7f277efae351906e45b36580333a9c0826867d2d/src/product.py#L33-L37",
+        "label": "product.py 33–37행",
+        "code": "    def scan(self,code):\n        \"\"\"번호를 숫자로 변환하지 않아 앞자리와 길이 오류를 숨기지 않는다.\"\"\"\n        if not isinstance(code,str) or code not in self.scanner:\n            raise ValueError(\"미등록 바코드\")\n        return self.items[self.scanner[code]].copy()"
+      },
+      {
+        "url": "https://github.com/Ryucho7/productflow/blob/7f277efae351906e45b36580333a9c0826867d2d/src/product.py#L33-L42",
+        "label": "product.py 33–42행",
+        "code": "    def scan(self,code):\n        \"\"\"번호를 숫자로 변환하지 않아 앞자리와 길이 오류를 숨기지 않는다.\"\"\"\n        if not isinstance(code,str) or code not in self.scanner:\n            raise ValueError(\"미등록 바코드\")\n        return self.items[self.scanner[code]].copy()\n\n    def search(self,term):\n        key=\"\".join(term.casefold().split())\n        return [p.copy() for p in self.items\n                if key in \"\".join((p[\"name\"]+p[\"option\"]+p[\"category\"]+p[\"code\"]).casefold().split())]"
+      },
+      {
+        "url": "https://github.com/Ryucho7/productflow/blob/7f277efae351906e45b36580333a9c0826867d2d/src/product.py#L39-L42",
+        "label": "product.py 39–42행",
+        "code": "    def search(self,term):\n        key=\"\".join(term.casefold().split())\n        return [p.copy() for p in self.items\n                if key in \"\".join((p[\"name\"]+p[\"option\"]+p[\"category\"]+p[\"code\"]).casefold().split())]"
+      },
+      {
+        "url": "https://github.com/Ryucho7/productflow/blob/7f277efae351906e45b36580333a9c0826867d2d/src/product.py#L44-L48",
+        "label": "product.py 44–48행",
+        "code": "    def revise(self,i,price,expected):\n        \"\"\"서로 다른 관리자 화면이 한 가격을 동시에 덮어쓰지 못하게 한다.\"\"\"\n        if type(i)!=int or i not in range(len(self.items)) or type(price)!=int or not 100<=price<=50000:\n            raise ValueError(\"가격 범위\")\n        p=self.items[i]"
+      },
+      {
+        "url": "https://github.com/Ryucho7/productflow/blob/7f277efae351906e45b36580333a9c0826867d2d/src/product.py#L48-L55",
+        "label": "product.py 48–55행",
+        "code": "        p=self.items[i]\n        if expected!=p[\"version\"]:\n            return False\n        if p[\"price\"]==price:\n            return False\n        self.changes.append([i,p[\"price\"],price,expected+1])\n        p.update(price=price,version=expected+1)\n        return True"
+      },
+      {
+        "url": "https://github.com/Ryucho7/productflow/blob/7f277efae351906e45b36580333a9c0826867d2d/src/main/java/flow/ProductLab.java#L25-L31",
+        "label": "ProductLab.java 25–31행",
+        "code": "    /** 판매를 확정하기 전에는 원본 상품을 바코드로 조회한다. */\n    @GetMapping(\"/sku/{code}\")\n    public Map<String,Object> item(@PathVariable String code){\n        var rows=db.queryForList(\"select * from catalog where code=?\",code);\n        if(rows.isEmpty())throw new ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);\n        return rows.get(0);\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/productflow/blob/7f277efae351906e45b36580333a9c0826867d2d/src/main/java/flow/ProductLab.java#L33-L43",
+        "label": "ProductLab.java 33–43행",
+        "code": "    /** 가격표 변경과 검색 동기화 대기를 함께 커밋한다. 네트워크 호출은 잠금 밖에서 한다. */\n    @PostMapping(\"/price\")\n    @Transactional\n    public Map<String,Object> revise(@RequestBody Change change){\n        if(change.won()<100 || change.won()>50000 || change.expected()<1)\n            throw new ResponseStatusException(CONFLICT);\n        int applied=db.update(\"\"\"\n                update catalog set won=?,revision=revision+1\n                 where code=? and revision=? and won<>?\n                \"\"\",change.won(),change.code(),change.expected(),change.won());\n        if(applied!=1)throw new ResponseStatusException(CONFLICT);"
+      },
+      {
+        "url": "https://github.com/Ryucho7/productflow/blob/7f277efae351906e45b36580333a9c0826867d2d/src/main/java/flow/ProductLab.java#L39-L48",
+        "label": "ProductLab.java 39–48행",
+        "code": "        int applied=db.update(\"\"\"\n                update catalog set won=?,revision=revision+1\n                 where code=? and revision=? and won<>?\n                \"\"\",change.won(),change.code(),change.expected(),change.won());\n        if(applied!=1)throw new ResponseStatusException(CONFLICT);\n        db.update(\"\"\"\n                insert into price_history(code,revision,won)\n                select code,revision,won from catalog where code=?\n                \"\"\",change.code());\n        return item(change.code());"
+      },
+      {
+        "url": "https://github.com/Ryucho7/productflow/blob/7f277efae351906e45b36580333a9c0826867d2d/src/main/java/flow/ProductLab.java#L44-L49",
+        "label": "ProductLab.java 44–49행",
+        "code": "        db.update(\"\"\"\n                insert into price_history(code,revision,won)\n                select code,revision,won from catalog where code=?\n                \"\"\",change.code());\n        return item(change.code());\n    }"
+      }
+    ]
+  },
+  {
+    "name": "PricingFlow",
+    "slug": "pricing",
+    "title": "행사와 회원 할인",
+    "lead": "묶음·회원·마감 할인 비교와 최저가 계산",
+    "steps": [
+      [
+        "계산 입력 검증",
+        "단가가 0인 경우와 할인율이 101인 경우, 빈 카트를 비교합니다.",
+        "잘못된 값은 예외로 분리하고 빈 카트의 합계는 0원입니다.",
+        "품목별 계산 수량을 제한하는 이유는 무엇인가요?",
+        "묶음 후보 탐색과 경로 복사 비용을 통제하기 위해서입니다. 실습은 한 카트 40개를 기준으로 잡았습니다.",
+        "수량 초과 요청을 나눠서 처리하면 어떤 문제가 있나요?",
+        "분할 경계에서 묶음 혜택이 사라질 수 있습니다. 한도 초과를 알리고 사용자가 전체 견적을 재확인하도록 합니다."
+      ],
+      [
+        "낱개 할인 선택",
+        "8,000원 도시락에 마감 30%와 회원 5%를 함께 입력합니다.",
+        "더 큰 할인 하나만 적용해 5,600원입니다.",
+        "회원 할인과 마감 할인을 왜 더하지 않나요?",
+        "두 규칙은 한 단위에 적용할 수 있는 대안입니다. 할인율 중 큰 값을 적용하면 저렴한 낱개가를 얻습니다.",
+        "영수증에서 할인이 두 번 빠졌다면 무엇을 비교하나요?",
+        "할인 전 단가와 적용률, 계산 순서를 확인합니다. 이미 낮춘 단가에 같은 할인이 또 들어갔는지 원 판매 조건으로 재생합니다."
+      ],
+      [
+        "원 단위 반올림",
+        "단가 110원에 회원 5%를 적용하고 단가 101원과 비교합니다.",
+        "104.5원은 105원, 95.95원은 96원이 됩니다.",
+        "곱한 값에 50을 더한 뒤 100으로 나누는 근거는 무엇인가요?",
+        "할인 후 금액을 100분의 1원 단위 정수로 보관한 상태에서 양수의 반올림을 구현합니다.",
+        "계산대와 앱 가격이 1원 다르면 어디부터 보나요?",
+        "각 단위 반올림인지 합산 뒤 반올림인지 비교합니다. 같은 상품 두 개로 먼저 재현하고 합의된 반올림 위치를 고정합니다."
+      ],
+      [
+        "낱개 순서 정렬",
+        "동일 상품에 마감률 30, 0, 15를 넣고 순서를 뒤집어 봅니다.",
+        "낱개 가격은 낮은 순으로 정렬되어 입력 순서가 달라도 같습니다.",
+        "최저가 낱개부터 남기는 방식은 언제 성립하나요?",
+        "같은 SKU에서 묶음 가격이 어떤 개별 단위를 고르는지에 무관해야 합니다. 비싼 낱개를 묶음으로 바꾸면 남은 합계가 최소입니다.",
+        "특정 LOT만 행사 대상이 되면 기존 알고리즘을 써도 되나요?",
+        "교환 가능한 단위라는 전제가 깨집니다. 대상 여부를 상태에 포함하거나 독립 그룹으로 나눌 수 있는지 먼저 확인합니다."
+      ],
+      [
+        "묶음 상태 초기화",
+        "5봉 행사만 넣고 0개부터 5개까지 묶음 전용 표를 채웁니다.",
+        "0개는 0원이며 1~4개는 불가능, 5개는 4,000원입니다.",
+        "불가능 상태를 0원과 구분하는 이유는 무엇인가요?",
+        "도달하지 못한 수량을 공짜 묶음으로 잘못 연결하지 않기 위해서입니다. 빈 조합만 비용 0에서 출발합니다.",
+        "규칙에 수량 0이 들어오면 어떻게 되나요?",
+        "같은 상태를 다시 참조하는 잘못된 경로가 됩니다. 규칙의 크기가 2 이상인지 검사하고 잘못된 행사를 격리합니다."
+      ],
+      [
+        "반복 행사 최적화",
+        "순한 라면 10봉을 5봉 두 묶음과 10봉 한 묶음으로 비교합니다.",
+        "8,000원보다 저렴한 7,800원을 선택합니다.",
+        "가격이 낮은 첫 묶음을 고르면 왜 충분하지 않나요?",
+        "작은 묶음의 반복이 큰 행사보다 비쌀 수 있습니다. 각 수량에서 마지막으로 선택한 묶음을 바꿔 모든 이전 최솟값을 비교합니다.",
+        "새 행사를 추가한 뒤 특정 수량에서만 비싸지면 어떤 검사를 하나요?",
+        "작은 수량에서 가능한 분할을 별도로 전수 계산합니다. 최초로 달라지는 수량의 이전 상태와 규칙 순서를 확인합니다."
+      ],
+      [
+        "가격과 근거를 함께 보존",
+        "11봉에 회원 할인을 켜고 offers와 single을 확인합니다.",
+        "10봉 행사와 회원가 낱개 1봉이 합쳐져 8,750원입니다.",
+        "최소 비용과 함께 경로를 저장하는 이유는 무엇인가요?",
+        "영수증에 할인 근거를 제시하고 같은 금액이 나온 경로를 검토할 수 있습니다.",
+        "행사 이름만 바뀌면서 영수증 비교가 깨지면 어떻게 개선하나요?",
+        "적용 규칙의 고정 ID와 표시명을 분리합니다. 과거 전표는 당시에 확정한 이름과 버전으로 렌더링합니다."
+      ],
+      [
+        "동점과 행사 미적용",
+        "2,500원짜리 두 개를 5,000원 묶음과 비교합니다.",
+        "합계가 같으면 기존 낱개 조합을 유지합니다.",
+        "같은 금액에서 엄격한 부등호를 쓰는 근거는 무엇인가요?",
+        "낱개에서 시작해 적은 적용 수량부터 비교합니다. 동가에는 기존 조합을 유지해 불필요한 행사를 줄입니다.",
+        "가격 인하 뒤 묶음 행사가 오히려 비싸다면 어떻게 되나요?",
+        "낱개 구매도 후보에 들어가므로 비싼 행사를 건너뜁니다. 매대 안내는 현재 단가와 행사 적용 결과에 맞춰 갱신합니다."
+      ],
+      [
+        "옵션별 행사 범위",
+        "순한맛 4봉에 매운맛 1봉을 더하고 순한맛 5봉과 비교합니다.",
+        "혼합 카트는 정상가 5,200원, 동일 옵션 5봉은 4,000원입니다.",
+        "이름에 라면이 들어가면 함께 묶을 수 있나요?",
+        "현재 행사 키는 SKU입니다. 교차 묶음은 별도 대상 집합과 수량 배분 규칙을 정의해야 합니다.",
+        "행사 대상 상품을 잘못 등록한 경우 과거 결제는 어떻게 확인하나요?",
+        "판매 시점의 식별자와 행사 버전을 기준으로 영향 영수증을 추립니다. 차액 대조 후 승인된 정정만 별도 기록합니다."
+      ],
+      [
+        "반품 차액 계산",
+        "1+1 우유에서 1개만 남길 때 원 결제액과 잔여 견적에 3,000원을 넣습니다.",
+        "차액은 0원이고 마지막 우유까지 반품하면 3,000원입니다.",
+        "행사 적용액을 단순히 수량으로 나누면 어떤 문제가 생기나요?",
+        "행사 조건이 무너진 뒤에도 묶음 혜택을 유지하게 됩니다. 남은 구성에 판매 당시 규칙을 적용해 환불액을 정합니다.",
+        "남은 상품 가격이 원 결제액보다 커지면 추가 출금하나요?",
+        "이 함수는 음수 차액을 거절합니다. 마트는 잔여 결제 상한을 직전 결제액으로 두어 추가 청구 없이 수량만 복원합니다."
+      ],
+      [
+        "Redis 키 설계",
+        "단가를 같게 둔 채 회원 여부와 가격 개정 번호를 바꿔 캐시 적중 여부를 봅니다.",
+        "같은 조건의 재조회만 적중하고 개정이나 회원 상태가 바뀌면 새로 계산합니다.",
+        "할인율 배열을 정렬해 키에 넣는 이유는 무엇인가요?",
+        "같은 할인율 구성이 다른 순서로 들어와도 최적 가격은 같습니다. 동일 견적의 키가 여러 개 생기는 일을 줄입니다.",
+        "행사 변경 직후 이전 가격이 노출되면 어떻게 복구하나요?",
+        "정책 버전 접두사를 올리고 대표 카트를 원 계산과 비교합니다. 기존 키는 유효 시간이 지나도록 두고 새 버전만 읽습니다."
+      ],
+      [
+        "캐시 장애와 복구",
+        "Redis 조회 실패와 저장 실패를 각각 가정하고 원 계산 함수의 결과를 대조합니다.",
+        "두 경우 모두 계산 금액은 같고 적중 표시는 거짓입니다.",
+        "캐시 쓰기 성공을 결제의 필수 조건으로 두지 않는 근거는 무엇인가요?",
+        "견적은 입력과 행사 규칙으로 복원할 수 있습니다. 저장 실패 때문에 이미 계산된 금액을 잃을 이유가 없습니다.",
+        "캐시 장애로 원 계산이 몰리면 어떤 순서로 대응하나요?",
+        "응답 지연과 실패율을 확인하고 조회 제한 시간을 줄입니다. 같은 키의 동시 계산을 합치고 복구 후 적중률을 관찰합니다."
+      ]
+    ],
+    "sources": [
+      {
+        "url": "https://github.com/Ryucho7/pricingflow/blob/ca67cd01e0f8f29d353856279736ad8912c32195/src/pricing.py#L4-L9",
+        "label": "pricing.py 4–9행",
+        "code": "def solve(price,markdown,bundles,member=False):\n    \"\"\"낱개 할인 폭이 큰 순으로 두면 어떤 수량을 묶든 나머지 낱개의 합이 최소가 된다.\"\"\"\n    if type(price)!=int or price<=0 or len(markdown)>40:\n        raise ValueError(\"가격 또는 수량\")\n    if any(type(n)!=int or not 0<=n<=100 for n in markdown):\n        raise ValueError(\"할인율\")"
+      },
+      {
+        "url": "https://github.com/Ryucho7/pricingflow/blob/ca67cd01e0f8f29d353856279736ad8912c32195/src/pricing.py#L10-L11",
+        "label": "pricing.py 10–11행",
+        "code": "    # 같은 물건에 회원 할인과 마감 할인을 겹쳐 적용하지 않는다.\n    singles=sorted((price*(100-max(5 if member else 0,n))+50)//100 for n in markdown)"
+      },
+      {
+        "url": "https://github.com/Ryucho7/pricingflow/blob/ca67cd01e0f8f29d353856279736ad8912c32195/src/pricing.py#L10-L14",
+        "label": "pricing.py 10–14행",
+        "code": "    # 같은 물건에 회원 할인과 마감 할인을 겹쳐 적용하지 않는다.\n    singles=sorted((price*(100-max(5 if member else 0,n))+50)//100 for n in markdown)\n    # 묶음 구성별 최솟값. 같은 수량을 여러 번 사용할 수 있지만 남은 수량을 초과하지 않는다.\n    limit=len(singles)\n    dp=[(0,[])] + [None]*limit"
+      },
+      {
+        "url": "https://github.com/Ryucho7/pricingflow/blob/ca67cd01e0f8f29d353856279736ad8912c32195/src/pricing.py#L11-L15",
+        "label": "pricing.py 11–15행",
+        "code": "    singles=sorted((price*(100-max(5 if member else 0,n))+50)//100 for n in markdown)\n    # 묶음 구성별 최솟값. 같은 수량을 여러 번 사용할 수 있지만 남은 수량을 초과하지 않는다.\n    limit=len(singles)\n    dp=[(0,[])] + [None]*limit\n    for count in range(1,limit+1):"
+      },
+      {
+        "url": "https://github.com/Ryucho7/pricingflow/blob/ca67cd01e0f8f29d353856279736ad8912c32195/src/pricing.py#L13-L20",
+        "label": "pricing.py 13–20행",
+        "code": "    limit=len(singles)\n    dp=[(0,[])] + [None]*limit\n    for count in range(1,limit+1):\n        for size,won,label in bundles:\n            if type(size)!=int or size<2 or type(won)!=int or won<0:\n                raise ValueError(\"행사 규칙\")\n            if size>count or dp[count-size] is None:\n                continue"
+      },
+      {
+        "url": "https://github.com/Ryucho7/pricingflow/blob/ca67cd01e0f8f29d353856279736ad8912c32195/src/pricing.py#L15-L24",
+        "label": "pricing.py 15–24행",
+        "code": "    for count in range(1,limit+1):\n        for size,won,label in bundles:\n            if type(size)!=int or size<2 or type(won)!=int or won<0:\n                raise ValueError(\"행사 규칙\")\n            if size>count or dp[count-size] is None:\n                continue\n            amount,path=dp[count-size]\n            option=(amount+won,path+[label])\n            if dp[count] is None or option[0]<dp[count][0]:\n                dp[count]=option"
+      },
+      {
+        "url": "https://github.com/Ryucho7/pricingflow/blob/ca67cd01e0f8f29d353856279736ad8912c32195/src/pricing.py#L21-L32",
+        "label": "pricing.py 21–32행",
+        "code": "            amount,path=dp[count-size]\n            option=(amount+won,path+[label])\n            if dp[count] is None or option[0]<dp[count][0]:\n                dp[count]=option\n    # 동가인 경우 더 적은 묶음을 적용해 불필요한 행사 변경을 줄인다.\n    total=sum(singles)\n    best=(total,[],limit)\n    for used in range(1,limit+1):\n        total-=singles[-used]\n        if dp[used] and total+dp[used][0]<best[0]:\n            best=(total+dp[used][0],dp[used][1],limit-used)\n    return dict(amount=best[0],offers=best[1],single=best[2],before=limit*price)"
+      },
+      {
+        "url": "https://github.com/Ryucho7/pricingflow/blob/ca67cd01e0f8f29d353856279736ad8912c32195/src/pricing.py#L25-L32",
+        "label": "pricing.py 25–32행",
+        "code": "    # 동가인 경우 더 적은 묶음을 적용해 불필요한 행사 변경을 줄인다.\n    total=sum(singles)\n    best=(total,[],limit)\n    for used in range(1,limit+1):\n        total-=singles[-used]\n        if dp[used] and total+dp[used][0]<best[0]:\n            best=(total+dp[used][0],dp[used][1],limit-used)\n    return dict(amount=best[0],offers=best[1],single=best[2],before=limit*price)"
+      },
+      {
+        "url": "https://github.com/Ryucho7/pricingflow/blob/ca67cd01e0f8f29d353856279736ad8912c32195/src/pricing.py#L35-L39",
+        "label": "pricing.py 35–39행",
+        "code": "def quote(sku,price,marks,member):\n    \"\"\"옵션이 다른 상품은 같은 이름이어도 묶지 않는다.\"\"\"\n    rules={0:[(2,price,\"1+1\")],1:[(5,4000,\"5봉 4천원\"),(10,7800,\"10봉 7,800원\")],\n           3:[(3,5000,\"사과 3개\")],5:[(6,3990,\"생수 6병\")]}\n    return solve(price,marks,rules.get(sku,[]),member)"
+      },
+      {
+        "url": "https://github.com/Ryucho7/pricingflow/blob/ca67cd01e0f8f29d353856279736ad8912c32195/src/pricing.py#L42-L46",
+        "label": "pricing.py 42–46행",
+        "code": "def after_return(old,retained):\n    \"\"\"유상 금액이 음수가 되는 경우에는 자동 추가 청구를 하지 않는다.\"\"\"\n    if retained>old or retained<0:\n        raise ValueError(\"반품 금액 대조 필요\")\n    return old-retained"
+      },
+      {
+        "url": "https://github.com/Ryucho7/pricingflow/blob/ca67cd01e0f8f29d353856279736ad8912c32195/src/cache.py#L7-L16",
+        "label": "cache.py 7–16행",
+        "code": "def cached(redis,sku,version,price,marks,member):\n    \"\"\"조회와 저장이 실패해도 같은 규칙으로 원 단위 결과를 반환한다.\"\"\"\n    key=\"promo:v1:\"+json.dumps([sku,version,price,sorted(marks),member])\n    result=quote(sku,price,marks,member) if redis is None else None\n    if result is not None:\n        return result,False\n    try:\n        value=redis.get(key)\n        if value:\n            return json.loads(value),True"
+      },
+      {
+        "url": "https://github.com/Ryucho7/pricingflow/blob/ca67cd01e0f8f29d353856279736ad8912c32195/src/cache.py#L13-L24",
+        "label": "cache.py 13–24행",
+        "code": "    try:\n        value=redis.get(key)\n        if value:\n            return json.loads(value),True\n    except (RedisError,ValueError):\n        return quote(sku,price,marks,member),False\n    result=quote(sku,price,marks,member)\n    try:\n        redis.setex(key,60,json.dumps(result))\n    except RedisError:\n        pass\n    return result,False"
+      }
+    ]
+  },
+  {
+    "name": "CheckoutFlow",
+    "slug": "checkout",
+    "title": "셀프계산대",
+    "lead": "가상 지갑과 계좌, 포인트 복합결제 및 부분 반품",
+    "steps": [
+      [
+        "결제 요청의 단위",
+        "총액 12,600원과 포인트 2,000점으로 분할 계산을 시작합니다.",
+        "남은 금액은 10,600원입니다.",
+        "포인트 사용액을 총액 이하로 제한하는 이유는 무엇인가요?",
+        "결제 원금보다 더 많은 포인트가 빠지거나 현금 지급이 발생하는 일을 막습니다. 마트가 사용 가능한 포인트를 먼저 확인합니다.",
+        "사용자가 보유량보다 큰 포인트를 입력하면 어디서 제한하나요?",
+        "원장 조회 시점의 가용액과 신청액 중 작은 값을 분할 함수에 전달합니다. 승인 직전에는 잔액과 견적 버전을 다시 확인합니다."
+      ],
+      [
+        "수단별 분할",
+        "같은 카트에서 지갑, 계좌, 혼합의 세 모드를 비교합니다.",
+        "혼합 모드는 지갑 5,000원과 계좌 5,600원입니다.",
+        "수단별 비율 대신 정해진 순서를 쓴 이유는 무엇인가요?",
+        "영수증을 재생해도 동일 금액이 나오고 원 단위 나머지를 명확히 정할 수 있습니다. 혼합 결제에만 지갑 상한을 둡니다.",
+        "지갑만 선택했는데 부족한 경우 계좌에서 보충해도 되나요?",
+        "선택한 수단의 범위를 지켜야 합니다. 미승인 상태를 반환하고 사용자가 직접 다른 수단을 고르게 합니다."
+      ],
+      [
+        "부분 취소의 순서",
+        "포인트 2,000점과 지갑 5,000원, 계좌 5,600원에서 3,000원을 취소합니다.",
+        "계좌에 3,000원이 돌아가고 남은 결제는 9,600원입니다.",
+        "결제의 역순으로 반환하면 무엇이 쉬워지나요?",
+        "원래 사용한 금액을 수단별 상한으로 삼을 수 있습니다. 남은 상품에는 먼저 사용한 포인트가 유지됩니다.",
+        "취소 금액이 계좌 사용액보다 크면 어떻게 나누나요?",
+        "계좌 사용액을 모두 복원하고 나머지를 지갑과 포인트 순서로 배분합니다. 원수단별 합계를 넘지 않는지 검증합니다."
+      ],
+      [
+        "연속 반품 대조",
+        "잔여액을 9,600원에서 0원으로 다시 줄이고 두 번의 반환액을 합칩니다.",
+        "각 수단의 누적 환불은 최초 사용액과 일치합니다.",
+        "반품마다 직전 잔여 전표를 입력하는 근거는 무엇인가요?",
+        "최초 금액을 반복 사용하면 앞서 반환한 금액을 다시 돌려줄 수 있습니다. 잔여 전표가 다음 취소의 상한입니다.",
+        "합계가 맞지 않는 원전표를 받았을 때 어떤 조치가 필요한가요?",
+        "자동 취소를 중지하고 승인 내역과 이전 취소 건을 대조합니다. 수단 합계를 확인할 때까지 추정 금액을 기록하지 않습니다."
+      ],
+      [
+        "영수증 번호와 멱등성",
+        "첫 영수증을 두 번 기록하고 2번을 건너뛰어 3번을 시도합니다.",
+        "중복은 거짓을 반환하고 순서 누락은 예외로 드러납니다.",
+        "연속 번호가 이 실습에서 가능한 이유는 무엇인가요?",
+        "한 장부의 승인 이력을 순서대로 재생하기 때문입니다. 여러 매장으로 확장할 때는 매장과 장부 식별자도 키에 포함해야 합니다.",
+        "같은 영수증에 다른 금액이 오면 중복 성공으로 봐도 되나요?",
+        "저장된 결제 내용까지 비교해야 합니다. 소켓 실습은 같은 키와 다른 금액을 충돌로 반환합니다."
+      ],
+      [
+        "응답 유실 만들기",
+        "계산대에서 응답 유실 실습을 실행하고 다음 결제를 시도합니다.",
+        "원전표를 보관한 채 새 결제를 막습니다.",
+        "타임아웃만으로 승인 실패를 확정할 수 없는 이유는 무엇인가요?",
+        "서버가 승인 후 응답을 전송하는 구간에서도 연결이 끊길 수 있습니다. 확인할 영수증 번호를 남겨 조회할 수 있게 합니다.",
+        "고객이 다시 결제 버튼을 누르면 어떻게 안내하나요?",
+        "기존 결제의 결과를 확인 중이라고 표시하고 새 승인을 차단합니다. 원전표가 대조된 후에만 다음 주문을 받습니다."
+      ],
+      [
+        "승인 대조와 해제",
+        "다른 번호, 불일치, 일치 순서로 confirm을 호출합니다.",
+        "앞의 두 경우는 보류를 유지하고 일치할 때만 해제합니다.",
+        "대조 결과를 별도 인자로 받는 이유는 무엇인가요?",
+        "외부 승인과 재고 차감의 증거는 통합 계층이 가진 정보입니다. 기록 객체는 해당 전표의 보류 해제만 책임집니다.",
+        "승인은 있지만 재고 차감이 누락됐을 때 어떻게 하나요?",
+        "다시 과금하지 않습니다. 상품별 원 LOT와 재고 이동 내역을 확인한 뒤 누락된 차감이나 승인 취소 중 필요한 보상만 실행합니다."
+      ],
+      [
+        "주차 혜택 경계",
+        "구매액 9,999원, 10,000원, 29,999원, 30,000원을 넣습니다.",
+        "각각 0분, 30분, 30분, 60분입니다.",
+        "주차 혜택을 남은 구매액에서 계산하는 이유는 무엇인가요?",
+        "반품으로 자격이 달라질 수 있습니다. 출차 전에는 현재 금액을 계산하고 출차 기록에는 당시 적용 등급을 남깁니다.",
+        "전액 반품 후 과거 주차료까지 달라진다면 무엇을 고치나요?",
+        "완료된 출차를 오늘의 혜택으로 재계산하지 않도록 출차 당시 등급을 재생합니다. 기존 출차 데이터에는 원래 혜택 규칙을 적용합니다."
+      ],
+      [
+        "Redis 원자 연산",
+        "실습용 승인 스크립트에서 전표 조회, 잔액 확인, 차감, 저장 순서를 읽습니다.",
+        "같은 키와 같은 내용은 seen, 다른 내용은 conflict입니다.",
+        "조회와 차감을 한 스크립트에서 실행하는 이유는 무엇인가요?",
+        "두 요청이 모두 잔액과 키 부재를 확인하고 각각 차감하는 경쟁을 줄입니다. 이 보장은 단일 Redis 실행 범위에 한정됩니다.",
+        "Redis 장애 뒤 이 결과만으로 실제 결제를 복원해도 되나요?",
+        "실습의 메모리 기록만으로 영속성을 보장할 수 없습니다. 실제 서비스는 영속 전표와 승인처 거래 기록을 대조해야 합니다."
+      ],
+      [
+        "소켓 명령 분리",
+        "로컬 핸들러에서 read와 drop 명령의 분기 지점을 찾습니다.",
+        "조회는 차감 없이 반환하고 drop은 저장 뒤 연결을 닫습니다.",
+        "조회 경로와 승인 경로를 구분한 근거는 무엇인가요?",
+        "상태 확인 자체가 추가 출금을 만들면 복구 과정이 위험해집니다. 조회는 저장된 전표만 반환합니다.",
+        "조회 결과가 unknown이면 곧바로 재승인하나요?",
+        "기록 지연이나 저장소 장애를 먼저 확인합니다. 미확정 상태를 유지하고 최종 결과 또는 명확한 미승인 근거를 확보합니다."
+      ],
+      [
+        "동시 승인 부하",
+        "같은 영수증으로 소켓 16개를 연결하고 이후 금액을 바꿔 한 번 더 보냅니다.",
+        "승인 1건, 재조회 15건, 내용 충돌 1건입니다.",
+        "응답 성공 수와 실제 차감 수를 따로 검증하는 이유는 무엇인가요?",
+        "중복 요청에도 기존 성공 응답을 돌려줄 수 있습니다. 전표 수와 최종 잔액이 실제 처리 횟수의 근거입니다.",
+        "간헐적으로 두 건이 차감되면 무엇을 추적하나요?",
+        "승인 키 범위와 서로 다른 저장소로 분산됐는지 확인합니다. 요청 시각과 원본 키를 맞춰 중복 차감만 정정합니다."
+      ],
+      [
+        "연결 종료 후 복구",
+        "2번 3,000원의 응답을 끊고 조회한 뒤 3번 40,000원을 요청합니다.",
+        "잔액은 34,400원이고 마지막 요청은 거절됩니다.",
+        "복구 시 별도 연결을 여는 이유는 무엇인가요?",
+        "기존 소켓의 상태를 신뢰할 수 없으므로 새 연결에서 같은 영수증을 읽습니다. 새 승인 번호는 발급하지 않습니다.",
+        "응답 유실과 잔액 부족이 함께 보이면 어떻게 구분하나요?",
+        "미확정 전표의 기록 여부와 차감 전후 잔액을 먼저 비교합니다. 별도 요청의 명시적 거절은 원승인 실패로 해석하지 않습니다."
+      ]
+    ],
+    "sources": [
+      {
+        "url": "https://github.com/Ryucho7/checkoutflow/blob/e465346214fdd4accf062dfa8c6b4dc5bb1f493c/src/checkout.py#L4-L9",
+        "label": "checkout.py 4–9행",
+        "code": "def split(total,points,wallet,bank,mode):\n    \"\"\"사용자가 고른 수단 이외의 부족액은 다른 계정에서 임의 충당하지 않는다.\"\"\"\n    if not all(type(n)==int and n>=0 for n in (total,points,wallet,bank)) or mode not in (0,1,2):\n        raise ValueError(\"결제 입력\")\n    use=min(points,total)\n    due=total-use"
+      },
+      {
+        "url": "https://github.com/Ryucho7/checkoutflow/blob/e465346214fdd4accf062dfa8c6b4dc5bb1f493c/src/checkout.py#L10-L15",
+        "label": "checkout.py 10–15행",
+        "code": "    # 지갑 전액, 계좌 전액, 지갑 최대 5천 원과 계좌 나머지\n    cash=due if mode==0 else 0 if mode==1 else min(5000,wallet,due)\n    transfer=due-cash\n    if cash>wallet or transfer>bank:\n        return None\n    return dict(points=use,wallet=cash,bank=transfer,total=total)"
+      },
+      {
+        "url": "https://github.com/Ryucho7/checkoutflow/blob/e465346214fdd4accf062dfa8c6b4dc5bb1f493c/src/checkout.py#L18-L26",
+        "label": "checkout.py 18–26행",
+        "code": "def refund(before,remaining):\n    \"\"\"남긴 상품에 포인트를 우선 유지한다. 원래 계좌 결제분부터 돌려준다.\"\"\"\n    if type(remaining)!=int or remaining<0 or remaining>before[\"total\"]:\n        raise ValueError(\"남은 금액\")\n    left=before[\"total\"]-remaining\n    restored={}\n    for source in (\"bank\",\"wallet\",\"points\"):\n        restored[source]=min(before[source],left)\n        left-=restored[source]"
+      },
+      {
+        "url": "https://github.com/Ryucho7/checkoutflow/blob/e465346214fdd4accf062dfa8c6b4dc5bb1f493c/src/checkout.py#L22-L31",
+        "label": "checkout.py 22–31행",
+        "code": "    left=before[\"total\"]-remaining\n    restored={}\n    for source in (\"bank\",\"wallet\",\"points\"):\n        restored[source]=min(before[source],left)\n        left-=restored[source]\n    if left:\n        raise ValueError(\"원결제 합계\")\n    retained={k:before[k]-restored[k] for k in restored}\n    retained[\"total\"]=remaining\n    return retained,restored"
+      },
+      {
+        "url": "https://github.com/Ryucho7/checkoutflow/blob/e465346214fdd4accf062dfa8c6b4dc5bb1f493c/src/checkout.py#L34-L45",
+        "label": "checkout.py 34–45행",
+        "code": "class Checkout:\n    \"\"\"한 영수증에 확정 결과를 한 번만 남긴다. 미확정은 조회 후에만 해제한다.\"\"\"\n    def __init__(self):\n        self.bills={}\n        self.pending=None\n\n    def record(self,number,details,lost=False):\n        if number in self.bills:\n            return False\n        if self.pending is not None or number!=len(self.bills)+1:\n            raise ValueError(\"영수증 순서\")\n        self.bills[number]=details"
+      },
+      {
+        "url": "https://github.com/Ryucho7/checkoutflow/blob/e465346214fdd4accf062dfa8c6b4dc5bb1f493c/src/checkout.py#L40-L48",
+        "label": "checkout.py 40–48행",
+        "code": "    def record(self,number,details,lost=False):\n        if number in self.bills:\n            return False\n        if self.pending is not None or number!=len(self.bills)+1:\n            raise ValueError(\"영수증 순서\")\n        self.bills[number]=details\n        if lost:\n            self.pending=number\n        return True"
+      },
+      {
+        "url": "https://github.com/Ryucho7/checkoutflow/blob/e465346214fdd4accf062dfa8c6b4dc5bb1f493c/src/checkout.py#L50-L55",
+        "label": "checkout.py 50–55행",
+        "code": "    def confirm(self,number,matched):\n        \"\"\"응답을 잃은 건은 승인 전표와 재고 차감 결과가 모두 확인된 경우에만 표시한다.\"\"\"\n        if self.pending!=number or not matched:\n            return False\n        self.pending=None\n        return True"
+      },
+      {
+        "url": "https://github.com/Ryucho7/checkoutflow/blob/e465346214fdd4accf062dfa8c6b4dc5bb1f493c/src/checkout.py#L58-L60",
+        "label": "checkout.py 58–60행",
+        "code": "def parking(spent):\n    \"\"\"장부에 남은 구매액을 기준으로 1만 원부터 30분, 3만 원부터 60분을 제공한다.\"\"\"\n    return 60 if spent>=30000 else 30 if spent>=10000 else 0"
+      },
+      {
+        "url": "https://github.com/Ryucho7/checkoutflow/blob/e465346214fdd4accf062dfa8c6b4dc5bb1f493c/src/socket_lab.py#L7-L17",
+        "label": "socket_lab.py 7–17행",
+        "code": "# 격리망 실습에서 승인 로그와 잔액을 같은 Redis 연산으로 기록한다.\nSCRIPT=\"\"\"\nlocal old=redis.call('get',KEYS[1])\nif old then\n    if old==ARGV[1] then return 'seen' else return 'conflict' end\nend\nif tonumber(redis.call('get',KEYS[2]))<tonumber(ARGV[2]) then return 'declined' end\nredis.call('decrby',KEYS[2],ARGV[2])\nredis.call('set',KEYS[1],ARGV[1])\nreturn 'ok'\n\"\"\""
+      },
+      {
+        "url": "https://github.com/Ryucho7/checkoutflow/blob/e465346214fdd4accf062dfa8c6b4dc5bb1f493c/src/socket_lab.py#L20-L35",
+        "label": "socket_lab.py 20–35행",
+        "code": "async def exercise():\n    \"\"\"응답이 끊기면 조회로 끝내며 새 주문번호로 승인하지 않는다.\"\"\"\n    async with Redis(host=\"redis\",decode_responses=True) as db:\n        await db.set(\"purse\",50000)\n        async def handle(ws):\n            cmd,number,total=json.loads(await ws.recv())\n            key=f\"sale:{number}\"\n            if cmd==\"read\":\n                await ws.send(await db.get(key) or \"unknown\")\n                return\n            payment=split(total,0,50000,0,0)\n            state=await db.eval(SCRIPT,2,key,\"purse\",json.dumps(payment),total)\n            if cmd==\"drop\":\n                await ws.close()\n            else:\n                await ws.send(state)"
+      },
+      {
+        "url": "https://github.com/Ryucho7/checkoutflow/blob/e465346214fdd4accf062dfa8c6b4dc5bb1f493c/src/socket_lab.py#L37-L44",
+        "label": "socket_lab.py 37–44행",
+        "code": "        async with websockets.serve(handle,\"127.0.0.1\",8171):\n            async def call(cmd,no,amount):\n                async with websockets.connect(\"ws://127.0.0.1:8171\",proxy=None) as ws:\n                    await ws.send(json.dumps([cmd,no,amount]))\n                    return await ws.recv()\n            replies=await asyncio.gather(*(call(\"pay\",1,12600) for i in range(16)))\n            assert replies.count(\"ok\")==1 and replies.count(\"seen\")==15\n            assert await call(\"pay\",1,2000)==\"conflict\""
+      },
+      {
+        "url": "https://github.com/Ryucho7/checkoutflow/blob/e465346214fdd4accf062dfa8c6b4dc5bb1f493c/src/socket_lab.py#L45-L52",
+        "label": "socket_lab.py 45–52행",
+        "code": "            try:\n                await call(\"drop\",2,3000)\n            except websockets.ConnectionClosed:\n                assert json.loads(await call(\"read\",2,0))[\"wallet\"]==3000\n            else:\n                raise AssertionError(\"연결 종료 누락\")\n            assert await db.get(\"purse\")==\"34400\"\n            assert await call(\"pay\",3,40000)==\"declined\""
+      }
+    ]
+  },
+  {
+    "name": "ShelfFlow",
+    "slug": "shelf",
+    "title": "스마트 매대",
+    "lead": "매대 재고, 전자가격표, 창고 보충과 발주",
+    "steps": [
+      [
+        "매대별 상태 구성",
+        "매대 두 개를 초기화하고 버전, 센서 순번, 측정값을 확인합니다.",
+        "가격표는 1부터, 센서는 순번 0과 미측정 상태에서 시작합니다.",
+        "미측정과 재고 0을 구분하는 이유는 무엇인가요?",
+        "측정 정보의 부재를 품절로 해석하면 불필요한 발주가 발생합니다. 수량 0은 정상적으로 측정한 결과일 수 있습니다.",
+        "새 센서를 설치한 직후 전부 품절로 보이면 무엇부터 확인하나요?",
+        "초기 상태를 0으로 변환하는 표시 로직과 최초 측정 시점을 확인합니다. 첫 신호까지 원장 수량을 보존합니다."
+      ],
+      [
+        "가격표 개정 순서",
+        "버전 3, 2, 3 순서로 같은 매대에 가격표를 보냅니다.",
+        "한 번만 갱신되고 최종 버전은 3입니다.",
+        "도착 순서 대신 개정 번호를 쓰는 근거는 무엇인가요?",
+        "재전송과 통신 지연이 가격 변경 순서를 보장하지 않습니다. 상품 마스터에서 만든 증가 번호로 최신성을 판단합니다.",
+        "가격표가 원본보다 오래된 경우 결제를 계속하나요?",
+        "마트는 해당 품목의 결제를 잠시 막습니다. 최신 가격표를 반영한 뒤 견적과 표시 가격을 다시 비교합니다."
+      ],
+      [
+        "센서 순번 처리",
+        "관측 1, 3, 2를 넣고 마지막 수량을 확인합니다.",
+        "순번 2의 수량은 3의 결과를 덮어쓰지 않습니다.",
+        "단말 시각 대신 단조 증가 번호를 쓰는 이유는 무엇인가요?",
+        "장치 시계의 오차와 시간 동기화 영향을 줄일 수 있습니다. 동일 장치 범위에서 순서를 비교합니다.",
+        "교체한 센서가 순번 1부터 보내면 어떻게 대응하나요?",
+        "장치 세대와 기존 마지막 번호를 확인합니다. 새 세대를 명시적으로 등록하고 실사 후부터 별도 순서로 읽습니다."
+      ],
+      [
+        "원장과 관측 대조",
+        "실재고 6개에 측정 5개를 넣고 frozen을 확인합니다.",
+        "해당 SKU만 실사 대상이 되며 원장은 유지됩니다.",
+        "센서에 맞춰 장부를 즉시 수정하지 않는 이유는 무엇인가요?",
+        "고객이 집어 든 물건과 실제 판매는 다릅니다. 결제, 이동, 반품 기록과 대조할 시간을 확보합니다.",
+        "센서가 계속 한 개씩 부족하면 어떻게 조사하나요?",
+        "마지막 정상 실사 이후 판매와 보충을 합산합니다. 물리 수량과 비교해 감지 사각이나 장부 누락을 분리합니다."
+      ],
+      [
+        "실사 해제 조건",
+        "불일치 다음에 같은 순번의 정상값과 더 높은 순번의 정상값을 보냅니다.",
+        "새 순번의 일치 관측에서만 격리가 풀립니다.",
+        "해제에 discard를 쓰는 이유는 무엇인가요?",
+        "이미 정상인 SKU도 일치 신호를 계속 받을 수 있습니다. 집합에서 없는 항목을 제거해도 실패하지 않아야 합니다.",
+        "과거 정상 신호로 판매가 다시 열리면 무엇을 수정하나요?",
+        "격리 변경 전에 순번 검사를 수행합니다. 역순 정상값이 격리를 해제하지 않는 회귀 테스트를 남깁니다."
+      ],
+      [
+        "미입고 발주 관리",
+        "같은 SKU에 수량 8개와 12개를 차례로 요청합니다.",
+        "먼저 생성한 미입고 발주만 남습니다.",
+        "SKU별 미결 발주를 하나로 제한하는 장점은 무엇인가요?",
+        "반복적으로 임계치를 통과해도 중복 구매하지 않습니다. 추가 수요는 미입고 수량까지 포함해 판단할 수 있습니다.",
+        "발주가 며칠 동안 대기 상태면 새 발주를 만들까요?",
+        "공급처 접수와 생산 검사, 운송 내역을 확인합니다. 미도착이 확인되면 취소나 대체 발주로 명시적으로 전환합니다."
+      ],
+      [
+        "입고 멱등 처리",
+        "잘못된 발주 번호를 넣고 올바른 번호로 두 번 입고합니다.",
+        "잘못된 요청과 중복 요청은 0, 첫 정상 처리만 발주 수량입니다.",
+        "발주 번호를 별도로 기억하는 이유는 무엇인가요?",
+        "미결 목록에서 삭제한 뒤에도 늦게 도착한 입고 메시지를 구분해야 합니다. 완료 번호가 같은 재등록을 막습니다.",
+        "입고 확정 중 응답이 유실되면 무엇을 대조하나요?",
+        "해당 번호의 입고 LOT와 매입 전표를 조회합니다. 이미 둘 다 존재하면 추가 입고 없이 완료로 표시합니다."
+      ],
+      [
+        "창고 보충 한도",
+        "빈 공간 10, 창고 12, 운반 한도 8에서 한 번 옮길 수량을 구합니다.",
+        "8개를 보충하고 창고에 4개가 남습니다.",
+        "세 수량의 최솟값을 택하는 이유는 무엇인가요?",
+        "매대 과적과 창고 음수, 이송 장비 한도 초과를 동시에 막습니다. 하나라도 0이면 이동이 없습니다.",
+        "보충 도중 판매가 동시에 발생하면 어떻게 처리하나요?",
+        "원본 LOT와 매대 버전을 확인하고 바뀌었으면 이동량을 다시 계산합니다. 양쪽 수량 변경은 하나의 이동 기록으로 남깁니다."
+      ],
+      [
+        "MQTT 수신과 전달",
+        "격리 실습의 수신 함수에서 토픽 메시지가 Kafka로 전달되는 경로를 확인합니다.",
+        "모의 매대 0의 메시지는 같은 키로 발행됩니다.",
+        "Kafka 키를 매대에 맞추는 이유는 무엇인가요?",
+        "같은 매대 관측이 같은 파티션에서 소비되도록 합니다. 여러 센서를 쓸 때는 매장과 매대, 장치 키를 함께 설계합니다.",
+        "브리지 종료 직전 일부 관측이 사라지면 어디를 보나요?",
+        "수신 건수와 발행 확인 수를 비교합니다. 실습은 flush를 확인하며 운영에서는 전달 전 영속 대기열과 재전송 기록을 둡니다."
+      ],
+      [
+        "구독 준비와 시험 발행",
+        "구독이 확인된 뒤 관측 1, 3, 2, 3을 발행합니다.",
+        "네 신호가 전달되며 마지막 두 신호는 오래됐거나 중복입니다.",
+        "발행 전에 구독 확인을 기다리는 근거는 무엇인가요?",
+        "접속만 끝난 순간에는 전달 대상이 등록되지 않았을 수 있습니다. 시험 시작 조건을 명확히 해 첫 신호 누락을 줄입니다.",
+        "QoS 1인데 중복 메시지가 도착하면 이상인가요?",
+        "수신 확인이 유실되면 재전송될 수 있습니다. 발행 성공 여부와 별개로 소비 측에서 장치와 순번을 대조합니다."
+      ],
+      [
+        "소비와 조건부 갱신",
+        "메시지의 키와 관측 순번을 읽고 PostgreSQL 갱신 조건을 대조합니다.",
+        "더 큰 seq일 때만 기존 행을 갱신합니다.",
+        "애플리케이션과 DB 양쪽에 순번 비교를 두는 이유는 무엇인가요?",
+        "프로세스 재시작 시 메모리의 마지막 번호가 사라집니다. 저장소 조건이 과거 관측으로의 역전을 한 번 더 차단합니다.",
+        "재시작 뒤 격리 상태와 DB가 다르면 어떻게 복원하나요?",
+        "최신 영속 관측과 원장을 먼저 읽어 격리 집합을 초기화합니다. 그 다음 미처리 메시지를 순서대로 소비합니다."
+      ],
+      [
+        "커밋 순서와 재생",
+        "DB 반영과 오프셋 저장 지점을 찾고 최종 행을 확인합니다.",
+        "순번 3, 측정 5개가 남고 원장 6개와 달라 실사 대상으로 남습니다.",
+        "DB 커밋을 먼저 수행하는 근거는 무엇인가요?",
+        "소비 위치만 앞서가면 처리하지 않은 관측을 건너뛸 수 있습니다. DB를 먼저 확정하고 재수신은 조건부 갱신으로 흡수합니다.",
+        "DB 커밋 직후 소비자가 중단되면 어떻게 검증하나요?",
+        "이전 오프셋에서 같은 관측을 재생합니다. 행의 최신 순번과 수량이 그대로이고 발주 같은 부수 효과도 중복되지 않는지 확인합니다."
+      ]
+    ],
+    "sources": [
+      {
+        "url": "https://github.com/Ryucho7/shelfflow/blob/a9eba9860223a4ebae82d1529e5aa3ab92fc8154/src/shelf.py#L4-L11",
+        "label": "shelf.py 4–11행",
+        "code": "class Shelf:\n    def __init__(self,size):\n        self.tags=[1]*size\n        self.sequence=[0]*size\n        self.measured=[None]*size\n        self.frozen=set()\n        self.pending={}\n        self.supplied=set()"
+      },
+      {
+        "url": "https://github.com/Ryucho7/shelfflow/blob/a9eba9860223a4ebae82d1529e5aa3ab92fc8154/src/shelf.py#L13-L18",
+        "label": "shelf.py 13–18행",
+        "code": "    def label(self,sku,version):\n        \"\"\"최신 버전보다 작은 가격표 갱신은 무시한다.\"\"\"\n        if version<=self.tags[sku]:\n            return False\n        self.tags[sku]=version\n        return True"
+      },
+      {
+        "url": "https://github.com/Ryucho7/shelfflow/blob/a9eba9860223a4ebae82d1529e5aa3ab92fc8154/src/shelf.py#L20-L25",
+        "label": "shelf.py 20–25행",
+        "code": "    def sense(self,sku,seq,quantity,actual):\n        \"\"\"센서가 틀려도 판매 기록을 조용히 덮어쓰지 않고 실사 대상으로 분류한다.\"\"\"\n        if min(quantity,actual)<0 or seq<=self.sequence[sku]:\n            return False\n        self.sequence[sku]=seq\n        self.measured[sku]=quantity"
+      },
+      {
+        "url": "https://github.com/Ryucho7/shelfflow/blob/a9eba9860223a4ebae82d1529e5aa3ab92fc8154/src/shelf.py#L22-L30",
+        "label": "shelf.py 22–30행",
+        "code": "        if min(quantity,actual)<0 or seq<=self.sequence[sku]:\n            return False\n        self.sequence[sku]=seq\n        self.measured[sku]=quantity\n        if quantity!=actual:\n            self.frozen.add(sku)\n        else:\n            self.frozen.discard(sku)\n        return True"
+      },
+      {
+        "url": "https://github.com/Ryucho7/shelfflow/blob/a9eba9860223a4ebae82d1529e5aa3ab92fc8154/src/shelf.py#L24-L30",
+        "label": "shelf.py 24–30행",
+        "code": "        self.sequence[sku]=seq\n        self.measured[sku]=quantity\n        if quantity!=actual:\n            self.frozen.add(sku)\n        else:\n            self.frozen.discard(sku)\n        return True"
+      },
+      {
+        "url": "https://github.com/Ryucho7/shelfflow/blob/a9eba9860223a4ebae82d1529e5aa3ab92fc8154/src/shelf.py#L32-L37",
+        "label": "shelf.py 32–37행",
+        "code": "    def request(self,sku,qty,number):\n        \"\"\"같은 품목에 미입고 발주가 있으면 새 발주를 만들지 않는다.\"\"\"\n        if qty<=0 or sku in self.pending or number in self.supplied:\n            return False\n        self.pending[sku]=dict(no=number,qty=qty)\n        return True"
+      },
+      {
+        "url": "https://github.com/Ryucho7/shelfflow/blob/a9eba9860223a4ebae82d1529e5aa3ab92fc8154/src/shelf.py#L39-L45",
+        "label": "shelf.py 39–45행",
+        "code": "    def receive(self,sku,number):\n        ticket=self.pending.get(sku)\n        if not ticket or ticket[\"no\"]!=number or number in self.supplied:\n            return 0\n        del self.pending[sku]\n        self.supplied.add(number)\n        return ticket[\"qty\"]"
+      },
+      {
+        "url": "https://github.com/Ryucho7/shelfflow/blob/a9eba9860223a4ebae82d1529e5aa3ab92fc8154/src/shelf.py#L48-L52",
+        "label": "shelf.py 48–52행",
+        "code": "def replenish(space,stock,limit):\n    \"\"\"남은 진열 공간, 창고 재고와 운반 한도를 동시에 지킨다.\"\"\"\n    if min(space,stock,limit)<0:\n        raise ValueError(\"보충 수량\")\n    return min(space,stock,limit)"
+      },
+      {
+        "url": "https://github.com/Ryucho7/shelfflow/blob/a9eba9860223a4ebae82d1529e5aa3ab92fc8154/src/bridge.py#L10-L21",
+        "label": "bridge.py 10–21행",
+        "code": "    ready=threading.Event()\n    complete=threading.Event()\n    producer=Producer({\"bootstrap.servers\":\"broker:9092\",\"enable.idempotence\":True})\n    consumer=Consumer({\"bootstrap.servers\":\"broker:9092\",\"group.id\":\"shelf-test\",\n                       \"auto.offset.reset\":\"earliest\",\"enable.auto.commit\":False})\n    client=mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)\n    received=[]\n    def bridge(client,data,msg):\n        producer.produce(\"observations\",key=b\"0\",value=msg.payload)\n        received.append(msg.payload)\n        if len(received)==4:\n            complete.set()"
+      },
+      {
+        "url": "https://github.com/Ryucho7/shelfflow/blob/a9eba9860223a4ebae82d1529e5aa3ab92fc8154/src/bridge.py#L22-L32",
+        "label": "bridge.py 22–32행",
+        "code": "    client.on_message=bridge\n    client.on_subscribe=lambda *_:ready.set()\n    client.connect(\"mqtt\")\n    client.loop_start()\n    try:\n        client.subscribe(\"shop/0\",qos=1)\n        assert ready.wait(10)\n        for seq,qty in [(1,6),(3,5),(2,6),(3,9)]:\n            client.publish(\"shop/0\",json.dumps([seq,qty]),qos=1).wait_for_publish(5)\n        assert complete.wait(15) and producer.flush(25)==0\n        consumer.subscribe([\"observations\"])"
+      },
+      {
+        "url": "https://github.com/Ryucho7/shelfflow/blob/a9eba9860223a4ebae82d1529e5aa3ab92fc8154/src/bridge.py#L33-L45",
+        "label": "bridge.py 33–45행",
+        "code": "        shelf=Shelf(1)\n        deadline=time.monotonic()+30\n        n=0\n        while n<4 and time.monotonic()<deadline:\n            msg=consumer.poll(1)\n            if not msg or msg.error():\n                continue\n            sku=int(msg.key())\n            seq,qty=json.loads(msg.value())\n            if shelf.sense(sku,seq,qty,6):\n                db.execute(\"\"\"insert into readings values(%s,%s,%s)\n                    on conflict(sku) do update set seq=excluded.seq,qty=excluded.qty\n                    where readings.seq<excluded.seq\"\"\",(sku,seq,qty))"
+      },
+      {
+        "url": "https://github.com/Ryucho7/shelfflow/blob/a9eba9860223a4ebae82d1529e5aa3ab92fc8154/src/bridge.py#L42-L54",
+        "label": "bridge.py 42–54행",
+        "code": "            if shelf.sense(sku,seq,qty,6):\n                db.execute(\"\"\"insert into readings values(%s,%s,%s)\n                    on conflict(sku) do update set seq=excluded.seq,qty=excluded.qty\n                    where readings.seq<excluded.seq\"\"\",(sku,seq,qty))\n            db.commit()\n            consumer.commit(message=msg,asynchronous=False)\n            n+=1\n        assert n==4 and shelf.frozen=={0}\n        assert db.execute(\"select * from readings\").fetchall()==[(0,3,5)]\n    finally:\n        client.disconnect()\n        client.loop_stop()\n        consumer.close()"
+      }
+    ]
+  },
+  {
+    "name": "FreshFlow",
+    "slug": "fresh",
+    "title": "신선도 관리",
+    "lead": "기한별 출고, 폐기와 LOT 회수 이력",
+    "steps": [
+      [
+        "마감 할인 경계",
+        "남은 시간 7, 6, 3, 2, 1, 0을 차례로 넣습니다.",
+        "할인율은 0, 15, 15, 30, 30%이며 0시간은 판매 중단입니다.",
+        "기한을 할인율보다 먼저 검사하는 이유는 무엇인가요?",
+        "기한을 넘긴 상품은 가격이 낮아도 판매 후보에서 제외해야 합니다. 음수를 마지막 행사 구간에 포함하지 않습니다.",
+        "자정 직후 모든 상품이 조기 마감되면 무엇을 조사하나요?",
+        "영업 시작 기준과 만료 시각의 단위를 먼저 맞춥니다. 날짜 경계 전후의 동일한 잔여 시간으로 계산을 재현합니다."
+      ],
+      [
+        "판매 가능한 LOT 선별",
+        "같은 SKU에서 기한 경과 LOT와 보류 LOT, 정상 LOT를 준비합니다.",
+        "현재 시각보다 기한이 뒤이며 보류되지 않은 행만 남습니다.",
+        "선별 후 기한 순으로 출고하는 이유는 무엇인가요?",
+        "먼저 만료될 수량부터 사용해 폐기를 줄일 수 있습니다. 실제 할당 순서는 WarehouseFlow의 FEFO가 결정합니다.",
+        "출고 대기 중 회수 지시가 도착하면 어떻게 하나요?",
+        "할당 당시 정보와 현재 보류 상태를 다시 대조합니다. 격리된 LOT의 할당을 해제하고 대체 수량을 확인합니다."
+      ],
+      [
+        "입고 단위 생성",
+        "매대 6개와 창고 8개를 가진 LOT를 추가합니다.",
+        "입고 합계는 14개이며 판매와 폐기는 0입니다.",
+        "입고 합계를 별도로 보존하는 근거는 무엇인가요?",
+        "판매와 이동이 반복된 뒤에도 처음 들어온 수량을 기준으로 수불을 복원할 수 있습니다. 현재 수량만으로는 누락을 발견하기 어렵습니다.",
+        "같은 입고 코드인데 수량이 다르면 어떻게 처리하나요?",
+        "원본 입고를 덮어쓰지 않습니다. 발주서와 검수 결과를 대조하고 차이는 별도 정정 이력으로 남깁니다."
+      ],
+      [
+        "입고 시점과 만료",
+        "영업 경과 2시간에 잔여 수명 6시간의 상품을 새로 넣습니다.",
+        "만료 기준은 영업 경과 8시간입니다.",
+        "경과 시간에 잔여 수명을 더하는 이유는 무엇인가요?",
+        "입고마다 시점이 달라도 같은 영업 시계로 만료 순서를 비교할 수 있습니다. 이 실습은 가상 시간 단위로 재생합니다.",
+        "기한 정보가 0으로 넘어오면 임의 기본값을 줄 수 있나요?",
+        "원본 라벨과 입고 자료를 확인할 때까지 판매 후보에서 제외합니다. 확인되지 않은 수명을 부여하면 만료 판단이 왜곡됩니다."
+      ],
+      [
+        "판매 중단과 폐기",
+        "도시락을 한 개 판매하고 두 시간을 진행합니다.",
+        "초기 LOT에서 판매한 1개를 제외한 5개만 폐기로 이동합니다.",
+        "매대와 창고를 같은 시점에 검사하는 이유는 무엇인가요?",
+        "같은 LOT의 기한은 보관 위치를 옮겨도 유지됩니다. 창고분을 누락하면 다음 보충 때 경과품이 다시 진열될 수 있습니다.",
+        "다음 시각에 폐기량이 또 늘면 어떤 필드를 보나요?",
+        "이전 전환에서 on과 rack이 모두 0으로 바뀌었는지 확인합니다. 누적 폐기와 이번 구간의 증가량을 분리해 봅니다."
+      ],
+      [
+        "시간별 폐기 추세",
+        "1시간, 1시간, 2시간 순서로 실습 시계를 진행합니다.",
+        "시계와 그 구간에서 폐기한 수량이 한 쌍씩 남습니다.",
+        "누적값과 구간 증가량을 구분하는 근거는 무엇인가요?",
+        "누적값을 다시 합산하면 과거 폐기분을 반복 집계합니다. 증가량은 시간 구간별 손실을 비교하는 데 적합합니다.",
+        "차트 합계가 원장 폐기보다 작으면 어떤 경우를 확인하나요?",
+        "시각 진행 외에 기한 경과 후 반품 폐기가 있었는지 확인합니다. 시계 배치의 추세와 전체 수불의 집계 범위를 대조합니다."
+      ],
+      [
+        "반품과 원 LOT",
+        "판매 후 기한이 지난 상품과 격리한 상품을 각각 반품합니다.",
+        "경과품은 폐기되고 격리품은 일반 판매 대상에서 계속 제외됩니다.",
+        "반품할 때 최초 LOT를 참조하는 이유는 무엇인가요?",
+        "같은 상품도 입고 시점에 따라 기한과 회수 대상이 다릅니다. 새 LOT로 복원하면 추적 경로가 끊깁니다.",
+        "같은 상품이 두 번 반품되면 어떤 경계에서 차단하나요?",
+        "영수증의 판매 단위가 남았는지 먼저 확인합니다. LOT 단위에서도 판매 잔량이 0이면 복원을 거부합니다."
+      ],
+      [
+        "수불 보존 검증",
+        "매대 수량만 1개 늘리고 audit을 호출합니다.",
+        "입고 합계와 달라져 수불 불일치가 발생합니다.",
+        "합계 검사 외에 음수도 확인하는 이유는 무엇인가요?",
+        "한 위치의 음수가 다른 위치의 과다 수량과 상쇄될 수 있습니다. 각 수량과 합계가 동시에 맞아야 합니다.",
+        "수불 오류가 한 LOT에서만 나면 전체를 초기화하나요?",
+        "해당 LOT의 판매와 보충을 보류합니다. 마지막 정상 수불 이후의 이동, 폐기, 반품을 재생해 차이가 처음 생긴 시점을 찾습니다."
+      ],
+      [
+        "Spring Batch 작업 정의",
+        "closeDay 작업과 dispose 단계가 연결된 지점을 읽고 실행 번호만 다르게 두 번 기동합니다.",
+        "같은 hour에 대해 두 개의 실행 결과를 비교할 수 있습니다.",
+        "영업 시간과 실행 번호를 분리하는 이유는 무엇인가요?",
+        "재처리할 때 기준 시간이 바뀌면 대상 자체가 달라집니다. 기준은 고정하고 새 실행 인스턴스로 중복 처리를 검증합니다.",
+        "이미 완료한 작업이라는 오류가 나오면 어떻게 대응하나요?",
+        "작업 저장소의 파라미터와 이전 종료 상태를 확인합니다. 실패 복구인지 의도한 새 실행인지 구분한 뒤 실행 번호를 정합니다."
+      ],
+      [
+        "대상 잠금과 전표",
+        "기한이 지난 양수 잔량만 선택해 discarded에 넣는 SQL을 확인합니다.",
+        "번호순으로 행을 잠그고 실제 남은 수량만 폐기 전표에 담습니다.",
+        "잠금 순서를 고정하는 이유는 무엇인가요?",
+        "여러 작업이 같은 행을 반대 순서로 잡는 상황을 줄입니다. 다른 갱신 경로도 동일한 순서를 따르는지 확인해야 합니다.",
+        "배치가 장시간 잠금을 기다리면 무엇을 보나요?",
+        "점유 중인 트랜잭션과 대상 행, 실행 계획을 확인합니다. 대상 범위를 줄일 때도 전표와 수량 갱신 경계는 함께 유지합니다."
+      ],
+      [
+        "일괄 처리 실패 검증",
+        "전표 행 수와 재고 변경 행 수, 수불 차이 검사의 순서를 추적합니다.",
+        "행 수가 다르거나 수불이 깨지면 단계가 예외로 종료됩니다.",
+        "전표 저장과 잔량 갱신을 한 트랜잭션에 묶는 이유는 무엇인가요?",
+        "한쪽만 반영되면 재실행 중 중복 폐기나 재판매가 생길 수 있습니다. 검증 실패 시 같은 단계의 변경을 함께 되돌립니다.",
+        "실행 도중 새 입고가 끼어들면 어떻게 확인하나요?",
+        "대상 행 수와 코드별 수불을 대조합니다. 변경 범위가 달라졌다면 실패 기록을 확인하고 기준 시점의 대상 집합을 다시 확정합니다."
+      ],
+      [
+        "1만 건 재실행 대조",
+        "합성 LOT 1만 건의 기한을 네 구간으로 나누고 hour 2에서 두 번 실행합니다.",
+        "첫 실행 5,000행, 두 번째 0행이며 폐기와 잔여는 각 15,000개입니다.",
+        "처리 행 수와 실제 수량을 모두 비교하는 이유는 무엇인가요?",
+        "한 행에 여러 개가 들어 있어 전표 수만 맞아도 수량이 다를 수 있습니다. 원 LOT별 보존식과 전체 합계를 함께 봅니다.",
+        "두 번째 실행이 0건이어도 첫 처리가 맞다고 볼 수 있나요?",
+        "첫 실행이 대상을 빠뜨렸을 가능성이 있습니다. 만료 조건에 남은 양수 행과 전표 합계, 미만료 잔량을 독립적으로 확인합니다."
+      ]
+    ],
+    "sources": [
+      {
+        "url": "https://github.com/Ryucho7/freshflow/blob/d7751c706606c1e8ed7087cb885ef98b75819ebd/src/fresh.py#L4-L8",
+        "label": "fresh.py 4–8행",
+        "code": "def discount(left):\n    \"\"\"판매 중단은 할인보다 먼저 적용한다.\"\"\"\n    if left<=0:\n        raise ValueError(\"기한 경과\")\n    return 30 if left<=2 else 15 if left<=6 else 0"
+      },
+      {
+        "url": "https://github.com/Ryucho7/freshflow/blob/d7751c706606c1e8ed7087cb885ef98b75819ebd/src/fresh.py#L11-L12",
+        "label": "fresh.py 11–12행",
+        "code": "def eligible(lots,now):\n    return [r for r in lots if r[\"expires\"]>now and not r[\"hold\"]]"
+      },
+      {
+        "url": "https://github.com/Ryucho7/freshflow/blob/d7751c706606c1e8ed7087cb885ef98b75819ebd/src/fresh.py#L15-L26",
+        "label": "fresh.py 15–26행",
+        "code": "class Lots:\n    def __init__(self):\n        self.rows={}\n        self.hour=0\n        self.series=[]\n\n    def add(self,code,sku,on,rack,life):\n        \"\"\"같은 입고 코드는 재처리하지 않는다.\"\"\"\n        if code in self.rows or min(on,rack)<0 or life<=0:\n            raise ValueError(\"입고 코드\")\n        self.rows[code]=dict(code=code,sku=sku,on=on,rack=rack,expires=self.hour+life,hold=False,\n                             waste=0,inbound=on+rack,sold=0)"
+      },
+      {
+        "url": "https://github.com/Ryucho7/freshflow/blob/d7751c706606c1e8ed7087cb885ef98b75819ebd/src/fresh.py#L21-L26",
+        "label": "fresh.py 21–26행",
+        "code": "    def add(self,code,sku,on,rack,life):\n        \"\"\"같은 입고 코드는 재처리하지 않는다.\"\"\"\n        if code in self.rows or min(on,rack)<0 or life<=0:\n            raise ValueError(\"입고 코드\")\n        self.rows[code]=dict(code=code,sku=sku,on=on,rack=rack,expires=self.hour+life,hold=False,\n                             waste=0,inbound=on+rack,sold=0)"
+      },
+      {
+        "url": "https://github.com/Ryucho7/freshflow/blob/d7751c706606c1e8ed7087cb885ef98b75819ebd/src/fresh.py#L28-L38",
+        "label": "fresh.py 28–38행",
+        "code": "    def advance(self,hours):\n        \"\"\"기한에 도달한 재고는 한 번만 폐기하고 다시 판매 가능 수량으로 세지 않는다.\"\"\"\n        if type(hours)!=int or hours<=0:\n            raise ValueError(\"시간\")\n        self.hour+=hours\n        lost=0\n        for row in self.rows.values():\n            if row[\"expires\"]<=self.hour:\n                n=row[\"on\"]+row[\"rack\"]\n                row[\"on\"]=row[\"rack\"]=0\n                row[\"waste\"]+=n"
+      },
+      {
+        "url": "https://github.com/Ryucho7/freshflow/blob/d7751c706606c1e8ed7087cb885ef98b75819ebd/src/fresh.py#L32-L41",
+        "label": "fresh.py 32–41행",
+        "code": "        self.hour+=hours\n        lost=0\n        for row in self.rows.values():\n            if row[\"expires\"]<=self.hour:\n                n=row[\"on\"]+row[\"rack\"]\n                row[\"on\"]=row[\"rack\"]=0\n                row[\"waste\"]+=n\n                lost+=n\n        self.series.append([self.hour,lost])\n        return lost"
+      },
+      {
+        "url": "https://github.com/Ryucho7/freshflow/blob/d7751c706606c1e8ed7087cb885ef98b75819ebd/src/fresh.py#L43-L53",
+        "label": "fresh.py 43–53행",
+        "code": "    def restore(self,code):\n        \"\"\"반품은 원 LOT로 추적하며 경과품은 폐기, 회수품은 격리를 유지한다.\"\"\"\n        r=self.rows[code]\n        if r[\"sold\"]<=0:\n            raise ValueError(\"추가 반품 불가\")\n        r[\"sold\"]-=1\n        if r[\"expires\"]<=self.hour:\n            r[\"waste\"]+=1\n            return \"폐기\"\n        r[\"on\"]+=1\n        return \"격리\" if r[\"hold\"] else \"복원\""
+      },
+      {
+        "url": "https://github.com/Ryucho7/freshflow/blob/d7751c706606c1e8ed7087cb885ef98b75819ebd/src/fresh.py#L55-L61",
+        "label": "fresh.py 55–61행",
+        "code": "    def audit(self):\n        \"\"\"모든 입고 단위가 판매, 폐기, 매대 또는 창고 중 한 곳에만 있어야 한다.\"\"\"\n        for r in self.rows.values():\n            counts=[r[k] for k in (\"on\",\"rack\",\"sold\",\"waste\")]\n            if min(counts)<0 or sum(counts)!=r[\"inbound\"]:\n                raise ValueError(\"수불 불일치\")\n        return sum(r[\"waste\"] for r in self.rows.values())"
+      },
+      {
+        "url": "https://github.com/Ryucho7/freshflow/blob/d7751c706606c1e8ed7087cb885ef98b75819ebd/src/main/java/flow/FreshLab.java#L14-L27",
+        "label": "FreshLab.java 14–27행",
+        "code": "/** 실습 시각에 도달한 LOT를 폐기로 옮기고 남은 판매 가능 수량을 검증한다. */\n@SpringBootApplication\npublic class FreshLab {\n    /** 배치 종료 코드를 호출자에게 전달한다. */\n    public static void main(String[] args){\n        var context=SpringApplication.run(FreshLab.class,args);\n        System.exit(SpringApplication.exit(context));\n    }\n\n    /** 영업 시각은 고정하고 실행 번호를 바꿔 중복 폐기 여부를 시험한다. */\n    @Bean\n    Job closeDay(JobRepository repository,Step dispose){\n        return new JobBuilder(\"closeDay\",repository).start(dispose).build();\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/freshflow/blob/d7751c706606c1e8ed7087cb885ef98b75819ebd/src/main/java/flow/FreshLab.java#L29-L39",
+        "label": "FreshLab.java 29–39행",
+        "code": "    /** 폐기 전표와 원 LOT 갱신 사이에 오류가 나면 동일 트랜잭션에서 되돌린다. */\n    @Bean\n    Step dispose(JobRepository repository,PlatformTransactionManager tx,JdbcTemplate db){\n        return new StepBuilder(\"dispose\",repository).tasklet((part,context)->{\n            int hour=Integer.parseInt(context.getStepContext().getJobParameters().get(\"hour\").toString());\n            if(hour<0)throw new IllegalArgumentException(\"영업 경과 시간\");\n            // 잠금 대상을 번호순으로 고정한다. 이미 0인 LOT는 다음 실행에서 제외한다.\n            int count=db.update(\"\"\"\n                    insert into discarded(code,qty,hour)\n                    select code,qty,? from lots where expires<=? and qty>0 order by code for update\n                    \"\"\",hour,hour);"
+      },
+      {
+        "url": "https://github.com/Ryucho7/freshflow/blob/d7751c706606c1e8ed7087cb885ef98b75819ebd/src/main/java/flow/FreshLab.java#L36-L48",
+        "label": "FreshLab.java 36–48행",
+        "code": "            int count=db.update(\"\"\"\n                    insert into discarded(code,qty,hour)\n                    select code,qty,? from lots where expires<=? and qty>0 order by code for update\n                    \"\"\",hour,hour);\n            int changed=db.update(\"\"\"\n                    update lots set qty=0 where expires<=? and qty>0\n                    \"\"\",hour);\n            if(count!=changed)throw new IllegalStateException(\"폐기 수량 대조\");\n            Long missing=db.queryForObject(\"\"\"\n                    select count(*) from lots l left join discarded d on d.code=l.code\n                    where l.initial<>l.qty+coalesce(d.qty,0)\n                    \"\"\",Long.class);\n            if(missing==null || missing!=0)throw new IllegalStateException(\"수불 차이\");"
+      },
+      {
+        "url": "https://github.com/Ryucho7/freshflow/blob/d7751c706606c1e8ed7087cb885ef98b75819ebd/src/main/java/flow/FreshLab.java#L40-L52",
+        "label": "FreshLab.java 40–52행",
+        "code": "            int changed=db.update(\"\"\"\n                    update lots set qty=0 where expires<=? and qty>0\n                    \"\"\",hour);\n            if(count!=changed)throw new IllegalStateException(\"폐기 수량 대조\");\n            Long missing=db.queryForObject(\"\"\"\n                    select count(*) from lots l left join discarded d on d.code=l.code\n                    where l.initial<>l.qty+coalesce(d.qty,0)\n                    \"\"\",Long.class);\n            if(missing==null || missing!=0)throw new IllegalStateException(\"수불 차이\");\n            part.incrementWriteCount(changed);\n            System.out.println(\"폐기 대조 완료 \"+changed);\n            return RepeatStatus.FINISHED;\n        },tx).build();"
+      }
+    ]
+  }
+]

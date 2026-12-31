@@ -42,11 +42,12 @@ function render(){
     const grid=el(output,'div','','spaces');
     p.spots.forEach((v,i)=>el(grid,'span',v===0?'내 차':v==null?'P'+(i+1):'사용',v===0?'mine':v==null?'free':'taken'));
     row('매장 주문',z.orders+'건 · '+money(sales[0]+sales[1]));
+    if(!sample&&packet?.bonus)row('마트 구매 혜택',packet.bonus+'분 무료 · 큰 혜택 한 가지 적용');
     row('주차 할인',z.orders?'30분 추가 무료':'매장 이용 시 30분');
     row('이용 시간',(p.current?.minutes??p.last?.minutes??0)+'분');
     row(p.current?'예상 주차료':'최근 정산',money(p.current?.won??p.last?.won??0));
     if(!p.current)action('차량 입차','park');
-    else{action('15분 경과','tick');action('출차 정산','leave',z.orders);btn(actions,'충전소로',()=>choose(1))}
+    else{action('15분 경과','tick');action('출차 정산','leave',z.orders+501*(sample?0:(packet?.bonus||0)/30));btn(actions,'충전소로',()=>choose(1))}
     action('주변 차량 입차','fill');action('주변 차량 출차','clear');
     note('처음 10분은 무료이며 이후 10분마다 500원입니다. 이 장부에 매장 주문이 있으면 30분을 추가 공제합니다. 출차 후 요금은 고정됩니다.');
   }else if(tab===1){
@@ -111,9 +112,12 @@ async function calculate(event=null){
   const history=sample?examples:packet.events;
   const events=event?[...history,event]:history;
   if(events.length>240){notice('이 장부의 도시 실습 한도에 도달했습니다. 예제를 사용하세요.');busy=false;disable();return}
-  const body=JSON.stringify({events,rows:sample?demo:packet.rows,energy:sample?347:packet.energy});
+  // 출차 뒤 반품이나 추가 구매가 있어도 기존 요금은 그 당시의 등급으로 복원한다.
+  const data={events,rows:sample?demo:packet.rows,energy:sample?347:packet.energy};
+  const linked=!sample&&(packet.bonus||events.some(([k,n])=>k==='leave'&&n>=501));
+  const body=JSON.stringify(linked?{city:data,bonus:packet.bonus||0}:data);
   try{
-    const res=await fetch(api,{method:'POST',headers:{'content-type':'application/json'},body,signal:AbortSignal.timeout(18000)});
+    const res=await fetch(linked?'https://afvdxkyccg.execute-api.ap-southeast-2.amazonaws.com/retail/v1':api,{method:'POST',headers:{'content-type':'application/json'},body,signal:AbortSignal.timeout(18000)});
     if(!res.ok)throw Error();
     const d=await res.json();if(id!==seq)return;
     if(event&&!sample){

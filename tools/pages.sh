@@ -55,6 +55,13 @@ publish_lesson 30단계_배포_대기와_긴급_복구.html direct.html
 node cafe-3d/publish.cjs "$RUNNER_TEMP/site/cafe-3d" --home
 
 # 별도 가맹점 운영실은 공개용 번들과 검토한 소스 원문만 내보낸다.
+# 마트는 공개 실습과 단계별 자료만 복사한다.
+test ! -L retail || exit 1
+mkdir -p "$RUNNER_TEMP/site/retail"
+for file in index.html app.js supply.js style.css guide.html guide.js lessons.json; do
+  publish_lesson "retail/$file" "retail/$file"
+done
+
 # 금융센터는 예제와 실습 화면, 검증한 교재만 공개한다.
 test ! -L finance || exit 1
 mkdir -p "$RUNNER_TEMP/site/finance"

@@ -163,6 +163,24 @@ window.StreetCloud=(()=>{
       localStorage.setItem(financeKey,JSON.stringify(after));return true;
     });
   }
+  // 마트의 주차 혜택과 이력은 같은 키로 기록해 부분 저장을 막는다.
+  const cartKey='retail.v1.'+owner.room;
+  function retail(){
+    try{
+      const data=JSON.parse(localStorage.getItem(cartKey)??'{"log":[],"parking":0}');
+      return Array.isArray(data.log)&&data.log.length<=300&&[0,30,60].includes(data.parking)?data:null;
+    }catch{return null}
+  }
+  async function appendRetail(before,after,current){
+    if(!navigator.locks||!Array.isArray(after?.log)||after.log.length!==before.log.length+1||after.log.length>300)return false;
+    return navigator.locks.request(financeKey,()=>{
+      if(expired||owner.until<=Date.now()||!current()||JSON.stringify(before)!==JSON.stringify(retail()))return false;
+      if(JSON.stringify(before.log)!==JSON.stringify(after.log.slice(0,-1))||![0,30,60].includes(after.parking))return false;
+      const supply={version:after.log.length,rack:after.items.reduce((n,r)=>n+r.rack,0),
+        jobs:after.items.filter(r=>r.pending).map(r=>({sku:r.id,no:r.pending.no,option:r.option,qty:r.pending.qty,ready:!!r.pending.ready}))};
+      localStorage.setItem(cartKey,JSON.stringify({log:after.log,parking:after.parking,supply}));return true;
+    });
+  }
   async function ticketOrdinal(code){
     // 하나의 방을 공유한 탭이 동시에 열려도 같은 예매에는 같은 익명 순번을 쓴다.
     const key=financeKey+'.aliases';
@@ -176,6 +194,6 @@ window.StreetCloud=(()=>{
       items.push(code);localStorage.setItem(key,JSON.stringify(items));return items.length;
     });
   }
-  return {relay,read,bridge,ticketOrdinal,finance,appendFinance,festival,appendCity,journal,receive,production,advance,get expired(){return expired},event:event=>call('event',{event}),
+  return {relay,read,bridge,ticketOrdinal,retail,appendRetail,finance,appendFinance,festival,appendCity,journal,receive,production,advance,get expired(){return expired},event:event=>call('event',{event}),
     trace:(shop,id)=>call('trace',{shop,id}),statement:()=>call('statement')};
 })();

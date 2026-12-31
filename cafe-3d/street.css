@@ -609,3 +609,14 @@ body:has(dialog[open]) #financeStore{display:none}
  #financeStore span{display:none}
  #financeStore{left:calc(50% - 100px);min-width:48px}
 }
+/* 카트 입구는 모바일에서도 결제 도구와 겹치지 않게 분리한다. */
+#retailStore{position:absolute;left:var(--pad);top:calc(max(var(--pad),env(safe-area-inset-top)) + 128px);min-height:48px;padding:0 14px;white-space:nowrap}
+#retailStore svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+body:has(dialog[open]) #retailStore{display:none}
+#retailLine{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}
+#retailLine div{flex:1;min-width:150px}
+#retailOpen{background:#14463a;color:white;padding-inline:14px;border-radius:24px;min-height:48px;font-weight:750}
+#retailStatus{font-size:14px;line-height:1.55;margin-top:4px}
+@media(min-width:1261px) and (min-height:541px){#retailStore{left:calc(var(--pad) + 132px);top:calc(max(var(--pad),env(safe-area-inset-top)) + 72px)}}
+@media(max-width:740px) and (min-height:541px){#retailStore{top:calc(max(14px,env(safe-area-inset-top)) + 176px);font-size:14px;padding-inline:10px}}
+@media(max-height:540px){#retailStore{top:127px;left:calc(50% + 52px);padding-inline:8px;font-size:13px}#retailStore svg{display:none}}
