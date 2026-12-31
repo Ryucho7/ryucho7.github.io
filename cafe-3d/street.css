@@ -389,3 +389,79 @@ body[data-hq] :is(#serviceDock,main nav,#dev),body:has(#hqRoom[open]) #hqEntranc
  #hqEntrance span{display:none}
  #enterHQ{min-height:48px}
 }
+
+/* 본사 현황판은 매장 주문 장부와 같은 금액·단위를 표시하고 실습 창과 스크롤을 분리한다. */
+.hqViews{display:flex;gap:8px;border-bottom:1px solid var(--line);padding-inline:4%}
+.hqViews button{flex:1;border-radius:0;min-height:50px;color:#486057;position:relative}
+.hqViews button[aria-pressed=true]{color:var(--green)}
+.hqViews button[aria-pressed=true]:after{content:"";position:absolute;bottom:0;left:0;right:0;height:3px;background:currentColor}
+#hqCount{font-size:14px;font-variant-numeric:tabular-nums}
+#hqReport{min-height:0;flex:1;overflow:auto;scrollbar-width:thin;padding:16px 4% 32px;font-variant-numeric:tabular-nums;line-height:1.45;overscroll-behavior:contain}
+#hqReport:focus-visible,.hqViews button:focus-visible{outline-offset:-3px}
+#hqReport h3{font-size:18px;margin:0;font-weight:750}
+.hqLine,.hqTotals,.hqStockHead>div{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#hqState,#hqTime,.hqHelp,#hqReceipts p,#hqRecent p,.hqFold p,#hqCaption,.hqTotals span{font-size:14px;color:#486057}
+#hqState{display:flex;align-items:center;gap:7px;font-weight:700;color:#126248}
+#hqState:before{content:"";background:currentColor;width:8px;height:8px;border-radius:50%}
+#hqState.stale,#hqStock td.low{color:#a43b19}
+.hqLead{margin:16px 0 10px;align-items:flex-end;flex-wrap:wrap}
+#hqAmount{display:block;font-size:clamp(26px,3.2vw,36px);line-height:1.2;letter-spacing:-.035em}
+.hqSplit{font-size:14px;min-width:42%}
+.hqSplit div{display:flex;justify-content:space-between;gap:12px}
+.hqRatio{height:8px;border-radius:4px;overflow:hidden;background:#c45830}
+#hqShare{height:100%;background:#13735c}
+.hqRatio.empty{background:var(--line)}
+.hqTotals{margin:12px 0 18px;align-items:flex-start}
+.hqTotals>div{flex:1;display:grid;gap:2px}
+.hqTotals>div+div{text-align:right}
+.hqTotals strong{font-size:15px}
+.hqTotals strong:before{content:"";display:inline-block;width:10px;height:10px;background:#13735c;margin-right:6px;border-radius:3px}
+.hqTotals>div+div strong:before{background:#c45830}
+.hqTotals b{font-size:21px}
+#hqRecent{background:#e4efdf;border-radius:16px;padding:14px 16px;font-size:15px}
+#hqRecent p,#hqReceipts p{margin:2px 0 6px}
+#hqRecent b,#hqReceipts b{white-space:nowrap}
+.hqUsage{color:#805220;font-size:14px;font-weight:650;margin-top:2px}
+.hqStockHead{margin-top:16px}
+.hqStockHead button{padding:0 18px;background:#e9ede0}
+.hqStockHead button[aria-pressed=true]{background:var(--green);color:white}
+#hqStock{width:100%;border-collapse:collapse;font-size:15px}
+#hqCaption{text-align:left;padding:4px 0 12px}
+#hqStock td,#hqStock th{border-bottom:1px solid var(--line);text-align:right;padding:10px 3px}
+#hqStock th:first-child{text-align:left;padding-left:0}
+#hqStock thead th{font-size:14px;color:#486057;padding-top:2px}
+#hqStock td:last-child{font-weight:750}
+#hqStock meter{display:block;margin-left:auto;width:100%;height:10px;max-width:90px}
+#hqStock meter::-webkit-meter-bar{background:#dce4d6;border:0}
+#hqStock meter::-webkit-meter-optimum-value{background:#13735c}
+#hqStock .low meter::-webkit-meter-optimum-value{background:#ba4821}
+.hqFold{margin:4px 0 24px}
+.hqFold summary{line-height:48px;cursor:pointer;font-weight:700}
+.hqFold .hqLine{align-items:flex-start;font-size:14px;padding-top:8px}
+.hqFold span{text-align:right}
+#hqReceipts article{padding:14px 0;border-bottom:1px solid var(--line)}
+.hqHelp{margin:20px 0 0}
+#hqWindow{display:inline-flex;align-items:center;min-height:48px;margin-left:auto;margin-right:16px;color:var(--milk);font-weight:650;text-underline-offset:4px}
+#hqWindow:focus-visible{outline-color:#ffd385}
+@media(max-width:370px){
+ .hqBar h2{font-size:17px}
+ #hqWindow{font-size:14px;margin-right:10px}
+ #leaveHQ{font-size:14px;padding-inline:10px}
+}
+@media(max-width:850px){
+ .hqViews button{padding-inline:2px;font-size:15px;gap:5px}
+ #hqReport{padding-top:12px}
+ .hqLead{margin-top:12px}
+ .hqLead h3{font-size:16px}
+ .hqTotals span,.hqTotals strong,#hqCount{font-size:13px}
+ #hqReport .hqTotals b{font-size:18px}
+ #hqRecent{padding:12px}
+ #hqStock{font-size:14px}
+ .hqStockHead button{padding-inline:14px}
+}
+@media(max-width:380px),(min-width:741px) and (max-width:870px),(max-height:540px){
+ .hqSplit{flex:1 0 100%;display:flex;gap:8px;flex-wrap:wrap}
+ .hqSplit div{gap:5px}
+ #hqRecent .hqLine,#hqReceipts .hqLine{flex-wrap:wrap;gap:2px 8px}
+ #hqStock td{font-size:13px}
+}

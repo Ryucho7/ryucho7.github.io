@@ -40,6 +40,8 @@ if(!live&&!preview)throw Error('tools/pages.sh 결과 폴더를 CITY_PREVIEW로 
         assert.equal(await page.isVisible('#hqRoom'),false);
         await page.mouse.click(width/2,height*.61);
       }
+      await page.waitForSelector('#hqReport');
+      await page.click('#showLabs');
       await page.waitForSelector('#hqFrame');
       const frame=page.frame({url:/\/flow-city\/office\.html/});
       assert.ok(frame);

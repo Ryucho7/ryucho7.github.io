@@ -5,7 +5,7 @@ function mountStreet(cafe,view,getPeriod){
   const cloud=window.StreetCloud,web=cloud&&!cloud.relay;
   const server=web||document.documentElement.hasAttribute('data-server');
   const spring=web||document.documentElement.hasAttribute('data-spring');
-  let internetLinks=[],bridgeDown=false,observedAt=0;
+  let internetLinks=[],bridgeDown=false,observedAt=0,lastRead=0,checked=false;
   const {won}=MenuView,{stores,menus,seated,channels,stages}=Town;
   const sections={kiosk:'키오스크',qr:'QR 주문',pos:'POS',wait:'웨이팅',table:'테이블오더',did:'DID',sales:'마감'};
   if(spring)sections.manage='매장 관리';
@@ -30,7 +30,7 @@ function mountStreet(cafe,view,getPeriod){
     const incoming=spring&&db.shops&&payload.db.orders.find(o=>o.shop===shop&&o.channel==='qr'&&o.number>db.serial[shop]);
     if(links[shop]!==payload.links[shop])stamp='';
     db=payload.db;links=payload.links;offset=payload.now-Date.now();clockVersion=rev;connected=true;
-    observedAt=payload.now;
+    observedAt=payload.now;lastRead=performance.now();
     if(incoming&&!busy&&!document.hidden&&watchScene&&step(incoming)<3){
       if(suite.open&&tab==='qr'&&!mode)suite.close();
       if(!document.querySelector('dialog[open]')&&incoming.auto&&incoming.at<=now())cafe?.follow();
@@ -49,7 +49,7 @@ function mountStreet(cafe,view,getPeriod){
       if(!res.ok)throw Error();
       setDb(await res.json(),rev);
     }catch{if(rev>=clockVersion){connected=false;refresh()}}
-    finally{reading=false}
+    finally{reading=false;checked=true}
   }
   // 결과가 불명확할 때는 전송하지 않고 조회한다. 손님이 직접 재시도해도 초안의 번호와 수량을 유지한다.
   async function dispatch(cmd){
@@ -93,7 +93,14 @@ function mountStreet(cafe,view,getPeriod){
   // 본사는 주문을 받지 않는다. 마지막 매장과 카메라를 보관하고 기존 주문 조회를 계속한다.
   const hq=$('hqRoom'),frame=$('hqFrame'),city='https://ryucho7.github.io';
   const projects=['sync','stock','traffic','search','deploy'];
-  let atHQ=false;
+  let atHQ=false,labReady=false,labIndex=0,lastCount=0;
+  const report=mountShopReport(cafe,()=>({db,server,connected,observedAt,lastRead,checked,expired:cloud?.expired}));
+  if(server){
+    $('hqWindow').href=location.pathname;
+    $('hqWindow').hidden=false;
+  }
+  // 같은 장부를 읽는 창에서만 갱신한다. 프로젝트 실습 프레임에 직원 장부나 식별자를 넘기지 않는다.
+  setInterval(report.tick,350);
   function showHQ(active){
     atHQ=active;
     document.body.toggleAttribute('data-hq',active);
@@ -109,11 +116,23 @@ function mountStreet(cafe,view,getPeriod){
     if(!atHQ||hq.open)return;
     hq.showModal();
     cafe?.headquarters(true,true);
+    // 외출 중 새 주문이 있으면 현황을 먼저 보여 주고 실습 입력은 그대로 둔다.
+    if(db.orders.length!==lastCount||!$('hqReport').hidden)selectHQ(false);
+    else cafe?.project(labIndex);
+  }
+  function selectHQ(labs){
+    $('showReport').setAttribute('aria-pressed',!labs);
+    $('showLabs').setAttribute('aria-pressed',labs);
+    $('hqReport').hidden=labs;
+    frame.hidden=!labs||!labReady;
+    $('hqLoading').hidden=!labs||labReady;
+    if(!labs){$('hqReport').scrollTop=0;report.show();return}
+    cafe?.project(labIndex);
     // 장부 키와 검색 문자열을 전달하지 않는다. 닫았다 열어도 새 요청을 보내지 않는다.
     if(!frame.hasAttribute('src')){
       frame.src=city+'/flow-city/office.html';
       setTimeout(()=>{
-        if(frame.hidden)$('hqLoading').querySelector('p').textContent='운영실 연결이 지연되고 있어요. 인터넷 연결을 확인해 주세요.';
+        if(!labReady)$('hqLoading').querySelector('p').textContent='운영실 연결이 지연되고 있어요. 인터넷 연결을 확인해 주세요.';
       },12000);
     }
   }
@@ -123,14 +142,19 @@ function mountStreet(cafe,view,getPeriod){
     if(e.data?.type!=='flow-office')return;
     const index=projects.indexOf(e.data.project);
     if(index<0)return;
-    frame.hidden=false;$('hqLoading').hidden=true;
-    cafe?.project(index);
+    labReady=true;labIndex=index;
+    if($('hqReport').hidden){
+      frame.hidden=false;$('hqLoading').hidden=true;
+      cafe?.project(index);
+    }
   });
+  $('showReport').onclick=()=>selectHQ(false);
+  $('showLabs').onclick=()=>selectHQ(true);
   $('hqStore').onclick=()=>{if(!busy){if(atHQ)enterHQ();else showHQ(true)}};
   $('world').addEventListener('headquarters',enterHQ);
   $('enterHQ').onclick=enterHQ;
   $('leaveHQ').onclick=()=>hq.close();
-  hq.onclose=()=>{showHQ(false);$('hqStore').focus({preventScroll:true})};
+  hq.onclose=()=>{lastCount=db.orders.length;showHQ(false);$('hqStore').focus({preventScroll:true})};
   function open(name,sub=''){
     if(busy)return;
     mode=sub;tab=name;note('');
@@ -328,7 +352,10 @@ function mountStreet(cafe,view,getPeriod){
     }
   }
   const params=new URLSearchParams(location.search);
-  if(params.get('hq')==='1'&&!['dev','qr','pos'].some(k=>params.has(k)))showHQ(true);
+  if(['1','live'].includes(params.get('hq'))&&!['dev','qr','pos'].some(k=>params.has(k))){
+    showHQ(true);
+    if(params.get('hq')==='live')enterHQ();
+  }
   refresh();poll();setInterval(refresh,300);
   if(server){
     // 알림에는 주문 정보가 없다. 끊김·복귀와 커밋 후 응답 유실도 주기적 원장 조회로 보완한다.
@@ -361,4 +388,130 @@ function mountStreet(cafe,view,getPeriod){
     return res.json();
   }
   return {open,counter,shop:()=>shop,snapshot,history,pick};
+}
+
+// 매장별 실습용 기초 수량과 메뉴 한 개당 사용량. 단가나 판매 여부는 바꾸지 않는다.
+// 같은 원료는 한 매장 안에서만 합치고, 같은 메뉴라도 카페와 식당의 재고를 분리한다.
+const shopSupplies=[
+  [['원두',900,'g'],['우유',3600,'mL'],['말차',200,'g'],['딸기청',900,'g'],['크루아상',20,'개'],['딸기 케이크',16,'조각']],
+  [['파스타면',3000,'g'],['토마토소스',2400,'g'],['버섯',900,'g'],['생크림',1800,'mL'],['밥',4000,'g'],['달걀',40,'개'],['샐러드 채소',1800,'g'],['레몬청',1200,'mL'],['딸기 케이크',12,'조각']]
+];
+const shopRecipes={
+  coffee:{원두:18},latte:{원두:18,우유:180},matcha:{말차:10,우유:180},berry:{딸기청:45,우유:180},
+  bread:{크루아상:1},cake:{'딸기 케이크':1},pasta:{파스타면:100,토마토소스:120},
+  cream:{파스타면:100,버섯:60,생크림:120},rice:{밥:200,달걀:2},salad:{'샐러드 채소':120},lemon:{레몬청:60}
+};
+
+// 원장 전체를 기준으로 재구성한다. 결과 유실 후 재조회, 순서가 바뀐 응답, 장부 복원은 추가 출고가 아니다.
+function shopReport(town,orders,asOf){
+  const shops=shopSupplies.map(list=>({
+    amount:0,delivered:0,count:0,
+    stock:Object.fromEntries(list.map(([name,start,unit])=>[name,{name,start,unit,used:0,left:start}]))
+  }));
+  const seen=new Map(),receipts=[];
+  let amount=0,delivered=0,completed=0;
+  for(const o of orders){
+    const shop=shops[o.shop],menu=town.menus[o.shop],key=o.shop+'/'+o.id;
+    if(!shop||!o.id||!Number.isSafeInteger(o.sum)||o.sum<0||!Number.isSafeInteger(o.number)||
+      !Number.isSafeInteger(o.created)||!Number.isSafeInteger(o.at)||!Object.hasOwn(town.channels,o.channel)||
+      !Array.isArray(o.items)||o.items.length!==menu.length||!o.items.every(n=>Number.isInteger(n)&&n>=0&&n<=10)||
+      o.items.reduce((a,b)=>a+b,0)!==o.qty||o.qty<1||o.qty>10)throw Error('영수증 확인 필요');
+    const signature=[o.number,o.sum,o.channel,...o.items].join('/');
+    if(seen.has(key)){
+      if(seen.get(key)!==signature)throw Error('동일 번호의 영수증 불일치');
+      continue;
+    }
+    seen.set(key,signature);
+    const stage=town.status(o,asOf),used=new Map(),items=[];
+    if(!Number.isInteger(stage)||!town.stages[stage])throw Error('주문 상태 확인 필요');
+    o.items.forEach((qty,i)=>{
+      if(!qty)return;
+      const [name,,kind]=menu[i];
+      items.push(name+' × '+qty);
+      for(const [part,perItem] of Object.entries(shopRecipes[kind])){
+        const row=shop.stock[part],delta=perItem*qty;
+        row.used+=delta;row.left-=delta;
+        used.set(row,(used.get(row)||0)+delta);
+      }
+    });
+    // 전달 완료는 정산 대상이 되는 시점이다. 금액은 현재 메뉴 가격 대신 접수 영수증을 따른다.
+    amount+=o.sum;shop.amount+=o.sum;shop.count++;
+    if(stage===3){delivered+=o.sum;shop.delivered+=o.sum;completed++}
+    receipts.push({shop:o.shop,number:o.number,sum:o.sum,created:o.created,stage,channel:town.channels[o.channel],
+      items:items.join(' · '),change:[...used].map(([r,n])=>r.name+' −'+n.toLocaleString('ko-KR')+r.unit).join(' · ')});
+  }
+  receipts.sort((a,b)=>b.created-a.created||b.number-a.number);
+  return {amount,delivered,completed,shops,receipts};
+}
+if(typeof module!=='undefined')module.exports={shopReport,shopRecipes,shopSupplies};
+
+// 화면 갱신 실패가 주문 접수 결과에 영향을 주지 않도록 본사는 독립적인 읽기 전용 구독자로 둔다.
+function mountShopReport(cafe,read){
+  const $=id=>document.getElementById(id),{won}=MenuView;
+  const fmt=n=>n.toLocaleString('ko-KR');
+  const clock=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+  const update=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value};
+  const write=(id,html)=>{if($(id).innerHTML!==html)$(id).innerHTML=html};
+  let report,selected=null,signature='',monitor='';
+  function stock(){
+    if(!report)return;
+    const index=selected??report.receipts[0]?.shop??0,rows=report.shops[index].stock;
+    $('stockCafe').setAttribute('aria-pressed',index===0);
+    $('stockBistro').setAttribute('aria-pressed',index===1);
+    update('hqCaption',Town.stores[index]+' · 접수 기준 모의 재고');
+    const amount=(n,r)=>fmt(n)+r.unit;
+    write('hqItems',Object.values(rows).map(r=>{
+      const low=r.left<=r.start*.2;
+      const left=r.left<0?'부족 '+amount(-r.left,r):r.left===0?'소진':amount(r.left,r);
+      return '<tr><th scope="row">'+r.name+'</th><td>'+amount(r.start,r)+'</td><td>'+(r.used?'−'+amount(r.used,r):'—')+
+        '</td><td class="'+(low?'low':'')+'">'+left+'<meter min="0" max="'+r.start+'" value="'+Math.max(0,r.left)+'" aria-label="'+r.name+' 잔량"></meter></td></tr>';
+    }).join(''));
+    write('hqRecipe',Town.menus[index].map(([name,,kind])=>'<div class="hqLine"><b>'+name+'</b><span>'+
+      Object.entries(shopRecipes[kind]).map(([part,n])=>part+' '+amount(n,rows[part])).join(' · ')+'</span></div>').join(''));
+  }
+  $('stockCafe').onclick=()=>{selected=0;stock()};
+  $('stockBistro').onclick=()=>{selected=1;stock()};
+  function row(o,recent){
+    return '<div class="hqLine"><strong>'+(recent?'최근 · ':'')+Town.stores[o.shop]+' '+o.number+'번</strong><b>+'+won(o.sum)+'</b></div>'+
+      '<p>'+clock.format(o.created)+' · '+o.channel+' · '+Town.stages[o.stage]+'</p><div>'+o.items+'</div><div class="hqUsage">'+o.change+'</div>';
+  }
+  function draw(){
+    const {receipts,amount,delivered,shops}=report;
+    update('hqAmount',won(amount));update('hqDelivered',won(delivered));update('hqPending',won(amount-delivered));
+    $('hqShare').style.width=(amount?shops[0].amount*100/amount:0)+'%';
+    $('hqShare').parentElement.classList.toggle('empty',!amount);
+    write('hqTotals',shops.map((s,i)=>'<div><strong>'+Town.stores[i]+' · '+s.count+'건</strong><b>'+won(s.amount)+
+      '</b><span>전달 완료 '+won(s.delivered)+'</span></div>').join(''));
+    write('hqRecent',receipts.length?row(receipts[0],true):'아직 주문이 없어요. 카페나 식당에서 주문하면 금액과 사용한 재료가 여기에 표시돼요.');
+    write('hqReceipts',receipts.length?receipts.map(o=>'<article>'+row(o,false)+'</article>').join(''):'<p>접수된 주문이 없어요.</p>');
+    stock();$('hqFigures').hidden=false;
+  }
+  function tick(){
+    if(!$('hqRoom').open||document.hidden)return;
+    const {db,connected,server,observedAt,lastRead,expired,checked}=read();
+    const valid=!server||observedAt>0;
+    const stale=server&&(!connected||performance.now()-lastRead>8500);
+    const time=server?observedAt:Date.now();
+    let state=expired?'체험 종료 · 새로고침 필요':!server?'오프라인 체험':!valid&&!checked?'장부 연결 중':
+      stale?(valid?'연결 끊김 · 마지막 조회':'연결 재시도 중'):'실시간 연결';
+    let issue=stale&&checked;
+    if(valid){
+      // 서버 장부는 서버가 조회한 시각까지만 확정한다. 오프라인 시연만 이 기기 시계를 쓴다.
+      const key=[db.revision,...db.orders.map(o=>Town.status(o,time))].join('/');
+      try{
+        if(key!==signature){
+          report=shopReport(Town,db.orders,time);
+          draw();signature=key;
+        }
+        update('hqTime',clock.format(time)+' KST 기준');
+      }catch{
+        issue=true;state='장부 확인 필요';$('hqFigures').hidden=true;signature='';report=null;update('hqTime','');
+      }
+    }
+    update('hqState',state);$('hqState').classList.toggle('stale',issue);
+    update('hqCount',report?(issue?'확인 중':report.receipts.length+'건'):'');
+    const next=issue||!report?state:'접수 '+won(report.amount);
+    if(!$('hqReport').hidden&&monitor!==next){cafe?.salesBoard(next);monitor=next}
+  }
+  return {tick,show(){monitor='';selected=null;tick();stock()}};
 }

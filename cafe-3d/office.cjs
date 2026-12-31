@@ -59,3 +59,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 });
 </script></body>`);
 fs.writeFileSync(path.join(dir,'office.html'),html);
+// 독립 운영실에서도 같은 브라우저의 상점가 장부로 바로 들어간다. 공개 빌드에만 링크를 추가한다.
+html=fs.readFileSync(path.join(dir,'index.html'),'utf8');
+edit('<p class="hint notice">','$&<a href="../cafe-3d/?hq=live" target="_blank" rel="noopener noreferrer">카페·식당 실시간 매출과 재고 ↗</a> · ');
+fs.writeFileSync(path.join(dir,'index.html'),html);

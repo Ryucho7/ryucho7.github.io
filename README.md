@@ -9,6 +9,22 @@
 - [DeliveryFlow](https://github.com/Ryucho7/deliveryflow)는 가상 기사 배정과 위치 이력을 다룹니다.
 - [PayFlow](https://github.com/Ryucho7/payflow)는 가상 지갑의 복식 원장과 부분 환불을 검증합니다.
 
+## 3D 상점가 본사와 Flow City
+
+[본사 매출·재고 현황판](https://ryucho7.github.io/cafe-3d/?hq=live)에서 **주문 창 ↗**을 누르고 두 창을 나란히 열어 보세요. 카페와 식당에서 주문하면 본사에 접수액과 재료 사용량이 반영됩니다. 전달 완료 매출은 별도로 표시합니다. [화면과 집계 코드](cafe-3d/street.js) · [실행과 검증 방법](cafe-3d/실행과_검증.md)
+
+다섯 프로젝트는 [OrderFlow의 franchise 폴더](https://github.com/Ryucho7/orderflow/tree/main/franchise)에 있고 [HQ](https://github.com/Ryucho7/orderflow/tree/main/franchise/HQ)가 운영실을 제공합니다. 각 이름을 누르면 소스가 열립니다.
+
+| 프로젝트 | 실습 |
+| --- | --- |
+| [SyncFlow](https://github.com/Ryucho7/orderflow/tree/main/franchise/SyncFlow) | [연결이 끊긴 매장의 판매와 가격 동기화](https://ryucho7.github.io/flow-city/#sync) |
+| [StockFlow](https://github.com/Ryucho7/orderflow/tree/main/franchise/StockFlow) | [재고 예약과 자동 발주](https://ryucho7.github.io/flow-city/#stock) |
+| [TrafficFlow](https://github.com/Ryucho7/orderflow/tree/main/franchise/TrafficFlow) | [선착순 쿠폰 발급과 중복 방지](https://ryucho7.github.io/flow-city/#traffic) |
+| [SearchFlow](https://github.com/Ryucho7/orderflow/tree/main/franchise/SearchFlow) | [초성 검색과 추천](https://ryucho7.github.io/flow-city/#search) |
+| [DeployFlow](https://github.com/Ryucho7/orderflow/tree/main/franchise/DeployFlow) | [장애 주입과 배포 복구](https://ryucho7.github.io/flow-city/#deploy) |
+
+[60단계 학습 가이드](https://ryucho7.github.io/flow-city/guide.html) · [면접 문답 120개](https://ryucho7.github.io/flow-city/interview.html)
+
 ## 재즈 공연에 가는 날
 
 [시드니 API 실습](https://ryucho7.github.io/studio.html?live=1) · [브라우저 모의 체험](https://ryucho7.github.io/studio.html) · [기존 소스와 비교](https://ryucho7.github.io/studio.html#study) · [기술 면접 24문제](https://ryucho7.github.io/studio.html#interview)

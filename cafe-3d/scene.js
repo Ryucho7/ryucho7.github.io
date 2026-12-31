@@ -497,6 +497,9 @@ function createCafe(canvas) {
     const screen=label(scene,name,cream,hqX,3.02,-.393,3.19,.74);
     screen.visible=i===0;screens.push(screen);
   }
+  // 본사 현황판은 한 장의 캔버스만 갱신한다. 장부 확인 전에는 0원을 표시하지 않는다.
+  const salesDisplay=decal(scene,hqX,3.02,-.393,3.84,.74,()=>{});
+  salesDisplay.visible=false;
   box(hall,oak,0,.62,.54,4.42,1.07,.8,.09);
   box(hall,ivory,0,1.15,.54,4.49,.16,.91,.056);
   box(hall,jade,0,.64,.96,2.13,.65,.09,.055);
@@ -735,7 +738,13 @@ function createCafe(canvas) {
       if(!headquarters){hqAngle=.29;hqPitch=width<=740 ? .32 : .18;hqZoom=1}
       headquarters=active;room=inside;followUntil=0;lightPosition();compose();
     },
-    project(index){screens.forEach((s,i)=>s.visible=i===index);dirty=true},
+    salesBoard(text){
+      const map=salesDisplay.material.map,{width:w,height:h}=map.image,ctx=map.image.getContext('2d');
+      ctx.clearRect(0,0,w,h);ctx.fillStyle=cream;ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.font='bold '+Math.round(h*.76)+'px Arial, sans-serif';ctx.fillText(text,w/2,h*.54,w*.98);
+      map.needsUpdate=true;salesDisplay.visible=true;screens.forEach(s=>s.visible=false);dirty=true;
+    },
+    project(index){salesDisplay.visible=false;screens.forEach((s,i)=>s.visible=i===index);dirty=true},
     follow(){if(!paused&&!headquarters){followUntil=performance.now()+14000;compose()}},
     store(index){
       shop=index;tray.visible=!index;view(false);lightPosition();

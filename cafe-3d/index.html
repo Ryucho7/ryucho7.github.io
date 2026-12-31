@@ -56,7 +56,7 @@
   <button id="hqStore" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21h20M5 21V3h14v18M9 7h1m4 0h1m-6 4h1m4 0h1m-5 10v-6h4v6"/></svg>본사</button>
  </div>
  <div id="hqEntrance" class="pill" hidden>
-  <span>동기화 · 재고 · 쿠폰 · 검색 · 배포</span>
+  <span>매출·재고 현황과 프로젝트 실습</span>
   <button id="enterHQ" class="primary" aria-haspopup="dialog">본사 들어가기 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
  </div>
  <div class="hint" aria-hidden="true"><svg><use href="#move"/></svg>드래그로 둘러보기</div>
@@ -150,9 +150,43 @@
 <!-- 운영실은 최초 입장 때만 불러오고, 닫아도 미확정 명령과 입력을 유지한다. -->
 <dialog id="hqRoom" aria-labelledby="hqTitle">
  <div class="hqBar"><h2 id="hqTitle">본사 운영실</h2>
+  <a id="hqWindow" target="_blank" rel="noopener noreferrer" aria-label="상점가 주문 창 열기" hidden>주문 창 ↗</a>
   <button id="leaveHQ" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>상점가로</button>
  </div>
- <div id="hqLoading" role="status"><p>본사 운영실을 열고 있어요.</p>
+ <div class="hqViews" role="group" aria-label="본사 화면">
+  <button id="showReport" aria-pressed="true" aria-controls="hqReport">매출·재고 <span id="hqCount"></span></button>
+  <button id="showLabs" aria-pressed="false" aria-controls="hqFrame">프로젝트 실습</button>
+ </div>
+ <section id="hqReport" aria-label="두 매장 매출과 재고" tabindex="0">
+  <div class="hqLine"><span id="hqState" role="status">장부 연결 중</span><time id="hqTime"></time></div>
+  <div id="hqFigures" hidden>
+   <div class="hqLine hqLead">
+    <div><h3>두 매장 접수액</h3><strong id="hqAmount"></strong></div>
+    <div class="hqSplit"><div>전달 완료 매출 <b id="hqDelivered"></b></div><div>진행 중 <b id="hqPending"></b></div></div>
+   </div>
+   <div class="hqRatio" aria-hidden="true"><div id="hqShare"></div></div>
+   <div class="hqTotals" id="hqTotals"></div>
+   <div id="hqRecent" aria-live="polite" aria-atomic="true"></div>
+   <div class="hqLine hqStockHead"><h3>재고 변동</h3>
+    <div role="group" aria-label="재고 조회 매장">
+     <button id="stockCafe" aria-pressed="true">카페</button>
+     <button id="stockBistro" aria-pressed="false">식당</button>
+    </div>
+   </div>
+   <table id="hqStock"><caption id="hqCaption"></caption>
+    <thead><tr><th scope="col">품목</th><th scope="col">시작</th><th scope="col">사용</th><th scope="col">잔량</th></tr></thead>
+    <tbody id="hqItems"></tbody>
+   </table>
+   <details class="hqFold"><summary>메뉴별 재료 사용 기준</summary>
+    <p>한 개를 접수할 때 아래 수량을 차감해요. 기초 재고와 레시피는 실습용입니다. 부족분은 따로 표시하고 주문은 계속 받아요.</p>
+    <div id="hqRecipe"></div>
+   </details>
+   <h3>두 매장 주문 내역</h3>
+   <div id="hqReceipts"></div>
+  </div>
+  <p class="hqHelp">이번 상점가 장부의 모의 주문만 집계해요. 전달 완료 매출은 수수료 차감 전 금액입니다. 부산점 재고 실습은 별도로 진행돼요.</p>
+ </section>
+ <div id="hqLoading" role="status" hidden><p>본사 운영실을 열고 있어요.</p>
   <a href="https://ryucho7.github.io/flow-city/" target="_blank" rel="noopener noreferrer">Flow City 새 창에서 열기 ↗</a>
  </div>
  <iframe id="hqFrame" title="Flow City 프로젝트 5개 실습" referrerpolicy="no-referrer" hidden></iframe>
