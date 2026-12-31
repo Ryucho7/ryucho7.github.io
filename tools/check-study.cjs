@@ -37,7 +37,8 @@ const root=path.resolve(process.argv[2]),base='https://preview.invalid',errors=[
     }
    }else assert(['https://ryucho7.github.io','https://github.com'].includes(u.origin));
   }
-  for(let n=15;n<=18;n++)assert.equal(await $('#s'+n+' .links a').first().getAttribute('href'),'https://ryucho7.github.io/ticketflow/guide.html#s'+n);
+  for(let n=15;n<=30;n++)assert.equal(await $('#s'+n+' .links a').first().getAttribute('href'),'./lessons/'+n+'.html');
+  for(let n=15;n<=18;n++)assert.equal(await $('#s'+n+' .links a').nth(1).getAttribute('href'),'https://ryucho7.github.io/ticketflow/guide.html#s'+n);
   for(const width of [1360,880,390,320]){
    await page.setViewportSize({width,height:820});
    await open('?range=1-30');

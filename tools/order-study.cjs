@@ -2,6 +2,7 @@
 // 새 자료는 아래 목록에 명시해야 하며 저장소나 개인 파일을 통째로 복사하지 않는다.
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
+const notes=require('./note-controls.cjs');
 const revision='a213c9dd62cb39b2047d7dcdf15fff358899122d';
 const source='https://github.com/Ryucho7/orderflow/blob/'+revision+'/';
 const names={
@@ -62,11 +63,27 @@ for(const [name,slug] of Object.entries(names)){
       .replace('현재 로컬 소스로','학습 자료 버전의 GitHub 소스로')
       .replace('실제 소스 파일 링크까지 사용하려면 저장소를 같은 폴더 구조로 복제해 주세요.','GitHub 소스 링크는 인터넷에 연결해 열어 주세요.');
     if(!body.includes('class="interview"'))throw Error('상단 메뉴 확인 필요 '+name);
+    // 첫 과정의 기존 세부 실습을 유지하고 예매 과정으로 이어지는 출구를 둔다.
+    if(slug==='14.html'||slug==='14-5.html'){
+      body=body.replace('<a class="primary" href="index.html">학습 목차로 돌아가기　→</a>', '<a href="index.html">학습 목차</a>')
+        .replace('</footer>','<a class="primary" href="../lessons/15.html">15단계 예매 모니터링　→</a></footer>');
+    }
+    body=body.replace('</nav><div class="toc">','<a href="../study.html"><span>☰</span>전체 1~105단계</a><a href="../lessons/15.html"><span>15</span>예매부터 이어 읽기</a></nav><div class="toc">');
+    if(/^\d\d\.html$/.test(slug)){
+      const n=parseInt(slug,10);
+      body=body.replace('<body>',`<body data-step="${n}">`)
+        .replace(' / 14</div>', ' / 105</div>')
+        .replace('<div class="label navlabel">',()=>notes.picker(n)+'<div class="label navlabel">')
+        .replace('<footer>',()=>notes.progress(n)+'<footer>')
+        .replace('</body>',()=>`<script>${notes.script}</script></body>`);
+      if(!body.includes('id="jump"'))throw Error('단계 선택 누락 '+slug);
+    }
     if(slug==='index.html')body=body.replace('<section id="part0"',
-      '<div class="study-links"><a href="../interview.html#q81">백엔드 면접 300문제</a><a href="../study.html">전체 학습 목차 · 1~105단계</a><a href="../study.html#s15">15단계부터 이어 보기</a></div><section id="part0"');
+      '<div class="study-links"><a href="../interview.html#q81">백엔드 면접 300문제</a><a href="../study.html">전체 학습 목차 · 1~105단계</a><a href="../lessons/15.html">15단계부터 이어 보기</a></div><section id="part0"');
   }
   if(slug==='study.css')body+='\n/* 게시본에서도 좁은 화면에서는 전체 목차와 인쇄를 함께 유지한다. */\n'+
     '.toolbar,.toolbar .right,.study-links{flex-wrap:wrap}.toolbar .interview,.study-links a{display:inline-flex;min-height:48px;align-items:center;color:var(--teal);font-weight:700}.study-links{display:flex;gap:0 24px;margin:16px 0}.toolbar .interview:hover{text-decoration:underline}'+
     '@media(max-width:550px){.toolbar,.toolbar .right{gap:8px}.toolbar .right{flex:1;justify-content:flex-end}.toolbar button{font-size:14px;padding-inline:6px}.toolbar .right a{font-size:14px}}@media print{.study-links{display:none}}\n';
+  if(slug==='study.css')body+=notes.style;
   fs.writeFileSync(path.join(out,slug),body,{flag:'wx'});
 }

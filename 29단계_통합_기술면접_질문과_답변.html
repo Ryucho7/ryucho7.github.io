@@ -7864,6 +7864,14 @@ function select(i,focus=false){
   links.replaceChildren();
   for(const [path,page] of Object.entries(earlyPages)){
     if(!page.ids.includes(i+1))continue;
+    // 원래 실습 주소를 보존하면서 같은 문항에서 연속 학습서로도 돌아간다.
+    const chapter=Number(page.label.match(/^(\d+)단계$/)?.[1]);
+    if(chapter>=15&&chapter<=30){
+      const note=document.createElement('a');
+      note.href='./lessons/'+chapter+'.html';
+      note.textContent=chapter+'단계 코드와 설명';
+      links.append(note);
+    }
     const a=document.createElement('a');
     a.href=path==='interview.html'?localLink('./study.html#s29'):path.startsWith('ticketflow/')?'https://ryucho7.github.io/'+path:localLink('./'+path);
     if(lesson&&a.href===byId('lesson').href){

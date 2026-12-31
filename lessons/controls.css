@@ -1,0 +1,8 @@
+/* 학습서 전체의 단계 선택과 진도 조작은 같은 크기로 표시한다. */
+#nav label{display:block;margin:14px 10px 4px}
+#jump{width:100%;min-height:48px;font:inherit;font-size:14px;border:1px solid #afc4bf;border-radius:6px;background:white;color:var(--ink);padding:0 8px}
+#jump:focus-visible{outline:3px solid #d48c14}
+.progress{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:12px}
+.progress a,.progress label,footer a{display:inline-flex;align-items:center;min-height:48px;gap:8px}
+.progress label{cursor:pointer;font-weight:700}#done{width:20px;height:20px;accent-color:var(--teal)}
+@media print{.progress,#notice{display:none}}

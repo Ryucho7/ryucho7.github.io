@@ -1,20 +1,12 @@
-// 단계 이동, 코드 복사, 예측 문제는 학습 문서 안에서만 처리한다.
+// 단계 이동, 예측 문제는 학습 문서 안에서만 처리한다.
 'use strict';
+(()=>{
 const $=s=>document.querySelector(s);
-$('#jump').onchange=e=>location.href=e.target.value+'.html';
-for(const button of document.querySelectorAll('.copy')){
-  button.onclick=async()=>{
-    const code=button.closest('.source').querySelector('code');
-    try{
-      await navigator.clipboard.writeText(code.textContent);
-      button.textContent='복사 완료';
-    }catch{
-      getSelection().selectAllChildren(code);
-      button.textContent='직접 복사';
-    }
-    setTimeout(()=>button.textContent='코드 복사',1800);
-  };
-}
+// 본문 URL을 바꾸지 않고 14단계와 15단계 사이의 디렉터리만 전환한다.
+$('#jump').onchange=e=>{
+  const n=e.target.value;
+  location.href=Number(n)<15?'../order-study/'+n.padStart(2,'0')+'.html':'../lessons/'+n+'.html';
+};
 for(const button of document.querySelectorAll('[data-answer]')){
   button.onclick=()=>{
     const right=button.dataset.answer==='true';
@@ -50,3 +42,4 @@ if(done)done.onchange=()=>{
 window.addEventListener('pageshow',()=>setTimeout(restore,0));
 window.addEventListener('storage',e=>{if(e.key===key||e.key===null){$('#notice').textContent='';restore()}});
 restore();
+})();

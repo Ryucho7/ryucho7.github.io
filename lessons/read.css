@@ -1,75 +1,19 @@
-/* 목차의 글꼴과 녹색 계열을 이어 쓰고 설명과 해당 코드의 시작선을 맞춘다. */
-@font-face{font-family:Read;src:url(../PretendardVariable.woff2) format('woff2');font-display:swap}
-:root{--green:#08644d;--ink:#163b34;--muted:#49675e;--line:#cfdfd7;--wash:#e4f2e9}
-*{box-sizing:border-box}
-body{margin:0;color:var(--ink);background:#f9fbf8;font:17px/1.72 Read,"Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-header{background:#103e35;color:white}
-main,header nav{width:min(1152px,92%);margin:auto}
-nav,.caption,.progress,.sample,.related,.choices{display:flex;align-items:center;justify-content:space-between;gap:8px}
-header nav{padding:10px 0}
-a{color:var(--green);text-underline-offset:4px;min-height:48px;display:inline-flex;align-items:center;font-size:16px;font-weight:650}
-header a,.caption a{color:inherit;text-decoration:none}
-a:hover{text-decoration:underline;text-decoration-thickness:2px}
-button,select{min-height:48px;padding:8px 16px;font:inherit;font-size:16px;font-weight:620;border:1px solid #99b4a9;border-radius:8px;color:inherit;background:white;cursor:pointer}
-select{max-width:65%;background:#103e35;color:white}
-button:hover{background:var(--wash)}
-:focus-visible{outline:3px solid #d9852d;outline-offset:3px}
-p,h1,h2,h3,pre{margin:0}
-h1,h2,h3{line-height:1.32;letter-spacing:-.035em}
-.intro{padding:40px 0 24px}
-.eyebrow,h2{color:var(--green);font-size:16px;font-weight:720}
-h1{font-size:clamp(30px,4vw,46px);margin:8px 0}
-.intro p{font-size:clamp(18px,2vw,22px);color:var(--muted)}
-.intro .note{font-size:16px;margin-top:16px}
-.related,.sample{justify-content:flex-start;flex-wrap:wrap;gap:0 20px;margin-top:8px}
-.part{display:grid;grid-template-columns:28% minmax(0,1fr);gap:4%;border-top:1px solid var(--line);padding:32px 0}
-h2{display:flex;align-items:baseline;gap:12px;letter-spacing:0}
-h2 span{color:var(--ink);font-size:21px;letter-spacing:-.025em}
-.part p{margin-top:12px}
-.source{background:#102d2c;color:#f0faf7;border-radius:10px;align-self:start;min-width:0}
-.caption{background:#1c403d;padding:2px 8px 2px 18px;font-size:15px;border-radius:10px 10px 0 0}
-.caption a,.caption button{font-size:15px;color:#d2efe2}
-.copy{background:none;border:0;flex:none;padding:8px 10px}
-.copy:hover{background:#31544d}
-pre{font:14px/1.7 Consolas,"Malgun Gothic",monospace;padding:18px 16px;tab-size:2;white-space:pre-wrap;word-break:normal;overflow-wrap:anywhere}
-code{font:inherit}
-.line{position:relative;display:inline-block;vertical-align:top;width:100%;padding-left:4ch;min-height:1.7em}
-.line:before{content:attr(data-number);color:#99b6ad;position:absolute;left:0;width:3ch;text-align:right;user-select:none}
-.keyword{color:#ffc580}.literal{color:#99ebca}.comment{color:#aec4c0}
-.sample{margin:0 0 24px}
-.quiz{background:var(--wash);padding:28px 32px;border-radius:12px}
-h3{font-size:22px;margin:16px 0}
-.choices{justify-content:flex-start;flex-wrap:wrap}
-.choices button{text-align:left}
-[aria-pressed=true][data-answer=true]{color:white;background:var(--green)}
-[aria-pressed=true][data-answer=false]{color:#842c1c;background:#fff4ef;border-color:currentColor}
-#feedback:not(:empty){display:inline-block;margin-top:16px}
-.practice{padding:32px 0 12px;border-bottom:1px solid var(--line)}.practice p{margin-top:12px}#question{scroll-margin-top:80px}
-.progress{margin-top:16px;flex-wrap:wrap}
-label{display:inline-flex;gap:8px;align-items:center;min-height:48px;cursor:pointer;font-weight:650}
-input{accent-color:var(--green);width:21px;height:21px;margin:0}
-#notice{font-size:15px;min-height:26px;color:var(--muted);text-align:right}
-main nav{border-top:1px solid var(--line);padding:24px 0 48px;align-items:flex-start}
-main nav a{display:block;text-decoration:none;width:48%}
-main nav a:last-child{text-align:right}
-strong{display:block;font-size:18px;color:var(--ink)}
-/* 질문과 난이도를 함께 읽고 한 번에 해당 답변으로 이동한다. */
-.interviews{padding:24px 0 16px;border-bottom:1px solid var(--line)}
-.interviews h2{margin-bottom:8px}
-.interviews a{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:4px 16px;padding:10px 0}
-.interviews a span{min-width:100px;color:var(--muted);font-size:15px}
-@media(max-width:860px){
-  .part{grid-template-columns:minmax(0,1fr);gap:16px;padding:24px 0}
-  .intro{padding:24px 0 16px}
-  .part p{margin-top:8px}
-  .quiz{padding:20px 16px}
-}
-@media(max-width:560px){
-  body{font-size:16px}main,header nav{width:calc(100% - 32px)}
-  select{padding-inline:8px;font-size:15px}
-  .caption{padding-inline:12px 4px}.caption a,.copy{font-size:14px}
-  pre{font-size:13px;padding:14px 10px 14px 6px}
-  .choices{display:grid}.choices button{width:100%}
-  h2 span,h3{font-size:19px}strong{font-size:16px}
-}
-@media print{header,.copy,.progress,main nav,.sample{display:none}.part,.quiz{break-inside:avoid}.source,.caption,.caption a,pre span,.line:before{background:white;color:black}#reason[hidden]{display:inline}}
+/* 1단계의 공통 서체와 목차를 쓰고 코드의 행 번호, 실습과 진도 표시만 더한다. */
+#part0{margin-top:0}
+.compare a{display:inline-block;padding-block:4px}
+.code pre,.code pre code{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all}
+.line{position:relative;display:inline-block;vertical-align:top;width:100%;padding-left:5ch;min-height:1.7em}
+.line:before{content:attr(data-number);color:#99b6ad;position:absolute;left:0;width:4ch;text-align:right;user-select:none}
+.keyword{color:#f7cc83}.literal{color:#98e2d5}
+#practice details{margin-top:18px}
+.answers,.sample{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0;align-items:center}
+.answers button,.sample button,.code button{min-height:48px}
+.answers button{text-align:left;font-size:16px}
+.answers button[aria-pressed=true]{color:white;background:var(--teal)}
+#feedback{color:var(--teal)}.quiz h2:not(:first-child){margin-top:32px}
+.interviews a{display:grid;grid-template-columns:110px 1fr;align-items:baseline;gap:4px;min-height:48px;padding:12px 0;border-top:1px solid var(--line);font-weight:650}
+.interviews span{color:var(--muted);font-size:15px}
+.solution{display:none}
+@media(max-width:820px){.compare a{display:inline-flex;min-height:48px;align-items:center}.interviews a{grid-template-columns:1fr}}
+@media(max-width:550px){.code pre{padding:12px 8px}.toolbar .right{gap:8px}.toolbar .interview,.toolbar .mobile,.toolbar .print{font-size:13px}.toolbar button{padding-inline:4px}}
+@media print{.progress,#notice,.answers,.quiz [role=status],.sample{display:none}.solution{display:block}.lab .result[hidden]{display:block!important}.result,.code,.code header{background:white;color:var(--ink)}.explain{break-inside:auto}.compare a{color:inherit}}
