@@ -226,10 +226,11 @@ window.setupOps=({$,html,money,time,stage,request,refresh,ready,show,move,select
     ${line('분산 처리',pressure())}${s.at?line('Kafka 소비 / 초',s.rate+'건')+line('Flink 고유 / 중복',s.distinct+' / '+s.duplicates)+line('Temporal 실행 / 완료 작업',s.flows+' / '+s.activities):''}`;
    if(!fleet)return out+note('서버 관측값을 기다리고 있습니다.');
    out+=line('월 예약액 / 목표',money(fleet.budget.reserved)+' / '+money(fleet.budget.limit))+note('예약액은 실제 청구액과 다릅니다. 디스크와 기타 여유분을 포함합니다.');
-   out+='<h3>호스트 사용률</h3>'+note('상태 '+time(fleet.now)+' KST · 수집 전과 정지 중에는 수치를 비워 둡니다.');
+   out+='<h3>호스트 사용률</h3>'+note('상태 '+time(fleet.now)+' KST · CloudWatch CPU는 부팅 구간을 포함한 5분 평균, 분산 서버는 최근 표본입니다. 수집 전과 정지 중에는 수치를 비워 둡니다.');
    for(const n of fleet.nodes){
      const h=recent?.hosts?.[n.id],live=n.state==='ready',from=h&&recent.at>=n.start?h:{};
-     const cpu=n.id==='stream'?s.cpu:from.cpuAt>=n.start?from.cpu:null;
+     // CloudWatch의 시각은 5분 집계의 시작점이다. 기동과 겹친 첫 구간도 관측값으로 보존한다.
+     const cpu=n.id==='stream'?s.cpu:from.cpuAt+300000>n.start?from.cpu:null;
      const mem=n.id==='stream'?s.mem:n.id==='square'?m?.memory:from.mem;
      out+=line(names[n.id]+' · '+status[n.state],live?'CPU '+(cpu==null?'—':cpu+'%')+' · RAM '+(mem==null?'—':mem+'%'):'—');
    }
