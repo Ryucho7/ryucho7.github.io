@@ -365,7 +365,21 @@ body[data-hq] :is(#serviceDock,main nav,#dev),body:has(#hqRoom[open]) #hqEntranc
 .hqBar{display:flex;align-items:center;justify-content:space-between;background:#123e38;color:white;padding:8px 4%;padding-top:max(8px,env(safe-area-inset-top))}
 #leaveHQ{background:#fffaf0;color:#123e38;padding:0 14px}
 #leaveHQ:focus-visible{outline-color:#ffd385}
-#hqFrame{border:0;width:100%;min-height:0;flex:1}
+/* 본사와 데이터센터는 출입구를 공유한다. 선택하지 않은 창은 초점에서도 제외한다. */
+body[data-center] :is(#hqReport,#hqLoading,#hqFrame,.hqViews){display:none!important}
+#streetSwitch :is(#cafeStore,#bistroStore){gap:4px}
+@media(max-width:1100px){
+ #streetSwitch :is(#cafeStore,#bistroStore) span,#streetSwitch #hqStore svg{display:none}
+ #streetSwitch button{padding-inline:10px}
+}
+@media(max-width:359px){
+ #dcStore span{display:none}
+ #dcStore:before{content:'IT'}
+}
+@media(min-width:671px) and (max-width:740px) and (max-height:540px) and (orientation:landscape){
+ #streetSwitch{left:47%}
+}
+#dcFrame,#hqFrame{border:0;width:100%;min-height:0;flex:1}
 #hqLoading{margin:auto;text-align:center}
 #hqLoading a{display:inline-flex;align-items:center;min-height:48px}
 @media(min-width:1221px) and (max-width:1360px) and (min-height:541px){

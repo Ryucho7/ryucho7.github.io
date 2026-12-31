@@ -101,21 +101,55 @@ function mountStreet(cafe,view,getPeriod){
   }
   // 같은 장부를 읽는 창에서만 갱신한다. 프로젝트 실습 프레임에 직원 장부나 식별자를 넘기지 않는다.
   setInterval(report.tick,350);
-  function showHQ(active){
+  // 공개 상점가만 동일 출처의 실습창으로 최근 주문 숫자를 전송한다. 로컬 파일은 예제로만 열린다.
+  const dcFrame=$('dcFrame');
+  let atDC=false,dcReady=false,lastPacket='',floor=0;
+  function sendRows(){
+    if(!atDC||!hq.open||!dcReady||document.hidden||location.origin!==city)return;
+    const rows=db.orders.slice(-100).map(o=>[o.shop,o.number,o.created,o.sum,...o.items]);
+    const data={type:'center-rows',rows,known:!server||observedAt>0,
+      online:!!connected&&(!server||checked&&performance.now()-lastRead<8500&&!cloud?.expired)};
+    const key=JSON.stringify(data);
+    if(key===lastPacket)return;
+    dcFrame.contentWindow.postMessage(data,city);
+    lastPacket=key;
+  }
+  setInterval(sendRows,750);
+  window.addEventListener('message',e=>{
+    if(e.origin!==city||e.source!==dcFrame.contentWindow||!atDC||!hq.open)return;
+    if(e.data?.type==='center-close'){hq.close();return}
+    if(e.data?.type==='center-ready'){dcReady=true;lastPacket='';sendRows()}
+    if(e.data?.type==='center-floor'&&Number.isInteger(e.data.floor)&&e.data.floor>=0&&e.data.floor<5){
+      floor=e.data.floor;cafe?.dataFloor(floor);
+    }
+  });
+  function showHQ(active,dc=false){
+    atDC=active&&dc;
+    document.body.toggleAttribute('data-center',atDC);
+    $('dcStore').setAttribute('aria-pressed',atDC);
+    $('hqTitle').textContent=atDC?'IT 데이터센터':'본사 운영실';
+    $('hqEntrance').querySelector('span').textContent=atDC?'주문 처리와 장애 복구 · 5개 층':'매출·재고 현황과 프로젝트 실습';
+    $('enterHQ').firstChild.textContent=atDC?'데이터센터 입장 ':'본사 들어가기 ';
+    dcFrame.hidden=!atDC;
     atHQ=active;
     document.body.toggleAttribute('data-hq',active);
     $('hqEntrance').hidden=!active;
-    $('hqStore').setAttribute('aria-pressed',active);
+    $('hqStore').setAttribute('aria-pressed',active&&!dc);
     $('cafeStore').setAttribute('aria-pressed',!active&&!shop);
     $('bistroStore').setAttribute('aria-pressed',!active&&!!shop);
-    $('world').setAttribute('aria-label',active?'Flow 본사. 건물을 누르거나 본사 들어가기를 선택하세요.':
+    $('world').setAttribute('aria-label',atDC?'IT 데이터센터. 건물을 누르거나 데이터센터 입장을 선택하세요.':active?'Flow 본사. 건물을 누르거나 본사 들어가기를 선택하세요.':
       (shop?'토끼 식당':'고양이 카페')+'. 드래그나 방향키로 둘러보고 더하기와 빼기 키로 확대, 축소하세요.');
-    cafe?.headquarters(active);
+    cafe?.headquarters(active,false,atDC);
   }
   function enterHQ(){
     if(!atHQ||hq.open)return;
     hq.showModal();
-    cafe?.headquarters(true,true);
+    cafe?.headquarters(true,true,atDC);
+    if(atDC){
+      cafe?.dataFloor(floor);lastPacket='';
+      if(!dcFrame.hasAttribute('src'))dcFrame.src=city+'/data-center/?embed=1'+(location.origin===city?'&street=1':'');
+      sendRows();return;
+    }
     // 외출 중 새 주문이 있으면 현황을 먼저 보여 주고 실습 입력은 그대로 둔다.
     if(db.orders.length!==lastCount||!$('hqReport').hidden)selectHQ(false);
     else cafe?.project(labIndex);
@@ -137,7 +171,7 @@ function mountStreet(cafe,view,getPeriod){
     }
   }
   window.addEventListener('message',e=>{
-    if(e.origin!==city||e.source!==frame.contentWindow)return;
+    if(atDC||e.origin!==city||e.source!==frame.contentWindow)return;
     if(e.data?.type==='flow-office-close'&&hq.open){hq.close();return}
     if(e.data?.type!=='flow-office')return;
     const index=projects.indexOf(e.data.project);
@@ -150,11 +184,12 @@ function mountStreet(cafe,view,getPeriod){
   });
   $('showReport').onclick=()=>selectHQ(false);
   $('showLabs').onclick=()=>selectHQ(true);
-  $('hqStore').onclick=()=>{if(!busy){if(atHQ)enterHQ();else showHQ(true)}};
+  $('hqStore').onclick=()=>{if(!busy){if(atHQ&&!atDC)enterHQ();else showHQ(true)}};
+  $('dcStore').onclick=()=>{if(!busy){if(atDC)enterHQ();else showHQ(true,true)}};
   $('world').addEventListener('headquarters',enterHQ);
   $('enterHQ').onclick=enterHQ;
   $('leaveHQ').onclick=()=>hq.close();
-  hq.onclose=()=>{lastCount=db.orders.length;showHQ(false);$('hqStore').focus({preventScroll:true})};
+  hq.onclose=()=>{const target=atDC?'dcStore':'hqStore';if(!atDC)lastCount=db.orders.length;showHQ(false);$(target).focus({preventScroll:true})};
   function open(name,sub=''){
     if(busy)return;
     mode=sub;tab=name;note('');
@@ -352,7 +387,10 @@ function mountStreet(cafe,view,getPeriod){
     }
   }
   const params=new URLSearchParams(location.search);
-  if(['1','live'].includes(params.get('hq'))&&!['dev','qr','pos'].some(k=>params.has(k))){
+  if(['1','live'].includes(params.get('dc'))&&!['dev','qr','pos'].some(k=>params.has(k))){
+    showHQ(true,true);
+    if(params.get('dc')==='live')enterHQ();
+  }else if(['1','live'].includes(params.get('hq'))&&!['dev','qr','pos'].some(k=>params.has(k))){
     showHQ(true);
     if(params.get('hq')==='live')enterHQ();
   }
@@ -487,7 +525,7 @@ function mountShopReport(cafe,read){
     stock();$('hqFigures').hidden=false;
   }
   function tick(){
-    if(!$('hqRoom').open||document.hidden)return;
+    if(document.body.hasAttribute('data-center')||!$('hqRoom').open||document.hidden)return;
     const {db,connected,server,observedAt,lastRead,expired,checked}=read();
     const valid=!server||observedAt>0;
     const stale=server&&(!connected||performance.now()-lastRead>8500);

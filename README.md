@@ -1,5 +1,11 @@
 # Ryucho7 · 카페의 하루
 
+[IT 데이터센터 입장](https://ryucho7.github.io/?dc=live) · [장애 재현](https://ryucho7.github.io/data-center/) · [학습 60단계](https://ryucho7.github.io/data-center/guide.html) · [면접 문답 120개](https://ryucho7.github.io/data-center/guide.html?view=qa)
+
+[GatewayFlow](https://github.com/Ryucho7/gatewayflow) · [EventFlow](https://github.com/Ryucho7/eventflow) · [NotifyFlow](https://github.com/Ryucho7/notifyflow) · [DataFlow](https://github.com/Ryucho7/dataflow) · [ObserveFlow](https://github.com/Ryucho7/observeflow)
+
+데이터센터는 최근 100건까지 매장 주문을 숫자로만 읽고 AWS에서 모의 장애를 재현합니다. 로컬 인프라와 자료 생성 방법은 [통합 실행 안내](https://github.com/Ryucho7/orderflow/tree/main/platform)를 참고하세요.
+
 [3D 상점가](https://ryucho7.github.io/)에서 손님으로 주문을 보내고 사장님으로 마감하는 과정을 따라갈 수 있습니다. 왼쪽 위의 **2D 홈페이지**를 누르면 [기존 포트폴리오](https://ryucho7.github.io/classic.html)로 이동합니다. [개발자 모드](https://ryucho7.github.io/?dev=1)에서는 주문별 처리 기록을 볼 수 있습니다.
 
 - [OrderFlow](https://github.com/Ryucho7/orderflow)는 응답이 끊긴 주문의 중복 접수를 다룹니다.

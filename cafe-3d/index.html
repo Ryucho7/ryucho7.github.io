@@ -52,8 +52,9 @@
   </div>
  </header>
  <div id="streetSwitch" class="pill" role="group" aria-label="상점가 이동">
-  <button id="cafeStore" aria-pressed="true">고양이 카페</button><button id="bistroStore" aria-pressed="false">토끼 식당</button>
+  <button id="cafeStore" aria-pressed="true"><span>고양이 </span>카페</button><button id="bistroStore" aria-pressed="false"><span>토끼 </span>식당</button>
   <button id="hqStore" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21h20M5 21V3h14v18M9 7h1m4 0h1m-6 4h1m4 0h1m-5 10v-6h4v6"/></svg>본사</button>
+  <button id="dcStore" aria-pressed="false" aria-label="IT 데이터센터"><span>데이터센터</span></button>
  </div>
  <div id="hqEntrance" class="pill" hidden>
   <span>매출·재고 현황과 프로젝트 실습</span>
@@ -102,6 +103,7 @@
   <a href="https://ryucho7.github.io/orderflow/#sales" target="_blank" rel="noopener">다른 정산 사례 보기 ↗</a>
  </section>
  <section id="debug" hidden>
+  <a href="https://ryucho7.github.io/data-center/" target="_blank" rel="noopener">데이터센터 장애 실습과 학습 가이드 ↗</a>
   <a href="https://ryucho7.github.io/flow-city/" target="_blank" rel="noopener">Flow City에서 오프라인 판매와 재고 실험하기 ↗</a>
   <p><a href="https://ryucho7.github.io/flow-city/guide.html" target="_blank" rel="noopener">5개 프로젝트 학습 가이드</a> · <a href="https://ryucho7.github.io/flow-city/interview.html" target="_blank" rel="noopener">면접 문답 120개</a></p>
   <div id="devTabs" role="group" aria-label="개발자 모드 보기">
@@ -189,6 +191,7 @@
  <div id="hqLoading" role="status" hidden><p>본사 운영실을 열고 있어요.</p>
   <a href="https://ryucho7.github.io/flow-city/" target="_blank" rel="noopener noreferrer">Flow City 새 창에서 열기 ↗</a>
  </div>
+ <iframe id="dcFrame" title="데이터센터 5개 층 장애 실습" referrerpolicy="no-referrer" hidden></iframe>
  <iframe id="hqFrame" title="Flow City 프로젝트 5개 실습" referrerpolicy="no-referrer" hidden></iframe>
 </dialog>
 <noscript>3D 카페 체험에는 자바스크립트가 필요합니다. <a href="https://ryucho7.github.io/classic.html">2D 홈페이지 열기</a></noscript>

@@ -442,7 +442,8 @@ function createCafe(canvas) {
   // 식당 옆 블록의 본사. POS의 매장 인덱스와 분리하고, 유리문 안쪽에 실제 상담실을 만든다.
   const hqX=street.gap*2,hall=group(scene,hqX),doors=[],screens=[];
   const jade='#14565a',navy='#12373e',aqua='#71bdb1',ivory='#ffeac2';
-  for(let i=23;i<=33;i++){
+  for(let i=-33;i<=33;i++){
+    if(i>=-22&&i<=22)continue;
     for(let j=0;j<6;j++)box(root,(i+j)%2?'#f1d3b6':'#eacbab',i*1.14+j%2*.57,-.09,1.74+j*.78,1.132,.18,.772,.012);
     box(root,'#ffdfbc',i*1.14,-.1,6.21,1.128,.22,.35,.028);
     if(i%2===0)box(root,cream,i*1.14,-.14,6.79,1.24,.02,.075);
@@ -519,8 +520,74 @@ function createCafe(canvas) {
   box(hall,aqua,1,1.59,.718,.19,.19,.02,.01);
   plant(hall,1.94,1.23,.45,.51,ivory);
   pack(hall);
-  let headquarters=false,room=false;
-  const center=()=>headquarters?hqX:shop*street.gap;
+  // 카페 서쪽의 데이터센터. 내부 모니터는 선택한 층만 보여 주고 실측값을 꾸며내지 않는다.
+  const dcX=-18.6,tower=group(scene,dcX),displays=[],blue='#203858',sky='#7de5db',coral='#ff885f';
+  shade(tower,0,0,1,12,5);
+  box(tower,blue,0,5.54,-2.32,8.76,11.08,3.23,.14);
+  box(tower,'#36587d',0,2,-.57,8.66,4,.26);
+  for(let floor=1;floor<=4;floor++){
+    const y=3.13+floor*1.74;
+    box(tower,blue,0,y,.23,8.89,1.76,2.18,.1);
+    for(let col=-4;col<=4;col++){
+      box(tower,glass,col*.93,y,1.36,.85,1.57,.08,.06);
+      box(tower,(floor+col)%4?'#5489a6':lit,col*.93,y+.09,1.42,.72,1.16,.057,.028);
+      box(tower,blue,col*.93,y-.34,1.47,.83,.052,.04);
+    }
+    for(const side of [-1,1])for(let j=0;j<4;j++)
+      box(tower,glass,4.43*side,y,-3.12+j*1.16,.088,1.41,.97,.04);
+    box(tower,ivory,0,y+.86,-1.14,9.15,.21,5.72,.08);
+    box(tower,blue,-3.24,y,1.5,1.62,1.55,.23);
+    label(tower,(floor+1)+'F',sky,-3.24,y,1.63,1.01,.74);
+  }
+  for(const side of [-1,1]){
+    box(tower,ivory,side*4.24,2,.36,.45,4,2.5,.09);
+    box(tower,blue,side*3.22,2,1.06,1.68,4,.32);
+    for(let i=0;i<4;i++)box(tower,sky,side*(2.65+i*.34),2,1.23,.092,3.74,.14,.015);
+    plant(tower,side*3.37,.02,2,1.33,ivory,true);
+    // 양쪽 서버 랙과 점등된 장비 포트
+    box(tower,blue,side*1.83,1.66,.21,1.06,3.26,1.22,.06);
+    for(let i=0;i<11;i++){
+      box(tower,'#43638b',side*1.83,.31+i*.268,.84,.93,.22,.052,.02);
+      for(let j=0;j<4;j++)box(tower,j===0&&i%3===0?coral:sky,side*(1.56+j*.13),.31+i*.268,.88,.074,.074,.04);
+    }
+    const door=group(scene,dcX+side*1.16,0,1.42);
+    doors.push({side,door,dc:true});
+    box(door,blue,0,1.91,0,2.32,3.68,.14,.04);
+    box(door,'#467994',0,1.99,.08,2.16,3.25,.06);
+    box(door,sky,0,1.29,.14,2.13,.15,.05);
+    box(door,lit,-side*.31,1.63,.2,.085,.79,.12,.04);
+    pack(door);
+  }
+  box(tower,ivory,0,3.94,-1,9.34,.53,6.13,.1);
+  box(tower,blue,0,4,2.09,6.7,1.07,.21,.11);
+  label(tower,'IT  데이터센터',cream,.3,4.01,2.21,4.65,.81);
+  for(let i=0;i<3;i++)box(tower,[sky,coral,sky][i],-2.65,3.77+i*.23,2.21,.51,.14,.06,.03);
+  box(tower,ivory,2.08,11.45,-1.7,3.41,1.24,2.02,.12);
+  for(let i=0;i<4;i++)box(tower,blue,2.08,11.26+i*.16,-.66,2.89,.09,.067);
+  for(let i=0;i<2;i++){
+    cyl(tower,blue,-2.86+i,11.92,-1.6,.064,2.81-i*.87);
+    ball(tower,coral,-2.86+i,13.34-i*.435,-1.6,.16);
+  }
+  box(tower,blue,0,.051,.56,4.72,.1,2.63);
+  box(tower,sky,0,.053,2.18,3.72,.11,.97,.05);
+  box(tower,blue,0,2.81,-.3,2.65,1.32,.16,.06);
+  for(const [i,name] of ['GatewayFlow','EventFlow','NotifyFlow','DataFlow','ObserveFlow'].entries()){
+    const screen=label(scene,name,sky,dcX,2.83,-.205,2.34,.53);
+    screen.visible=i===0;displays.push(screen);
+  }
+  // 안내 로봇의 얼굴과 연결 상태등
+  box(tower,ivory,0,.73,.52,1.04,1.12,.93,.21);
+  box(tower,ivory,0,1.58,.52,1.47,.97,1.07,.23);
+  box(tower,blue,0,1.59,1.055,1.22,.69,.12,.058);
+  for(const side of [-1,1]){
+    ball(tower,sky,.29*side,1.62,1.13,.085,.15,.047);
+    ball(tower,coral,.63*side,.83,.57,.18,.37,.26);
+  }
+  box(tower,coral,0,.83,1,.54,.17,.04);
+  pack(tower);
+  lamp(dcX+5.68,3.92);tree(root,dcX-5.86,1.3,3.54,1.92,leaves);
+  let headquarters=false,room=false,dataCenter=false;
+  const center=()=>headquarters?(dataCenter?dcX:hqX):shop*street.gap;
   function lightPosition(){
     const x=center();
     sun.position.x=x-7;sun.target.position.x=x;scene.add(sun.target);
@@ -570,11 +637,11 @@ function createCafe(canvas) {
       const bottom=pane.width>=width-1;
       const w=bottom?width:width-pane.width,free=bottom?height-pane.height:height;
       const scale=Math.max((bottom?3.72:4.23)/Math.max(1,free),(bottom?5.12:6.58)/Math.max(1,w));
-      target=[hqX+(width-w)*scale/2,(bottom?1.81:1.93)-(height-free)*scale/2,.5,height*scale,0,.045];
+      target=[center()+(width-w)*scale/2,(bottom?1.81:1.93)-(height-free)*scale/2,.5,height*scale,0,.045];
       dirty=true;return;
     }
     if(headquarters){
-      target=[hqX,3.42,1.35,Math.max(13.65,12.7/ratio)/hqZoom,hqAngle,hqPitch];
+      target=[center(),dataCenter?5.74:3.42,1.35,Math.max(dataCenter?20.7:13.65,12.7/ratio)/hqZoom,hqAngle,hqPitch];
       dirty=true;return;
     }
     const tight=close||panel;
@@ -611,7 +678,7 @@ function createCafe(canvas) {
       const start=new T.Vector3(e.clientX*2/width-1,1-e.clientY*2/height,-1).unproject(camera);
       const dir=camera.getWorldDirection(new T.Vector3());
       let near=0,far=camera.far;
-      for(const [axis,min,max] of [['x',hqX-4.47,hqX+4.47],['y',0,7.28],['z',-4,1.79]]){
+      for(const [axis,min,max] of [['x',center()-4.47,center()+4.47],['y',0,dataCenter?11.3:7.28],['z',-4,1.79]]){
         if(Math.abs(dir[axis])<1e-7){
           if(start[axis]<min||start[axis]>max)return false;
           continue;
@@ -696,8 +763,8 @@ function createCafe(canvas) {
       now[i]=still||Math.abs(diff)<.0005?target[i]:now[i]+diff*(1-Math.exp(-dt*(drag?25:8)));
       if(now[i]!==target[i])dirty=true;
     }
-    for(const {side,door} of doors){
-      const dest=hqX+side*(room?3.48:1.16),delta=dest-door.position.x;
+    for(const {side,door,dc=false} of doors){
+      const dest=(dc?dcX:hqX)+side*(room&&dc===dataCenter?3.48:1.16),delta=dest-door.position.x;
       door.position.x=still||Math.abs(delta)<.002?dest:door.position.x+delta*(1-Math.exp(-dt*10));
       if(delta)renderer.shadowMap.needsUpdate=true;
       if(door.position.x!==dest)dirty=true;
@@ -734,9 +801,10 @@ function createCafe(canvas) {
   frame(performance.now());
   return {view,time,serve,setZoom,
     events(rows,now,seats){street.sync(shop,rows,now,seats);dirty=true},
-    headquarters(active,inside=false){
-      if(!headquarters){hqAngle=.29;hqPitch=width<=740 ? .32 : .18;hqZoom=1}
-      headquarters=active;room=inside;followUntil=0;lightPosition();compose();
+    dataFloor(index){displays.forEach((s,i)=>s.visible=i===index);dirty=true},
+    headquarters(active,inside=false,dc=false){
+      if(!headquarters||dc!==dataCenter){hqAngle=.29;hqPitch=width<=740 ? .32 : .18;hqZoom=1}
+      headquarters=active;dataCenter=dc;room=inside;followUntil=0;lightPosition();compose();
     },
     salesBoard(text){
       const map=salesDisplay.material.map,{width:w,height:h}=map.image,ctx=map.image.getContext('2d');

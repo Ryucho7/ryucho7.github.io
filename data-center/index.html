@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IT 데이터센터 · 3D 상점가</title><link rel="stylesheet" href="style.css"><script defer src="app.js"></script></head>
+<body>
+<!-- 공개 실습은 모의 장애와 원장 숫자를 구분한다. -->
+<header><a href="/?dc=1" target="_top">← 3D 상점가</a><strong>IT 데이터센터</strong></header>
+<main>
+<nav id="floors" aria-label="층 선택"></nav>
+<div class="source"><span id="source">주문 확인 중</span><button id="sample" hidden>예제 사용</button></div>
+<section id="lab">
+<div class="eyebrow" id="name"></div>
+<h1 id="title"></h1>
+<p id="lead"></p>
+<div id="choices" aria-label="장애 선택" role="group"></div>
+<div class="console" aria-live="polite" aria-atomic="true"><div id="output"></div></div>
+<div id="flow" aria-label="전체 처리 흐름"></div>
+<div class="bar"><button id="reset">모든 층 정상화</button><button id="again" hidden>다시 조회</button></div>
+<p class="note">최근 주문 최대 100건의 매장·주문 번호·시각·금액·품목 수량만 AWS로 보내 요청마다 다시 계산합니다. 장애와 지연 시간은 모의 값이며 원본 매출·재고와 실제 알림에는 영향이 없습니다.</p>
+</section>
+<footer><a id="guide" target="_blank" rel="noopener">12단계 가이드 ↗</a><a id="qa" target="_blank" rel="noopener">면접 문답 24개 ↗</a><a id="git" target="_blank" rel="noopener">GitHub ↗</a></footer>
+</main></body></html>

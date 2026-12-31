@@ -1,0 +1,892 @@
+[
+  {
+    "slug": "gate",
+    "name": "GatewayFlow",
+    "title": "API 게이트웨이",
+    "lead": "매장별 요청 제한과 장애 서버 차단",
+    "steps": [
+      [
+        "매장별 요청 경계",
+        "예제에서 정상 처리를 누른 뒤 접수 건수와 HTTP 200 횟수를 적어 보세요.",
+        "카페 두 건과 식당 한 건이 후속 단계에 전달됩니다.",
+        "게이트웨이에서 왜 매장부터 구별하나요?",
+        "인증 정보와 한도, 장애 범위를 매장별로 분리합니다. 경로의 매장과 인증한 주체가 일치해야 합니다.",
+        "식당은 되는데 카페가 모두 실패하면 어디를 보나요?",
+        "카페의 상태 코드 분포부터 봅니다. 401은 키, 429는 사용량, 503은 차단 중인지 각각 확인합니다."
+      ],
+      [
+        "버전 경로 호환",
+        "V1 호출과 정상 모드의 금액을 4층에서 비교하세요.",
+        "두 경우 모두 22,700원입니다.",
+        "V1을 어떻게 유지하나요?",
+        "로컬에서는 두 버전의 POST 경로를 등록하고 첫 경로 조각만 제거합니다. 같은 주문 본문을 같은 서비스에 전달합니다.",
+        "기존 앱만 404가 뜨면 어떻게 좁히나요?",
+        "원본 메서드와 경로를 보존한 테스트로 필터 전후의 주소를 확인합니다. 새 경로 강제 전환은 기존 앱의 회귀 검증 뒤에 결정합니다."
+      ],
+      [
+        "매장 키 검사",
+        "키 오류를 고르고 통과한 매장을 4층에서 찾으세요.",
+        "식당의 11,500원만 남습니다.",
+        "키를 왜 내부로 전달하지 않나요?",
+        "경계에서 인증을 마친 키가 하위 서비스 로그나 추적에 남지 않도록 전달 헤더를 제거합니다.",
+        "잘못된 키가 요청 한도를 소진하나요?",
+        "실습에서는 Redis 호출 전에 거절하므로 정상 매장 한도는 유지됩니다. 인증 실패 트래픽 자체는 별도 제한이 필요합니다."
+      ],
+      [
+        "요청 한도 실험",
+        "요청 폭주를 선택해 429 횟수를 세세요.",
+        "먼저 보낸 여섯 건 중 두 건과 카페 주문 두 건이 거절됩니다.",
+        "공개판과 로컬의 한도 계산은 어떻게 다른가요?",
+        "공개판은 네 토큰에서 시작해 초마다 하나를 보충합니다. 로컬은 첫 요청부터 1초 동안 네 건을 허용하는 고정 구간입니다.",
+        "경계에서 여덟 건이 몰릴 수 있나요?",
+        "고정 구간의 끝과 다음 구간의 시작에 집중하면 짧은 시간에 한도 이상을 통과할 수 있습니다. 더 고른 유입이 필요하면 이동 구간을 검토합니다."
+      ],
+      [
+        "Redis 원자 연산",
+        "GatewayLab의 LIMIT에서 증가와 만료 설정의 순서를 따라가세요.",
+        "첫 증가에서만 만료가 붙습니다.",
+        "왜 두 명령을 Lua로 묶나요?",
+        "증가 후 프로세스가 종료돼 만료 없는 카운터가 남는 틈을 막습니다. 다른 클라이언트가 중간 상태를 볼 수도 없습니다.",
+        "Redis가 끊기면 왜 모든 주문을 허용하지 않나요?",
+        "한도 확인이 불가능한 상태로 쓰기를 열면 장애가 확산됩니다. 이 구현은 요청을 오류로 종료합니다. 오류율과 키 만료 상태를 확인하고 복구합니다."
+      ],
+      [
+        "두 노드 분산",
+        "로컬 검증에서 두 응답의 X-Lab-Node를 비교하세요.",
+        "교차 버전으로 보낸 동일 주문은 서로 다른 서버에서도 하나로 저장됩니다.",
+        "노드를 어떤 기준으로 고르나요?",
+        "원자 카운터의 짝홀로 두 고정 호스트를 교대합니다. 실습에서 순서를 재현하기 쉽지만 부하 차이는 반영하지 않습니다.",
+        "한 노드가 느리면 다른 노드로 다시 보내나요?",
+        "이미 저장됐을 수 있어 동일 요청을 자동 전송하지 않습니다. 처리 이력을 조회하고 새 요청의 분배 정책을 따로 조정합니다."
+      ],
+      [
+        "필터 적용 순서",
+        "Destination의 실행 순번과 URI 변경 위치를 읽으세요.",
+        "라우트가 만든 주소에서 호스트만 교체합니다.",
+        "왜 10001에 배치했나요?",
+        "주소를 만드는 필터 다음에 적용해야 선택한 호스트가 다시 기본 주소로 바뀌지 않습니다.",
+        "항상 같은 서버로 간다면 어떻게 확인하나요?",
+        "응답의 노드 표시와 실제 각 서버의 수신 추적을 대조합니다. 표시만 바뀌고 수신처가 같으면 URI 갱신 순서를 봅니다."
+      ],
+      [
+        "회로 차단",
+        "서버 차단을 눌러 502와 503을 구분하세요.",
+        "선행 실패 세 건 뒤 카페의 새 요청은 차단됩니다.",
+        "모든 오류를 실패율에 넣지 않는 이유는 무엇인가요?",
+        "키 오류와 사용량 초과는 사용자 요청의 판정입니다. 백엔드의 실패와 합치면 정상인 서버를 차단할 수 있습니다.",
+        "특정 서버만 계속 실패하면 어떻게 격리하나요?",
+        "로컬 회로 이름은 매장과 서버 조합입니다. 해당 조합만 열리는지 살피고 다른 조합의 성공률도 나란히 봅니다."
+      ],
+      [
+        "반개방과 복구",
+        "5초 뒤 복구를 눌러 카페와 식당 합계를 다시 확인하세요.",
+        "카페 요청이 성공하면 회로가 정상으로 돌아옵니다.",
+        "시간이 지났다고 바로 정상 처리하지 않는 이유는 무엇인가요?",
+        "원인 제거를 보장할 수 없습니다. 로컬은 반개방 상태로 한 건만 허용해 결과를 확인합니다.",
+        "시험 요청도 실패하면 어떻게 하나요?",
+        "차단을 재개하고 의존성 상태와 지연 원인을 확인합니다. 동시에 다수의 주문으로 정상 여부를 시험하지 않습니다."
+      ],
+      [
+        "멱등 주문 계약",
+        "검증 스크립트의 원본과 복사 요청을 비교하세요.",
+        "같은 매장과 번호에서 최초에만 created가 참입니다.",
+        "왜 게이트웨이에만 중복 방지를 두지 않나요?",
+        "라우팅이 달라지거나 프로세스가 재시작돼도 원장을 가진 서비스가 같은 기준으로 중복을 판단해야 합니다.",
+        "같은 번호에 다른 수량이 오면 어떻게 하나요?",
+        "원래 주문을 변경하지 않고 409로 응답합니다. 요청자가 보관한 번호와 본문을 원장과 대조합니다."
+      ],
+      [
+        "장애의 후속 영향",
+        "서버 차단 상태로 2층과 3층을 차례로 여세요.",
+        "예제의 식당 한 건만 발행되고 채널 세 건이 완료됩니다.",
+        "HTTP 성공 횟수와 접수 수는 왜 다른가요?",
+        "모의 폭주 요청은 한도 시험에만 사용하고 실제 주문 표본만 다음 단계로 보냅니다. 재요청도 별도 매출로 세지 않습니다.",
+        "접수는 있는데 알림이 없다면 어디부터 보나요?",
+        "발행 대기와 처리 건수를 먼저 비교합니다. 이벤트가 적용됐다면 발송 대기와 실패 큐를 채널별로 확인합니다."
+      ],
+      [
+        "회귀 검증",
+        "매장 키 오류와 서버 차단을 차례로 실습하고 모든 층을 정상화하세요.",
+        "같은 예제로 돌아가면 주문 세 건과 알림 아홉 건이 복원됩니다.",
+        "배포 전 어떤 계약을 고정하나요?",
+        "두 버전의 정상 본문과 거절 코드, 동일 키 재전송의 응답 의미를 고정하고 원장 행 수까지 검증합니다.",
+        "배포 직후 오류율이 뛰면 어떤 기준으로 되돌리나요?",
+        "버전·매장별 이전 성공률과 새 4xx·5xx를 비교합니다. 정상 입력이 거절되면 이전 라우트로 복원하고 미확정 주문을 따로 대조합니다."
+      ]
+    ],
+    "sources": [
+      {
+        "url": "https://github.com/Ryucho7/gatewayflow/blob/1e025b2fff0be882b31c661be824c2d78401486b/src/lab/java/flow/GatewayLab.java#L38-L50",
+        "label": "GatewayLab.java 38–50행",
+        "code": "        var cfg=CircuitBreakerConfig.custom().slidingWindowSize(3).minimumNumberOfCalls(3)\n            .failureRateThreshold(100).permittedNumberOfCallsInHalfOpenState(1)\n            .waitDurationInOpenState(Duration.ofSeconds(5)).build();\n        var registry=CircuitBreakerRegistry.of(cfg);\n        return (ex,chain)->{\n            String path=ex.getRequest().getURI().getPath();\n            if(!path.matches(\"/v[12]/orders/(cafe|bistro)\"))return reject(ex,HttpStatus.NOT_FOUND);\n            String shop=path.substring(path.lastIndexOf('/')+1);\n            String expected=System.getenv(shop.toUpperCase(Locale.ROOT)+\"_KEY\");\n            if(expected==null||!expected.equals(ex.getRequest().getHeaders().getFirst(\"X-Shop-Key\")))\n                return reject(ex,HttpStatus.UNAUTHORIZED);\n            return redis.execute(LIMIT,List.of(\"quota:\"+shop)).single().flatMap(n->{\n                if(n>4)return reject(ex,HttpStatus.TOO_MANY_REQUESTS);"
+      },
+      {
+        "url": "https://github.com/Ryucho7/gatewayflow/blob/1e025b2fff0be882b31c661be824c2d78401486b/src/lab/java/flow/GatewayLab.java#L27-L31",
+        "label": "GatewayLab.java 27–31행",
+        "code": "    /** 요청 본문은 바꾸지 않고 두 버전을 같은 내부 경로로 전달한다. */\n    @Bean RouteLocator routes(RouteLocatorBuilder builder){\n        return builder.routes().route(\"orders\",r->r.path(\"/v1/orders/*\",\"/v2/orders/*\").and().method(HttpMethod.POST)\n            .filters(f->f.stripPrefix(1).removeRequestHeader(\"X-Shop-Key\")).uri(\"http://event-a:8080\")).build();\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/gatewayflow/blob/1e025b2fff0be882b31c661be824c2d78401486b/src/lab/java/flow/GatewayLab.java#L42-L47",
+        "label": "GatewayLab.java 42–47행",
+        "code": "        return (ex,chain)->{\n            String path=ex.getRequest().getURI().getPath();\n            if(!path.matches(\"/v[12]/orders/(cafe|bistro)\"))return reject(ex,HttpStatus.NOT_FOUND);\n            String shop=path.substring(path.lastIndexOf('/')+1);\n            String expected=System.getenv(shop.toUpperCase(Locale.ROOT)+\"_KEY\");\n            if(expected==null||!expected.equals(ex.getRequest().getHeaders().getFirst(\"X-Shop-Key\")))"
+      },
+      {
+        "url": "https://github.com/Ryucho7/gatewayflow/blob/1e025b2fff0be882b31c661be824c2d78401486b/src/main/java/flow/GatewayFlow.java#L13-L23",
+        "label": "GatewayFlow.java 13–23행",
+        "code": "    public synchronized int request(int shop,int second,boolean authenticated,int version,boolean healthy){\n        if(!authenticated)return 401;\n        if(version!=1&&version!=2)return 404;\n        State s=shops.computeIfAbsent(shop,k->new State());\n        if(second<s.last)throw new IllegalArgumentException();\n        s.tokens=Math.min(4,s.tokens+second-s.last);s.last=second;\n        if(second<s.until)return 503;\n        if(s.tokens==0)return 429;\n        s.tokens--;\n        if(healthy){s.failures=0;s.until=0;return 200;}\n        if(++s.failures>=3)s.until=second+5;"
+      },
+      {
+        "url": "https://github.com/Ryucho7/gatewayflow/blob/1e025b2fff0be882b31c661be824c2d78401486b/src/lab/java/flow/GatewayLab.java#L23-L25",
+        "label": "GatewayLab.java 23–25행",
+        "code": "    private static final DefaultRedisScript<Long> LIMIT=new DefaultRedisScript<>(\n        \"local n=redis.call('incr',KEYS[1]); if n==1 then redis.call('expire',KEYS[1],1) end; return n\",Long.class);\n    private final AtomicInteger cursor=new AtomicInteger();"
+      },
+      {
+        "url": "https://github.com/Ryucho7/gatewayflow/blob/1e025b2fff0be882b31c661be824c2d78401486b/src/lab/java/flow/GatewayLab.java#L48-L56",
+        "label": "GatewayLab.java 48–56행",
+        "code": "                return reject(ex,HttpStatus.UNAUTHORIZED);\n            return redis.execute(LIMIT,List.of(\"quota:\"+shop)).single().flatMap(n->{\n                if(n>4)return reject(ex,HttpStatus.TOO_MANY_REQUESTS);\n                String node=cursor.getAndIncrement()%2==0?\"event-a\":\"event-b\";\n                var circuit=registry.circuitBreaker(shop+\"-\"+node);\n                if(!circuit.tryAcquirePermission())return reject(ex,HttpStatus.SERVICE_UNAVAILABLE);\n                ex.getAttributes().put(\"center.node\",node);\n                return chain.filter(ex).doOnSuccess(v->{\n                    var code=ex.getResponse().getStatusCode();"
+      },
+      {
+        "url": "https://github.com/Ryucho7/gatewayflow/blob/1e025b2fff0be882b31c661be824c2d78401486b/src/lab/java/flow/GatewayLab.java#L64-L78",
+        "label": "GatewayLab.java 64–78행",
+        "code": "    @Bean org.springframework.cloud.gateway.filter.GlobalFilter destination(){\n        return new Destination();\n    }\n    /** RouteToRequestUrlFilter(10000) 다음에 실행해야 선택한 호스트를 덮어쓰지 않는다. */\n    static class Destination implements org.springframework.cloud.gateway.filter.GlobalFilter,org.springframework.core.Ordered {\n        public int getOrder(){return 10001;}\n        public Mono<Void> filter(ServerWebExchange ex,org.springframework.cloud.gateway.filter.GatewayFilterChain chain){\n            String key=org.springframework.cloud.gateway.support.ServerWebExchangeUtils.GATEWAY_REQUEST_URL_ATTR;\n            java.net.URI uri=ex.getRequiredAttribute(key);\n            String node=ex.getRequiredAttribute(\"center.node\");\n            ex.getAttributes().put(key, org.springframework.web.util.UriComponentsBuilder.fromUri(uri).host(node).build(true).toUri());\n            ex.getResponse().getHeaders().set(\"X-Lab-Node\",node);\n            return chain.filter(ex);\n        }\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/gatewayflow/blob/1e025b2fff0be882b31c661be824c2d78401486b/src/lab/java/flow/GatewayLab.java#L37-L58",
+        "label": "GatewayLab.java 37–58행",
+        "code": "    @Bean WebFilter admission(ReactiveStringRedisTemplate redis){\n        var cfg=CircuitBreakerConfig.custom().slidingWindowSize(3).minimumNumberOfCalls(3)\n            .failureRateThreshold(100).permittedNumberOfCallsInHalfOpenState(1)\n            .waitDurationInOpenState(Duration.ofSeconds(5)).build();\n        var registry=CircuitBreakerRegistry.of(cfg);\n        return (ex,chain)->{\n            String path=ex.getRequest().getURI().getPath();\n            if(!path.matches(\"/v[12]/orders/(cafe|bistro)\"))return reject(ex,HttpStatus.NOT_FOUND);\n            String shop=path.substring(path.lastIndexOf('/')+1);\n            String expected=System.getenv(shop.toUpperCase(Locale.ROOT)+\"_KEY\");\n            if(expected==null||!expected.equals(ex.getRequest().getHeaders().getFirst(\"X-Shop-Key\")))\n                return reject(ex,HttpStatus.UNAUTHORIZED);\n            return redis.execute(LIMIT,List.of(\"quota:\"+shop)).single().flatMap(n->{\n                if(n>4)return reject(ex,HttpStatus.TOO_MANY_REQUESTS);\n                String node=cursor.getAndIncrement()%2==0?\"event-a\":\"event-b\";\n                var circuit=registry.circuitBreaker(shop+\"-\"+node);\n                if(!circuit.tryAcquirePermission())return reject(ex,HttpStatus.SERVICE_UNAVAILABLE);\n                ex.getAttributes().put(\"center.node\",node);\n                return chain.filter(ex).doOnSuccess(v->{\n                    var code=ex.getResponse().getStatusCode();\n                    if(code!=null&&code.is5xxServerError())circuit.onError(0,java.util.concurrent.TimeUnit.MILLISECONDS,new IllegalStateException());\n                    else circuit.onSuccess(0,java.util.concurrent.TimeUnit.MILLISECONDS);"
+      },
+      {
+        "url": "https://github.com/Ryucho7/gatewayflow/blob/1e025b2fff0be882b31c661be824c2d78401486b/src/test/java/flow/GatewayFlowTest.java#L19-L27",
+        "label": "GatewayFlowTest.java 19–27행",
+        "code": "    /** 복구 대기 시간 안에는 장애 서버를 다시 호출하지 않는다. */\n    @Test void probe(){\n        var g=new GatewayFlow();\n        for(int i=0;i<3;i++)assertEquals(502,g.request(0,0,true,1,false));\n        assertEquals(503,g.request(0,4,true,1,true));\n        assertEquals(\"복구 확인 중\",g.state(0,5));\n        assertEquals(200,g.request(0,5,true,1,true));\n        assertEquals(\"정상\",g.state(0,5));\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/gatewayflow/blob/1e025b2fff0be882b31c661be824c2d78401486b/src/lab/java/flow/GatewayLab.java#L27-L31",
+        "label": "GatewayLab.java 27–31행",
+        "code": "    /** 요청 본문은 바꾸지 않고 두 버전을 같은 내부 경로로 전달한다. */\n    @Bean RouteLocator routes(RouteLocatorBuilder builder){\n        return builder.routes().route(\"orders\",r->r.path(\"/v1/orders/*\",\"/v2/orders/*\").and().method(HttpMethod.POST)\n            .filters(f->f.stripPrefix(1).removeRequestHeader(\"X-Shop-Key\")).uri(\"http://event-a:8080\")).build();\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/gatewayflow/blob/1e025b2fff0be882b31c661be824c2d78401486b/src/test/java/flow/GatewayFlowTest.java#L10-L18",
+        "label": "GatewayFlowTest.java 10–18행",
+        "code": "    /** 같은 매장의 폭주가 이웃 매장을 막지 않아야 한다. */\n    @Test void isolation(){\n        var g=new GatewayFlow();\n        assertEquals(401,g.request(0,0,false,1,true));\n        assertEquals(404,g.request(0,0,true,3,true));\n        for(int i=0;i<4;i++)assertEquals(200,g.request(0,0,true,2,true));\n        assertEquals(429,g.request(0,0,true,1,true));\n        assertEquals(200,g.request(1,0,true,1,true));\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/gatewayflow/blob/1e025b2fff0be882b31c661be824c2d78401486b/src/main/java/flow/GatewayFlow.java#L13-L31",
+        "label": "GatewayFlow.java 13–31행",
+        "code": "    public synchronized int request(int shop,int second,boolean authenticated,int version,boolean healthy){\n        if(!authenticated)return 401;\n        if(version!=1&&version!=2)return 404;\n        State s=shops.computeIfAbsent(shop,k->new State());\n        if(second<s.last)throw new IllegalArgumentException();\n        s.tokens=Math.min(4,s.tokens+second-s.last);s.last=second;\n        if(second<s.until)return 503;\n        if(s.tokens==0)return 429;\n        s.tokens--;\n        if(healthy){s.failures=0;s.until=0;return 200;}\n        if(++s.failures>=3)s.until=second+5;\n        return 502;\n    }\n\n    /** 차단 기간이 끝난 뒤 성공 응답을 확인할 때까지 복구 중으로 구분한다. */\n    public String state(int shop,int second){\n        State s=shops.get(shop);\n        return s==null||s.until==0?\"정상\":second<s.until?\"차단\":\"복구 확인 중\";\n    }"
+      }
+    ]
+  },
+  {
+    "slug": "event",
+    "name": "EventFlow",
+    "title": "이벤트 서버실",
+    "lead": "주문과 이벤트의 원자적 저장, CDC와 중복 소비 방지",
+    "steps": [
+      [
+        "주문과 이벤트의 경계",
+        "예제 주문 세 건을 열고 1층 접수와 2층 반영 수를 대조하세요.",
+        "정상이면 양쪽 모두 세 건입니다.",
+        "주문과 발행을 따로 세는 이유는 무엇인가요?",
+        "DB 커밋 뒤에 브로커가 지연될 수 있습니다. 접수 성공과 소비 완료 사이의 차이를 보여 줘야 지연을 찾을 수 있습니다.",
+        "접수됐는데 주방에 보이지 않으면 재주문하나요?",
+        "먼저 원장과 발행 의도, 소비 이력을 같은 키로 조회합니다. 이미 접수됐으면 누락된 후속 처리만 복구합니다."
+      ],
+      [
+        "트랜잭션 아웃박스",
+        "EventLab.order에서 receipts와 outbox 삽입을 연결하는 선언을 찾으세요.",
+        "두 쓰기가 같은 데이터베이스 트랜잭션에 속합니다.",
+        "왜 DB 커밋 다음 줄에 Kafka 전송을 두지 않나요?",
+        "프로세스가 두 작업 사이에서 종료되면 원장에만 주문이 남습니다. 전송할 내용을 함께 저장하면 이후에 변경 로그에서 회수할 수 있습니다.",
+        "outbox 쓰기가 실패하면 주문은 남나요?",
+        "예외가 트랜잭션 밖으로 전달되면 두 쓰기가 함께 롤백됩니다. 외부에서 결과를 못 받았다면 번호로 커밋 여부를 확인합니다."
+      ],
+      [
+        "불변 식별자",
+        "공개 모델의 Sale.key와 로컬의 event_id를 비교하세요.",
+        "공개판은 매장과 번호, 로컬은 매장과 UUID를 조합합니다.",
+        "매장 구분이 필요한 이유는 무엇인가요?",
+        "다른 매장이 같은 영수증 번호를 쓸 수 있습니다. 번호 재사용이 가능한 업무에서는 영업일이나 별도 영구 식별자도 필요합니다.",
+        "같은 번호에 금액이 다르면 어떻게 하나요?",
+        "공개판은 충돌로 거절합니다. 로컬은 서버에서 가격을 계산하고 기존 수량과 발생 시각이 다르면 409로 중단합니다."
+      ],
+      [
+        "발행 일시 중지",
+        "발행 중지를 선택하고 3층과 4층을 둘러보세요.",
+        "미확인 세 건, 알림과 분석은 모두 0건입니다.",
+        "대기 상태를 왜 삭제하지 않나요?",
+        "아직 발행 결과를 확인하지 못했다는 증거가 남아야 재개 지점과 지연 시간을 산출할 수 있습니다.",
+        "대기량이 계속 쌓이면 어떤 순서로 조사하나요?",
+        "커넥터 작업 상태와 WAL 위치를 본 뒤 토픽 기록 증가, 소비자 지연량을 차례로 비교해 막힌 구간을 찾습니다."
+      ],
+      [
+        "변경 데이터 캡처",
+        "통합 환경의 connector.py에서 pgoutput과 포함 테이블을 찾으세요.",
+        "public.outbox만 center.public.outbox로 전달하도록 설정합니다.",
+        "원장 전체를 복제하지 않는 이유는 무엇인가요?",
+        "후속 처리에 필요한 열과 이벤트 의미만 계약으로 공개합니다. 원장 내부 스키마와 개인정보 노출 범위를 줄입니다.",
+        "PostgreSQL 저장 공간이 급증하면 무엇을 확인하나요?",
+        "논리 복제 슬롯이 보유한 WAL과 커넥터 최종 확인 위치를 확인합니다. 슬롯 삭제 전 누락 범위와 복구 방법부터 정합니다."
+      ],
+      [
+        "토픽과 순서",
+        "compose.yaml의 topics 작업과 DataLab 시작 조건을 확인하세요.",
+        "실습은 단일 파티션으로 시작 순서와 전달 순서를 단순화합니다.",
+        "파티션을 늘리면 어떤 순서가 남나요?",
+        "같은 파티션 안에서만 오프셋 순서가 보장됩니다. 주문별 변경 순서가 필요하면 동일 주문 키로 분배하고 버전을 검사합니다.",
+        "분석기가 시작하자마자 종료되면 어떻게 하나요?",
+        "MissingSourceTopicException이면 토픽과 주소를 확인합니다. 토픽 생성 작업의 완료를 기다린 뒤 소비자를 시작합니다."
+      ],
+      [
+        "발행 확인 유실",
+        "확인 유실을 선택하고 미확인 수와 반영 수를 비교하세요.",
+        "세 건 모두 소비됐지만 발행 확인은 남아 있습니다.",
+        "발행 ACK가 없으면 미전송인가요?",
+        "브로커 저장 후 응답 경로만 끊겨도 ACK를 못 받습니다. 공개판은 이 불확실성을 별도 상태로 보여 줍니다.",
+        "미확인 건을 새 번호로 보내도 되나요?",
+        "새 번호는 다른 주문으로 해석됩니다. 기존 키와 수신 이력을 대조한 뒤 같은 이벤트를 재발행합니다."
+      ],
+      [
+        "중복 소비 차단",
+        "중복 수신을 눌러 전송 시도와 반영 수를 적으세요.",
+        "전송 여섯 번, 중복 세 건, 반영 세 건입니다.",
+        "SELECT 후 INSERT만 하면 왜 위험한가요?",
+        "두 소비자가 동시에 미처리로 판단할 수 있습니다. 기본 키 충돌을 DB에서 판정하고 최초 삽입에 성공한 쪽만 재고를 갱신합니다.",
+        "커밋 직후 소비자가 죽으면 어떻게 되나요?",
+        "오프셋이 미처리 상태면 다시 전달됩니다. applied 키가 이미 존재해 재고 갱신은 건너뜁니다."
+      ],
+      [
+        "소비자별 책임",
+        "stock-v1과 notify-v1의 그룹 이름을 비교하세요.",
+        "재고와 알림이 각각 같은 주문을 읽습니다.",
+        "같은 그룹으로 구성하면 어떤 문제가 생기나요?",
+        "그룹 안의 소비자는 파티션을 나눕니다. 독립적으로 전부 읽어야 할 두 업무에 같은 그룹을 쓰면 일부 작업만 실행됩니다.",
+        "한쪽만 늦을 때 둘 다 재시작하나요?",
+        "그룹별 지연과 처리 오류를 비교합니다. 정상 그룹의 오프셋은 유지하고 지연된 소비자의 의존성부터 복구합니다."
+      ],
+      [
+        "재고와 처리 표식",
+        "실습에서 원두 두 잔 주문을 두 버전으로 보내 검증 결과를 보세요.",
+        "원두 사용량은 36g만 증가합니다.",
+        "처리 표식과 재고를 함께 커밋하는 이유는 무엇인가요?",
+        "표식만 남으면 재시도에서 재고가 누락됩니다. 반대로 사용량만 반영되면 중복 차감됩니다.",
+        "재고 대상 행이 사라지면 어떻게 하나요?",
+        "실습은 두 매장의 초기 행을 준비합니다. 갱신 행 수가 한 건이 아니면 예외로 처리해 표식도 롤백하고 기준 데이터를 확인해야 합니다."
+      ],
+      [
+        "재발행 검증",
+        "재발행을 선택한 뒤 3층 완료 수와 4층 금액을 확인하세요.",
+        "예제는 아홉 건과 22,700원을 유지합니다.",
+        "공개판의 재발행과 재수신은 무엇이 다른가요?",
+        "재발행은 확인을 잃은 건을 다시 보내고 중복 수신은 확인된 기록도 재생합니다. 둘 다 소비 키를 유지합니다.",
+        "재생 뒤 매출이 늘면 어디를 대조하나요?",
+        "원장과 소비 이력의 고유 키 수, 분석 테이블 원본 수와 중복 제거 조회를 비교해 증가한 지점을 찾습니다."
+      ],
+      [
+        "복구 완료 판단",
+        "모든 층을 정상화하고 발행 대기와 처리 이력을 다시 비교하세요.",
+        "미확인 0건과 반영 세 건을 함께 확인합니다.",
+        "지연량 0이면 업무 완료인가요?",
+        "오프셋이 끝에 도달해도 실패 기록이 분리됐거나 저장이 누락될 수 있습니다. 원장 대비 처리 키와 금액까지 대조합니다.",
+        "로그 보존 기간이 지나면 어떻게 재구성하나요?",
+        "기준 시각의 원장과 아웃박스를 보존하고 별도 대상에 재구성합니다. 누락 범위를 대조한 뒤 검증된 데이터만 반영합니다."
+      ]
+    ],
+    "sources": [
+      {
+        "url": "https://github.com/Ryucho7/eventflow/blob/6a3d1f9b292d8244cf9fc7fadac37fd360f73e0c/src/main/java/flow/EventFlow.java#L8-L21",
+        "label": "EventFlow.java 8–21행",
+        "code": "    public record Sale(int shop,int number,long created,int amount,List<Integer> items){\n        public Sale {items=List.copyOf(items);}\n        public String key(){return shop+\"-\"+number;}\n    }\n    private final Map<String,Sale> outbox=new LinkedHashMap<>();\n    private final Set<String> confirmed=new HashSet<>(),applied=new HashSet<>();\n    private int sent,duplicates;\n\n    /** 하나의 불변 기록이 영수증과 발행할 내용이다. 충돌을 무조건 성공으로 응답하지 않는다. */\n    public boolean accept(Sale sale){\n        Sale old=outbox.putIfAbsent(sale.key(),sale);\n        if(old!=null&&!old.equals(sale))throw new IllegalArgumentException(\"주문 번호 충돌\");\n        return old==null;\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/eventflow/blob/6a3d1f9b292d8244cf9fc7fadac37fd360f73e0c/src/lab/java/flow/EventLab.java#L26-L42",
+        "label": "EventLab.java 26–42행",
+        "code": "    @PostMapping(\"/orders/{shop}\")\n    @Transactional\n    public Map<String,Object> order(@PathVariable String shop,@RequestBody Order order,\n                                   @RequestHeader(name=\"traceparent\",defaultValue=\"\") String trace){\n        if(!Set.of(\"cafe\",\"bistro\").contains(shop)||order.id()==null||order.qty()<1||order.qty()>10||\n            order.time()<1||order.time()>4102444800000L)throw new ResponseStatusException(HttpStatus.BAD_REQUEST);\n        String key=shop+\"-\"+order.id();\n        int amount=order.qty()*(shop.equals(\"cafe\")?3500:11500);\n        int created=db.update(\"insert into receipts values(?,?,?,?) on conflict do nothing\",key,order.qty(),amount,order.time());\n        if(created==1){\n            db.update(\"insert into outbox values(?,?,?,?,?,?)\",key,shop,order.qty(),amount,order.time(),\n                trace.matches(\"[a-f0-9-]{55}\")?trace:\"\");\n        }else if(db.queryForObject(\"select count(*) from receipts where event_id=? and qty=? and occurred=?\",Integer.class,\n                key,order.qty(),order.time())!=1)throw new ResponseStatusException(HttpStatus.CONFLICT);\n        return Map.of(\"created\",created==1,\"amount\",amount);\n    }\n"
+      },
+      {
+        "url": "https://github.com/Ryucho7/eventflow/blob/6a3d1f9b292d8244cf9fc7fadac37fd360f73e0c/src/main/java/flow/EventFlow.java#L8-L10",
+        "label": "EventFlow.java 8–10행",
+        "code": "    public record Sale(int shop,int number,long created,int amount,List<Integer> items){\n        public Sale {items=List.copyOf(items);}\n        public String key(){return shop+\"-\"+number;}"
+      },
+      {
+        "url": "https://github.com/Ryucho7/eventflow/blob/6a3d1f9b292d8244cf9fc7fadac37fd360f73e0c/src/main/java/flow/EventFlow.java#L24-L33",
+        "label": "EventFlow.java 24–33행",
+        "code": "    public List<Sale> deliver(boolean acknowledged,boolean replay){\n        List<Sale> result=new ArrayList<>();\n        for(var e:outbox.entrySet()){\n            if(!replay&&confirmed.contains(e.getKey()))continue;\n            sent++;\n            if(applied.add(e.getKey()))result.add(e.getValue());else duplicates++;\n            if(acknowledged)confirmed.add(e.getKey());\n        }\n        return result;\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/eventflow/blob/6a3d1f9b292d8244cf9fc7fadac37fd360f73e0c/src/lab/java/flow/EventLab.java#L26-L41",
+        "label": "EventLab.java 26–41행",
+        "code": "    @PostMapping(\"/orders/{shop}\")\n    @Transactional\n    public Map<String,Object> order(@PathVariable String shop,@RequestBody Order order,\n                                   @RequestHeader(name=\"traceparent\",defaultValue=\"\") String trace){\n        if(!Set.of(\"cafe\",\"bistro\").contains(shop)||order.id()==null||order.qty()<1||order.qty()>10||\n            order.time()<1||order.time()>4102444800000L)throw new ResponseStatusException(HttpStatus.BAD_REQUEST);\n        String key=shop+\"-\"+order.id();\n        int amount=order.qty()*(shop.equals(\"cafe\")?3500:11500);\n        int created=db.update(\"insert into receipts values(?,?,?,?) on conflict do nothing\",key,order.qty(),amount,order.time());\n        if(created==1){\n            db.update(\"insert into outbox values(?,?,?,?,?,?)\",key,shop,order.qty(),amount,order.time(),\n                trace.matches(\"[a-f0-9-]{55}\")?trace:\"\");\n        }else if(db.queryForObject(\"select count(*) from receipts where event_id=? and qty=? and occurred=?\",Integer.class,\n                key,order.qty(),order.time())!=1)throw new ResponseStatusException(HttpStatus.CONFLICT);\n        return Map.of(\"created\",created==1,\"amount\",amount);\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/eventflow/blob/6a3d1f9b292d8244cf9fc7fadac37fd360f73e0c/src/lab/java/flow/EventLab.java#L51-L60",
+        "label": "EventLab.java 51–60행",
+        "code": "    @KafkaListener(topics=\"center.public.outbox\",groupId=\"stock-v1\")\n    @Transactional\n    public void project(String value) throws Exception {\n        var o=new ObjectMapper().readTree(value);\n        if(db.update(\"insert into applied values(?) on conflict do nothing\",o.required(\"event_id\").asText())==1){\n            String shop=o.required(\"shop\").asText();\n            if(db.update(\"update inventory set used=used+? where shop=?\",o.required(\"qty\").asInt()*(shop.equals(\"cafe\")?18:100),shop)!=1)\n                throw new IllegalStateException(\"재고 기준 행 확인 필요\");\n        }\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/eventflow/blob/6a3d1f9b292d8244cf9fc7fadac37fd360f73e0c/src/main/java/flow/EventFlow.java#L24-L32",
+        "label": "EventFlow.java 24–32행",
+        "code": "    public List<Sale> deliver(boolean acknowledged,boolean replay){\n        List<Sale> result=new ArrayList<>();\n        for(var e:outbox.entrySet()){\n            if(!replay&&confirmed.contains(e.getKey()))continue;\n            sent++;\n            if(applied.add(e.getKey()))result.add(e.getValue());else duplicates++;\n            if(acknowledged)confirmed.add(e.getKey());\n        }\n        return result;"
+      },
+      {
+        "url": "https://github.com/Ryucho7/eventflow/blob/6a3d1f9b292d8244cf9fc7fadac37fd360f73e0c/src/lab/java/flow/EventLab.java#L52-L60",
+        "label": "EventLab.java 52–60행",
+        "code": "    @Transactional\n    public void project(String value) throws Exception {\n        var o=new ObjectMapper().readTree(value);\n        if(db.update(\"insert into applied values(?) on conflict do nothing\",o.required(\"event_id\").asText())==1){\n            String shop=o.required(\"shop\").asText();\n            if(db.update(\"update inventory set used=used+? where shop=?\",o.required(\"qty\").asInt()*(shop.equals(\"cafe\")?18:100),shop)!=1)\n                throw new IllegalStateException(\"재고 기준 행 확인 필요\");\n        }\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/eventflow/blob/6a3d1f9b292d8244cf9fc7fadac37fd360f73e0c/src/lab/java/flow/EventLab.java#L51-L55",
+        "label": "EventLab.java 51–55행",
+        "code": "    @KafkaListener(topics=\"center.public.outbox\",groupId=\"stock-v1\")\n    @Transactional\n    public void project(String value) throws Exception {\n        var o=new ObjectMapper().readTree(value);\n        if(db.update(\"insert into applied values(?) on conflict do nothing\",o.required(\"event_id\").asText())==1){"
+      },
+      {
+        "url": "https://github.com/Ryucho7/eventflow/blob/6a3d1f9b292d8244cf9fc7fadac37fd360f73e0c/src/lab/java/flow/EventLab.java#L54-L60",
+        "label": "EventLab.java 54–60행",
+        "code": "        var o=new ObjectMapper().readTree(value);\n        if(db.update(\"insert into applied values(?) on conflict do nothing\",o.required(\"event_id\").asText())==1){\n            String shop=o.required(\"shop\").asText();\n            if(db.update(\"update inventory set used=used+? where shop=?\",o.required(\"qty\").asInt()*(shop.equals(\"cafe\")?18:100),shop)!=1)\n                throw new IllegalStateException(\"재고 기준 행 확인 필요\");\n        }\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/eventflow/blob/6a3d1f9b292d8244cf9fc7fadac37fd360f73e0c/src/test/java/flow/EventFlowTest.java#L10-L21",
+        "label": "EventFlowTest.java 10–21행",
+        "code": "    /** 소비 후 발행 확인이 사라져도 효과는 한 번만 남는다. */\n    @Test void lost(){\n        var e=new EventFlow();\n        var s=new EventFlow.Sale(0,101,50,3500,List.of(1));\n        assertTrue(e.accept(s));assertFalse(e.accept(s));\n        assertThrows(IllegalArgumentException.class,()->e.accept(new EventFlow.Sale(0,101,50,7000,List.of(2))));\n        assertEquals(List.of(s),e.deliver(false,false));\n        assertEquals(1,e.status().get(\"pending\"));\n        assertTrue(e.deliver(true,false).isEmpty());\n        assertEquals(0,e.status().get(\"pending\"));\n        assertEquals(1,e.status().get(\"duplicates\"));\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/eventflow/blob/6a3d1f9b292d8244cf9fc7fadac37fd360f73e0c/src/main/java/flow/EventFlow.java#L35-L38",
+        "label": "EventFlow.java 35–38행",
+        "code": "    /** 전송 시도와 실제 반영 건수를 분리한다. */\n    public Map<String,Integer> status(){\n        return Map.of(\"pending\",outbox.size()-confirmed.size(),\"sent\",sent,\"applied\",applied.size(),\"duplicates\",duplicates);\n    }"
+      }
+    ]
+  },
+  {
+    "slug": "notify",
+    "name": "NotifyFlow",
+    "title": "알림 발송 센터",
+    "lead": "채널별 발송, 지수 백오프와 실패 메시지 복구",
+    "steps": [
+      [
+        "주문 한 건의 전파",
+        "예제에서 2층 반영과 3층 완료를 비교하세요.",
+        "주문 세 건이 채널별 아홉 건으로 나뉩니다.",
+        "발송 수의 기준은 무엇인가요?",
+        "한 주문과 한 채널의 조합을 작업 한 건으로 봅니다. 완료·대기·실패의 합은 전체 작업 수와 같아야 합니다.",
+        "주문보다 알림이 세 배 많으면 중복인가요?",
+        "채널별 고유 키를 셉니다. 알림톡·SMS·Push가 각각 한 번이면 의도한 분배입니다."
+      ],
+      [
+        "두 브로커 구분",
+        "NotifyLab.distribute에서 Kafka 입력과 RabbitMQ 출력을 연결하세요.",
+        "한 레코드에서 세 개의 send 작업이 생성됩니다.",
+        "왜 두 브로커를 함께 실습하나요?",
+        "Kafka는 여러 업무가 주문 이력을 독립적으로 읽게 합니다. RabbitMQ는 작업별 확인과 대기 큐를 구성해 재시도 경로를 분리합니다.",
+        "어느 구간이 밀렸는지 어떻게 찾나요?",
+        "Kafka 그룹 지연량과 RabbitMQ의 ready·unacked를 비교합니다. 대기 큐 증가와 소비 중 정체를 구분합니다."
+      ],
+      [
+        "발행 확인",
+        "publish에서 waitForConfirmsOrDie의 대기 시간을 확인하세요.",
+        "5초 안에 확인을 얻지 못하면 성공으로 진행하지 않습니다.",
+        "발행 확인으로 고객 수신까지 알 수 있나요?",
+        "브로커의 발행 확인과 소비자의 작업 완료는 별개입니다. 외부 수신 여부는 발송사의 별도 결과가 있어야 판단합니다.",
+        "세 채널 중 두 개만 발행하고 멈추면 어떻게 하나요?",
+        "주문을 다시 읽을 때 같은 채널 키로 분배합니다. 이미 완료된 작업은 수신 측에서 걸러냅니다."
+      ],
+      [
+        "부분 실패 격리",
+        "SMS 실패를 고르세요.",
+        "예제에서 알림톡과 Push 여섯 건이 완료되고 SMS 세 건만 대기합니다.",
+        "주문 전체를 재시도하지 않는 이유는 무엇인가요?",
+        "이미 성공한 작업을 반복하면 수신자에게 중복 안내가 갑니다. 실패 상태는 채널별로 관리합니다.",
+        "SMS 장애가 다른 채널도 막을 수 있나요?",
+        "공유 큐가 포화되면 가능합니다. 실습은 대기 작업을 다른 큐로 옮깁니다. 큰 규모에서는 처리 용량도 채널별로 격리합니다."
+      ],
+      [
+        "지수 백오프",
+        "tick에서 첫 실패와 두 번째 실패의 다음 due를 계산하세요.",
+        "논리 시각 0초, 1초, 3초에 시도합니다.",
+        "왜 바로 반복하지 않나요?",
+        "일시 장애가 회복될 시간을 확보하고 발송처의 요청 부하를 낮춥니다. 이 예제는 간격을 1초에서 2초로 늘립니다.",
+        "여러 매장이 같은 시각에 실패하면 어떻게 하나요?",
+        "재시도 시각에 임의의 지연을 더하고 채널별 동시 실행 수를 제한합니다. 실습은 재현성을 위해 간격을 고정했습니다."
+      ],
+      [
+        "TTL 대기 큐",
+        "delay1과 delay2의 만료 시간과 라우팅 키를 비교하세요.",
+        "만료된 작업은 기본 교환기를 거쳐 send로 돌아갑니다.",
+        "같은 큐에 다양한 지연 시간을 넣지 않는 이유는 무엇인가요?",
+        "앞쪽의 긴 대기 메시지 때문에 뒤쪽의 짧은 만료 처리가 늦어질 수 있습니다. 지연 구간별 큐로 순서를 단순화합니다.",
+        "만료 뒤 작업이 사라지면 무엇을 보나요?",
+        "대기 큐의 dead-letter 라우팅 키와 목적 큐 존재 여부를 확인합니다. 발행 확인 하나로 모든 이동을 보장할 수 없습니다."
+      ],
+      [
+        "실패 큐 분리",
+        "3회 실패를 고르고 시도 횟수를 계산하세요.",
+        "정상 채널 여섯 번과 SMS 아홉 번으로 총 15회이며 세 건이 실패 큐에 남습니다.",
+        "재시도 상한을 두는 이유는 무엇인가요?",
+        "영구 오류가 처리 용량을 계속 쓰는 것을 막고 사람이 원인을 확인할 대상으로 분리합니다.",
+        "잘못된 주소도 세 번 재시도하나요?",
+        "실습은 일시적 SMS 장애만 가정합니다. 실제 영구 오류라면 분류 즉시 보류하고 주소와 동의 상태를 점검합니다."
+      ],
+      [
+        "모의 발송과 원자성",
+        "deliveries의 기본 키와 INSERT 충돌 처리를 확인하세요.",
+        "같은 주문과 채널의 완료 행은 하나만 남습니다.",
+        "모의 발송은 어디까지 보장하나요?",
+        "DB 기록 자체가 실습의 발송입니다. 유일 키가 중복 기록을 차단하지만 외부 통신의 단일 실행을 보장하지는 않습니다.",
+        "발송사 응답이 유실되면 무엇을 하나요?",
+        "공급자 요청 번호로 기존 결과를 조회합니다. 결과가 불확실하면 미확정으로 보류하고 자동 재발송하지 않습니다."
+      ],
+      [
+        "실패 큐 복구",
+        "실패 큐 복구를 눌러 완료 수와 시도 수를 보세요.",
+        "세 건만 추가해 총 18회 시도와 아홉 건 완료가 됩니다.",
+        "복구할 때 어떤 값을 유지하나요?",
+        "주문과 채널은 유지하고 회차만 새로 시작합니다. 시도 이력과 최종 성공 건수를 분리해서 해석합니다.",
+        "장애가 풀리기 전에 실패 큐를 열면 어떻게 되나요?",
+        "계속 대기와 실패를 왕복할 수 있습니다. 로컬은 장애 플래그가 해제돼야 복구 리스너가 시작됩니다."
+      ],
+      [
+        "재전달과 재발송",
+        "2층에서 중복 수신을 선택하고 3층을 정상으로 두세요.",
+        "세 주문에서 아홉 채널 작업만 완료됩니다.",
+        "발행 중복을 두 단계에서 왜 차단하나요?",
+        "공개판은 소비 이력에서 거르고 발송 쪽도 작업 키를 보관합니다. 로컬에서는 별도 소비 그룹이라 자체 방어가 필요합니다.",
+        "완료 키를 너무 일찍 지우면 어떻게 되나요?",
+        "늦은 재생을 새 발송으로 해석합니다. 재생 가능 기간과 발송사 중복 방지 기간을 비교해 보관 기준을 정합니다."
+      ],
+      [
+        "장애 재현 기록",
+        "로컬 검증 스크립트가 fault를 설정하고 복구하는 순서를 보세요.",
+        "두 주문의 정상 채널 네 건과 실패 두 건을 확인한 뒤 최종 여섯 건을 검증합니다.",
+        "왜 최종 성공만 검사하지 않나요?",
+        "장애 도중 정상 채널이 막히거나 메시지가 일시적으로 유실되는 문제를 놓칠 수 있습니다. 중간 상태도 검증합니다.",
+        "검증 중 예외가 나면 무엇이 남나요?",
+        "finally에서 실습 플래그 해제를 시도합니다. DB가 끊겼다면 복귀 후 플래그와 실패 큐 잔량을 직접 대조합니다."
+      ],
+      [
+        "처리량과 사용자 영향",
+        "발행 중지와 SMS 장애를 함께 적용한 뒤 발행만 정상으로 바꾸세요.",
+        "입력이 없을 때는 발송 대기도 없습니다. 입력이 재개되면 SMS만 대기합니다.",
+        "발송 성공률의 분모는 무엇으로 잡나요?",
+        "전체 대상 작업 수를 기준으로 완료 비율을 계산합니다. 별도로 시도 성공률을 보면 재시도로 늘어난 부하가 드러납니다.",
+        "실패율이 낮아도 장애일 수 있나요?",
+        "입력 자체가 멈추면 실패 건수도 작습니다. 주문 대비 생성된 작업 수와 가장 오래 기다린 작업의 나이를 함께 봅니다."
+      ]
+    ],
+    "sources": [
+      {
+        "url": "https://github.com/Ryucho7/notifyflow/blob/c634f894bc1222c2b348474439985284daf884db/src/main/java/flow/NotifyFlow.java#L8-L16",
+        "label": "NotifyFlow.java 8–16행",
+        "code": "    public static final List<String> CHANNELS=List.of(\"알림톡\",\"SMS\",\"Push\");\n    private static class Job {int attempts,due; boolean done,dead;}\n    private final Map<String,Job> jobs=new LinkedHashMap<>();\n    private int attempts;\n\n    /** 요청 번호와 채널을 합친 키를 재처리에도 그대로 쓴다. */\n    public void enqueue(String key){\n        for(String channel:CHANNELS)jobs.putIfAbsent(key+\"/\"+channel,new Job());\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/notifyflow/blob/c634f894bc1222c2b348474439985284daf884db/src/lab/java/flow/NotifyLab.java#L43-L48",
+        "label": "NotifyLab.java 43–48행",
+        "code": "    @KafkaListener(topics=\"center.public.outbox\",groupId=\"notify-v1\")\n    public void distribute(String value) throws Exception{\n        String event=new ObjectMapper().readTree(value).required(\"event_id\").asText();\n        for(String channel:new String[]{\"alim\",\"sms\",\"push\"})publish(\"send\",event+\"|\"+channel+\"|1\");\n    }\n    @org.springframework.beans.factory.annotation.Autowired"
+      },
+      {
+        "url": "https://github.com/Ryucho7/notifyflow/blob/c634f894bc1222c2b348474439985284daf884db/src/lab/java/flow/NotifyLab.java#L31-L35",
+        "label": "NotifyLab.java 31–35행",
+        "code": "    /** 발행 확인 전에는 원본 메시지를 완료하지 않는다. 중복 전달은 채널 키로 흡수한다. */\n    private void publish(String queue,String job){\n        rabbit.invoke(ops->{ops.convertAndSend(queue,job);ops.waitForConfirmsOrDie(5000);return true;});\n    }\n    /** 실습은 처리하지 못한 레코드를 건너뛰지 않는다. 원인 수정 전 해당 파티션이 정지할 수 있다. */"
+      },
+      {
+        "url": "https://github.com/Ryucho7/notifyflow/blob/c634f894bc1222c2b348474439985284daf884db/src/main/java/flow/NotifyFlow.java#L18-L27",
+        "label": "NotifyFlow.java 18–27행",
+        "code": "    /** 실패 후 1초, 2초 간격으로 재시도하고 세 번째 실패는 실패 큐로 옮긴다. */\n    public void tick(int time,boolean failed){\n        jobs.forEach((key,j)->{\n            if(j.done||j.dead||time<j.due)return;\n            attempts++;j.attempts++;\n            if(!failed||!key.endsWith(\"/SMS\"))j.done=true;\n            else if(j.attempts>=3)j.dead=true;\n            else j.due=time+(1<<(j.attempts-1));\n        });\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/notifyflow/blob/c634f894bc1222c2b348474439985284daf884db/src/main/java/flow/NotifyFlow.java#L19-L26",
+        "label": "NotifyFlow.java 19–26행",
+        "code": "    public void tick(int time,boolean failed){\n        jobs.forEach((key,j)->{\n            if(j.done||j.dead||time<j.due)return;\n            attempts++;j.attempts++;\n            if(!failed||!key.endsWith(\"/SMS\"))j.done=true;\n            else if(j.attempts>=3)j.dead=true;\n            else j.due=time+(1<<(j.attempts-1));\n        });"
+      },
+      {
+        "url": "https://github.com/Ryucho7/notifyflow/blob/c634f894bc1222c2b348474439985284daf884db/src/lab/java/flow/NotifyLab.java#L23-L30",
+        "label": "NotifyLab.java 23–30행",
+        "code": "    /** 대기 시간이 다른 큐를 분리하고 TTL 만료 후 작업 큐로 되돌린다. */\n    @Bean Declarables queues(){\n        return new Declarables(new Queue(\"send\"),new Queue(\"dlq\"),delay(1),delay(2));\n    }\n    private Queue delay(int seconds){\n        return QueueBuilder.durable(\"delay\"+seconds).ttl(1000*seconds)\n            .deadLetterExchange(\"\").deadLetterRoutingKey(\"send\").build();\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/notifyflow/blob/c634f894bc1222c2b348474439985284daf884db/src/lab/java/flow/NotifyLab.java#L67-L77",
+        "label": "NotifyLab.java 67–77행",
+        "code": "    public void deliver(String job){\n        String[] parts=job.split(\"\\\\|\");\n        String key=parts[0]+\"|\"+parts[1];\n        int attempt=Integer.parseInt(parts[2]);\n        if(db.queryForObject(\"select count(*) from deliveries where id=?\",Integer.class,key)>0)return;\n        if(parts[1].equals(\"sms\")&&db.queryForObject(\"select failed from fault\",Boolean.class)){\n            publish(attempt>=3?\"dlq\":\"delay\"+attempt,key+\"|\"+(attempt+1));\n            return;\n        }\n        db.update(\"insert into deliveries values (?,?,?) on conflict do nothing\",key,parts[1],attempt);\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/notifyflow/blob/c634f894bc1222c2b348474439985284daf884db/src/lab/java/flow/NotifyLab.java#L67-L77",
+        "label": "NotifyLab.java 67–77행",
+        "code": "    public void deliver(String job){\n        String[] parts=job.split(\"\\\\|\");\n        String key=parts[0]+\"|\"+parts[1];\n        int attempt=Integer.parseInt(parts[2]);\n        if(db.queryForObject(\"select count(*) from deliveries where id=?\",Integer.class,key)>0)return;\n        if(parts[1].equals(\"sms\")&&db.queryForObject(\"select failed from fault\",Boolean.class)){\n            publish(attempt>=3?\"dlq\":\"delay\"+attempt,key+\"|\"+(attempt+1));\n            return;\n        }\n        db.update(\"insert into deliveries values (?,?,?) on conflict do nothing\",key,parts[1],attempt);\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/notifyflow/blob/c634f894bc1222c2b348474439985284daf884db/src/lab/java/flow/NotifyLab.java#L51-L64",
+        "label": "NotifyLab.java 51–64행",
+        "code": "    /** 운영자가 실습 DB의 장애를 해제할 때에만 실패 큐를 다시 읽는다. */\n    @org.springframework.scheduling.annotation.Scheduled(fixedDelay=1000)\n    public void recovery(){\n        var listener=listeners.getListenerContainer(\"recovery\");\n        if(db.queryForObject(\"select failed from fault\",Boolean.class)){\n            if(listener.isRunning())listener.stop();\n        }else if(!listener.isRunning())listener.start();\n    }\n    /** 채널과 주문 키를 유지한 채로 최초 시도부터 다시 시작한다. */\n    @RabbitListener(id=\"recovery\",queues=\"dlq\",autoStartup=\"false\")\n    public void redrive(String job){\n        publish(\"send\",job.substring(0,job.lastIndexOf('|')+1)+\"1\");\n    }\n"
+      },
+      {
+        "url": "https://github.com/Ryucho7/notifyflow/blob/c634f894bc1222c2b348474439985284daf884db/src/main/java/flow/NotifyFlow.java#L13-L16",
+        "label": "NotifyFlow.java 13–16행",
+        "code": "    /** 요청 번호와 채널을 합친 키를 재처리에도 그대로 쓴다. */\n    public void enqueue(String key){\n        for(String channel:CHANNELS)jobs.putIfAbsent(key+\"/\"+channel,new Job());\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/notifyflow/blob/c634f894bc1222c2b348474439985284daf884db/src/test/java/flow/NotifyFlowTest.java#L10-L18",
+        "label": "NotifyFlowTest.java 10–18행",
+        "code": "    /** SMS 장애를 복구할 때 다른 두 채널에는 추가 발송이 없어야 한다. */\n    @Test void retry(){\n        var n=new NotifyFlow();n.enqueue(\"1\");n.enqueue(\"1\");\n        for(int t=0;t<=2;t++)n.tick(t,true);\n        assertEquals(4,n.status().get(\"attempts\"));n.tick(3,true);\n        assertEquals(1,n.status().get(\"dead\"));\n        n.redrive();n.tick(4,false);n.redrive();n.tick(5,false);\n        assertEquals(3,n.status().get(\"done\"));assertEquals(6,n.status().get(\"attempts\"));\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/notifyflow/blob/c634f894bc1222c2b348474439985284daf884db/src/main/java/flow/NotifyFlow.java#L34-L39",
+        "label": "NotifyFlow.java 34–39행",
+        "code": "    /** 대기·완료·보류는 서로 배타적이다. */\n    public Map<String,Integer> status(){\n        int done=0,dead=0;\n        for(Job j:jobs.values()){if(j.done)done++;if(j.dead)dead++;}\n        return Map.of(\"done\",done,\"dead\",dead,\"pending\",jobs.size()-done-dead,\"attempts\",attempts);\n    }"
+      }
+    ]
+  },
+  {
+    "slug": "data",
+    "name": "DataFlow",
+    "title": "매출 분석실",
+    "lead": "Kafka Streams와 ClickHouse 기반 시간대별 매출 보정",
+    "steps": [
+      [
+        "기준 금액 산출",
+        "예제에서 매장별 금액을 더해 표본 합계를 직접 계산하세요.",
+        "카페 11,200원과 식당 11,500원을 합치면 22,700원입니다.",
+        "왜 주문 금액을 그대로 더하나요?",
+        "거래 시점에 확정한 금액을 보존해야 이후 단가 변경이 과거 합계에 영향을 주지 않습니다.",
+        "본사 금액과 다르면 무엇부터 맞추나요?",
+        "동일 장부와 기간, 매장, 주문 상태를 맞춥니다. 공개판의 최근 100건 제한과 앞 층 장애 설정도 확인합니다."
+      ],
+      [
+        "건수와 수량",
+        "인기 메뉴에서 아메리카노 수량과 주문 수를 비교하세요.",
+        "아메리카노 두 개는 주문 한 건에 들어 있습니다.",
+        "매출을 품목별로 펼칠 때 주의할 점은 무엇인가요?",
+        "품목마다 영수증 전체 금액을 붙여 더하면 중복됩니다. 영수증별 금액과 메뉴별 수량을 다른 집계로 유지합니다.",
+        "특정 세트 메뉴만 매출이 두 배라면 어디를 보나요?",
+        "주문과 품목의 조인 전후 행 수를 비교합니다. 세트 구성품과 본품의 금액을 동시에 더했는지 확인합니다."
+      ],
+      [
+        "발생 시각 기준",
+        "시간대별 예제 매출을 확인하고 자정 직전과 직후를 구분하세요.",
+        "한국시간 23시 구간에 7,000원, 다음 날 0시 구간에 15,700원이 표시됩니다.",
+        "왜 수신 시각 대신 발생 시각을 쓰나요?",
+        "네트워크 지연과 재처리에도 같은 거래가 원래 영업 시간에 남도록 하기 위해서입니다.",
+        "자정 주문이 전날로 가면 무엇을 확인하나요?",
+        "밀리초 원본에서 UTC 절대 시각을 복구하고 Asia/Seoul로 변환합니다. 변환 전에 날짜를 잘랐는지도 확인합니다."
+      ],
+      [
+        "매장 차원 분리",
+        "1층 키 오류를 적용하고 매출을 다시 읽으세요.",
+        "카페가 빠지고 식당 한 건만 남습니다.",
+        "매장별 집계를 따로 보관하는 이유는 무엇인가요?",
+        "전체 합계가 맞아도 매장 배정이 틀릴 수 있습니다. 원본 매장 식별자로 집계하고 표시 이름은 별도로 관리하는 편이 안전합니다.",
+        "두 지점 이름이 같으면 어떤 문제가 생기나요?",
+        "이름만 키로 쓰면 합계가 섞입니다. 공개판은 이름이 고정된 두 매장만 다루며 확장할 때는 지점 코드를 키로 씁니다."
+      ],
+      [
+        "Kafka Streams 입력",
+        "DataLab의 application.id와 원본 토픽 이름을 확인하세요.",
+        "sales-v1이 재고·알림과 별개로 주문을 소비합니다.",
+        "earliest는 매번 전부 재생한다는 뜻인가요?",
+        "유효한 커밋 위치가 없을 때의 시작 정책입니다. 기존 그룹이 가진 정상 위치는 그대로 사용합니다.",
+        "애플리케이션 이름을 바꾸고 유입이 폭증하면 어떻게 하나요?",
+        "새 그룹 생성과 보존된 기록의 재소비를 확인합니다. 중복 제거 조회로 결과를 대조하고 의도한 그룹을 복원합니다."
+      ],
+      [
+        "ClickHouse 저장",
+        "write에서 고정 SQL과 JSONEachRow 본문이 전달되는 방식을 읽으세요.",
+        "한 이벤트에 한 행을 기록하고 HTTP 결과를 확인합니다.",
+        "왜 한 건씩 쓰나요?",
+        "실습에서는 실패 위치와 오프셋 경계를 관찰하기 쉽습니다. 대량 처리에서는 작은 파트가 쌓이므로 배치 단위와 대기 시간을 정해야 합니다.",
+        "쓰기 직후 응답이 끊기면 어떻게 하나요?",
+        "저장 완료 여부가 불확실합니다. 동일 키가 존재하는지 확인하고 재처리 시에도 같은 이벤트 번호로 중복을 제거합니다."
+      ],
+      [
+        "논리 중복 제거",
+        "sales 테이블 정의와 검증 스크립트의 FINAL 쿼리를 나란히 보세요.",
+        "정렬 키는 event_id이며 조회 시 병합을 반영합니다.",
+        "왜 ReplacingMergeTree만 믿지 않나요?",
+        "물리 병합은 비동기입니다. 병합 전에 같은 키의 행이 함께 보일 수 있어 실습에서는 FINAL을 사용합니다.",
+        "같은 키에 금액이 달라지면 어떤 문제가 있나요?",
+        "버전 없는 병합은 어떤 수정이 업무상 최신인지 판단하지 못합니다. 최초 주문은 불변으로 두고 정정은 명시적인 버전이나 별도 이벤트로 관리합니다."
+      ],
+      [
+        "지연 도착 실험",
+        "첫 주문 지연을 고르고 합계와 시간 구간을 비교하세요.",
+        "가장 이른 카페 주문이 빠져 15,700원만 남습니다.",
+        "지연 건수는 어떻게 계산하나요?",
+        "현재까지 본 가장 늦은 발생 시각보다 앞선 주문이 나중에 도착하면 셉니다. 지연 시간 자체를 재는 수치는 아닙니다.",
+        "수신 지연이 있는데 지연 건수가 0일 수 있나요?",
+        "모든 메시지가 같은 순서로 늦어지면 역전이 없습니다. 처리 시각과 발생 시각의 차이도 함께 측정해야 합니다."
+      ],
+      [
+        "과거 구간 보정",
+        "늦은 주문 반영을 누르고 직전 결과와 비교하세요.",
+        "23시 매출 7,000원이 돌아오고 지연 도착은 한 건입니다.",
+        "닫힌 시간 구간을 어떻게 수정하나요?",
+        "실습은 원본을 발생 시각으로 다시 묶습니다. 미리 집계한 표라면 영향을 받는 시간 구간만 재계산해 교체합니다.",
+        "마감한 날의 숫자가 달라지면 어떻게 설명하나요?",
+        "거래 발생 시각과 수집 시각, 정정 이력을 보존합니다. 확정본을 조용히 덮어쓰지 않고 보정 전후의 차이를 남깁니다."
+      ],
+      [
+        "인기 메뉴 정렬",
+        "아메리카노와 수량이 같은 메뉴들의 순서를 살펴보세요.",
+        "판매량이 큰 메뉴가 먼저 나오고 동률은 이름 순으로 고정됩니다.",
+        "정렬 순서를 고정하는 이유는 무엇인가요?",
+        "같은 데이터가 새로고침 때마다 다른 순서로 보이면 순위 변동처럼 보입니다. 공개 모델은 정렬된 이름 순서에서 수량으로 안정 정렬합니다.",
+        "두 매장의 딸기 케이크가 섞이면 어떻게 하나요?",
+        "전체 메뉴 순위에서는 같은 이름을 합산합니다. 지점별 순위가 필요하면 매장과 상품 식별자를 복합 키로 사용합니다."
+      ],
+      [
+        "재생과 검산",
+        "2층 재발행 후 매출과 메뉴 수량을 대조하세요.",
+        "전송 시도가 늘어도 아메리카노 두 개와 22,700원이 유지됩니다.",
+        "합계만 같으면 중복이 없다고 볼 수 있나요?",
+        "같은 금액의 누락과 중복이 상쇄될 수 있습니다. 원본 고유 번호 집합과 매장별 수량까지 비교해야 합니다.",
+        "원본과 차이가 있는 번호를 어떻게 찾나요?",
+        "동일 기준 시각으로 두 집합을 고정하고 양방향 차집합을 만듭니다. 공통 번호에서는 금액과 발생 시각 차이를 점검합니다."
+      ],
+      [
+        "분석 재구축",
+        "로컬 검증의 두 주문과 공개 예제 세 주문이 어떻게 다른지 비교하세요.",
+        "로컬은 서로 다른 날짜의 두 주문 합계 18,500원이며 공개 예제와 입력이 다릅니다.",
+        "재구축 결과를 어떻게 검증하나요?",
+        "새 대상에 같은 범위만 재생하고 키 수, 시간대·매장별 합계, 메뉴 수량을 기준 결과와 대조합니다.",
+        "보존된 이벤트가 부족하면 어떻게 하나요?",
+        "시작 오프셋 전의 이력은 원장 스냅숏으로 복원합니다. 두 범위가 겹치는 경계는 고유 번호로 대조해 누락을 확인합니다."
+      ]
+    ],
+    "sources": [
+      {
+        "url": "https://github.com/Ryucho7/dataflow/blob/0eeefcd4571259a7fead7228296db0dccd407dff/src/main/java/flow/DataFlow.java#L17-L25",
+        "label": "DataFlow.java 17–25행",
+        "code": "    /** 소비 순서가 달라도 최초 매출 한 건만 각 차원에 반영한다. */\n    public void add(String key,String shop,long created,long amount,Map<String,Integer> menu){\n        if(!seen.add(key))return;\n        if(created<last)late++;\n        last=Math.max(created,last);\n        hours.merge(HOUR.format(Instant.ofEpochMilli(created)),amount,Long::sum);\n        stores.merge(shop,amount,Long::sum);\n        menu.forEach((name,count)->products.merge(name,count,Integer::sum));\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/dataflow/blob/0eeefcd4571259a7fead7228296db0dccd407dff/src/main/java/flow/DataFlow.java#L20-L25",
+        "label": "DataFlow.java 20–25행",
+        "code": "        if(created<last)late++;\n        last=Math.max(created,last);\n        hours.merge(HOUR.format(Instant.ofEpochMilli(created)),amount,Long::sum);\n        stores.merge(shop,amount,Long::sum);\n        menu.forEach((name,count)->products.merge(name,count,Integer::sum));\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/dataflow/blob/0eeefcd4571259a7fead7228296db0dccd407dff/src/main/java/flow/DataFlow.java#L10-L12",
+        "label": "DataFlow.java 10–12행",
+        "code": "    private static final DateTimeFormatter HOUR=DateTimeFormatter.ofPattern(\"uuuu-MM-dd HH시\").withZone(ZoneId.of(\"Asia/Seoul\"));\n    private final Map<String,Long> hours=new TreeMap<>(),stores=new TreeMap<>();\n    private final Map<String,Integer> products=new TreeMap<>();"
+      },
+      {
+        "url": "https://github.com/Ryucho7/dataflow/blob/0eeefcd4571259a7fead7228296db0dccd407dff/src/main/java/flow/DataFlow.java#L18-L25",
+        "label": "DataFlow.java 18–25행",
+        "code": "    public void add(String key,String shop,long created,long amount,Map<String,Integer> menu){\n        if(!seen.add(key))return;\n        if(created<last)late++;\n        last=Math.max(created,last);\n        hours.merge(HOUR.format(Instant.ofEpochMilli(created)),amount,Long::sum);\n        stores.merge(shop,amount,Long::sum);\n        menu.forEach((name,count)->products.merge(name,count,Integer::sum));\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/dataflow/blob/0eeefcd4571259a7fead7228296db0dccd407dff/src/lab/java/flow/DataLab.java#L26-L40",
+        "label": "DataLab.java 26–40행",
+        "code": "    public static void main(String[] args){\n        write(\"CREATE TABLE IF NOT EXISTS sales (event_id String,shop String,qty UInt32,amount UInt64,occurred Int64) \"+\n            \"ENGINE=ReplacingMergeTree ORDER BY event_id\",\"\");\n        Properties p=new Properties();\n        p.put(\"application.id\",\"sales-v1\");p.put(\"bootstrap.servers\",\"broker:9092\");\n        p.put(\"auto.offset.reset\",\"earliest\");p.put(\"commit.interval.ms\",\"500\");\n        var b=new StreamsBuilder();\n        var json=new ObjectMapper();\n        b.stream(\"center.public.outbox\",Consumed.with(Serdes.String(),Serdes.String())).foreach((key,value)->{\n            try{\n                var row=(com.fasterxml.jackson.databind.node.ObjectNode)json.readTree(value);\n                row.remove(\"trace\");\n                write(\"INSERT INTO sales FORMAT JSONEachRow\",row.toString()+\"\\n\");\n            }catch(Exception e){throw new IllegalStateException(e);}\n        });"
+      },
+      {
+        "url": "https://github.com/Ryucho7/dataflow/blob/0eeefcd4571259a7fead7228296db0dccd407dff/src/lab/java/flow/DataLab.java#L14-L23",
+        "label": "DataLab.java 14–23행",
+        "code": "    /** 고정 SQL과 JSON 본문을 분리하고 쓰기 완료를 확인한다. */\n    static void write(String sql,String body){\n        try{\n            var uri=URI.create(\"http://analytics:8123/?query=\"+URLEncoder.encode(sql,java.nio.charset.StandardCharsets.UTF_8));\n            var req=HttpRequest.newBuilder(uri).timeout(java.time.Duration.ofSeconds(10))\n                .header(\"X-ClickHouse-User\",\"lab\").header(\"X-ClickHouse-Key\",System.getenv(\"CLICKHOUSE_PASSWORD\"))\n                .POST(HttpRequest.BodyPublishers.ofString(body)).build();\n            if(HTTP.send(req,HttpResponse.BodyHandlers.discarding()).statusCode()!=200)\n                throw new IllegalStateException(\"분석 저장 실패\");\n        }catch(Exception e){throw new IllegalStateException(e);}"
+      },
+      {
+        "url": "https://github.com/Ryucho7/dataflow/blob/0eeefcd4571259a7fead7228296db0dccd407dff/src/lab/java/flow/DataLab.java#L27-L30",
+        "label": "DataLab.java 27–30행",
+        "code": "        write(\"CREATE TABLE IF NOT EXISTS sales (event_id String,shop String,qty UInt32,amount UInt64,occurred Int64) \"+\n            \"ENGINE=ReplacingMergeTree ORDER BY event_id\",\"\");\n        Properties p=new Properties();\n        p.put(\"application.id\",\"sales-v1\");p.put(\"bootstrap.servers\",\"broker:9092\");"
+      },
+      {
+        "url": "https://github.com/Ryucho7/dataflow/blob/0eeefcd4571259a7fead7228296db0dccd407dff/src/main/java/flow/DataFlow.java#L18-L22",
+        "label": "DataFlow.java 18–22행",
+        "code": "    public void add(String key,String shop,long created,long amount,Map<String,Integer> menu){\n        if(!seen.add(key))return;\n        if(created<last)late++;\n        last=Math.max(created,last);\n        hours.merge(HOUR.format(Instant.ofEpochMilli(created)),amount,Long::sum);"
+      },
+      {
+        "url": "https://github.com/Ryucho7/dataflow/blob/0eeefcd4571259a7fead7228296db0dccd407dff/src/test/java/flow/DataFlowTest.java#L10-L18",
+        "label": "DataFlowTest.java 10–18행",
+        "code": "    /** UTC 오후 3시 전후의 늦은 이벤트가 한국 날짜 경계를 넘지 않도록 한다. */\n    @Test void midnight(){\n        var d=new DataFlow();\n        d.add(\"b\",\"식당\",54000000,9000,Map.of(\"밥\",1));\n        d.add(\"a\",\"카페\",53999999,3000,Map.of(\"차\",1));\n        d.add(\"a\",\"카페\",53999999,3000,Map.of(\"차\",1));\n        assertEquals(Map.of(\"1970-01-01 23시\",3000L,\"1970-01-02 00시\",9000L),d.report().get(\"byHour\"));\n        assertEquals(1,d.report().get(\"late\"));\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/dataflow/blob/0eeefcd4571259a7fead7228296db0dccd407dff/src/main/java/flow/DataFlow.java#L27-L33",
+        "label": "DataFlow.java 27–33행",
+        "code": "    /** 정렬된 판매량과 매장별 원 단위 금액을 함께 돌려준다. */\n    public Map<String,Object> report(){\n        var ranking=products.entrySet().stream().sorted(Map.Entry.<String,Integer>comparingByValue().reversed())\n            .map(e->Map.of(\"name\",e.getKey(),\"qty\",e.getValue())).toList();\n        return Map.of(\"total\",stores.values().stream().mapToLong(Long::longValue).sum(),\"count\",seen.size(),\n            \"byHour\",hours,\"byShop\",stores,\"popular\",ranking,\"late\",late);\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/dataflow/blob/0eeefcd4571259a7fead7228296db0dccd407dff/src/main/java/flow/DataFlow.java#L18-L25",
+        "label": "DataFlow.java 18–25행",
+        "code": "    public void add(String key,String shop,long created,long amount,Map<String,Integer> menu){\n        if(!seen.add(key))return;\n        if(created<last)late++;\n        last=Math.max(created,last);\n        hours.merge(HOUR.format(Instant.ofEpochMilli(created)),amount,Long::sum);\n        stores.merge(shop,amount,Long::sum);\n        menu.forEach((name,count)->products.merge(name,count,Integer::sum));\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/dataflow/blob/0eeefcd4571259a7fead7228296db0dccd407dff/src/lab/java/flow/DataLab.java#L26-L46",
+        "label": "DataLab.java 26–46행",
+        "code": "    public static void main(String[] args){\n        write(\"CREATE TABLE IF NOT EXISTS sales (event_id String,shop String,qty UInt32,amount UInt64,occurred Int64) \"+\n            \"ENGINE=ReplacingMergeTree ORDER BY event_id\",\"\");\n        Properties p=new Properties();\n        p.put(\"application.id\",\"sales-v1\");p.put(\"bootstrap.servers\",\"broker:9092\");\n        p.put(\"auto.offset.reset\",\"earliest\");p.put(\"commit.interval.ms\",\"500\");\n        var b=new StreamsBuilder();\n        var json=new ObjectMapper();\n        b.stream(\"center.public.outbox\",Consumed.with(Serdes.String(),Serdes.String())).foreach((key,value)->{\n            try{\n                var row=(com.fasterxml.jackson.databind.node.ObjectNode)json.readTree(value);\n                row.remove(\"trace\");\n                write(\"INSERT INTO sales FORMAT JSONEachRow\",row.toString()+\"\\n\");\n            }catch(Exception e){throw new IllegalStateException(e);}\n        });\n        var streams=new KafkaStreams(b.build(),p);\n        streams.setUncaughtExceptionHandler(e->{System.err.println(\"분석 워커 중단 \"+e.getClass().getSimpleName());\n            return org.apache.kafka.streams.errors.StreamsUncaughtExceptionHandler.StreamThreadExceptionResponse.SHUTDOWN_CLIENT;});\n        Runtime.getRuntime().addShutdownHook(new Thread(()->streams.close()));\n        streams.start();\n    }"
+      }
+    ]
+  },
+  {
+    "slug": "observe",
+    "name": "ObserveFlow",
+    "title": "통합 관제실",
+    "lead": "분산 추적과 지연 구간 진단, p95·p99 경보",
+    "steps": [
+      [
+        "실측과 모의 값 구별",
+        "5층의 정상 상태와 로컬 ObserveLab의 출력을 나란히 읽으세요.",
+        "공개판은 고정된 20개 표본이고 로컬은 인위적으로 대기한 실제 경과 시간을 잽니다.",
+        "왜 모의 시간을 따로 표시하나요?",
+        "같은 병목을 반복해서 비교할 수 있지만 네트워크 상태나 운영 성능을 나타내지는 않기 때문입니다.",
+        "실제 주문이 없는데 경보가 켜져도 되나요?",
+        "합성 점검 경보라면 가능합니다. 표본의 서비스와 출처를 분리하고 실사용자 오류 지표를 따로 확인합니다."
+      ],
+      [
+        "요청과 구간",
+        "마지막 요청의 네 구간을 읽고 시작 위치를 비교하세요.",
+        "게이트웨이, DB, 이벤트, 알림 순서로 막대가 이어집니다.",
+        "Trace와 Span은 어떻게 다른가요?",
+        "Trace는 하나의 요청 흐름을 구별하고 Span은 그 안의 처리 구간을 나타냅니다. 한 요청에 여러 구간이 속할 수 있습니다.",
+        "한 요청이 두 추적으로 나뉘면 어디를 보나요?",
+        "HTTP 경계의 traceparent 전달과 메시지 헤더 전파를 확인합니다. 비동기 작업은 부모 관계와 링크 중 실제 처리 의미에 맞는 방식으로 연결합니다."
+      ],
+      [
+        "계측 위치",
+        "compose.yaml에서 JAVA_TOOL_OPTIONS와 OTEL_SERVICE_NAME을 찾으세요.",
+        "게이트웨이와 두 주문 서버, 알림 워커가 각 서비스 이름으로 데이터를 내보냅니다.",
+        "에이전트와 SDK를 함께 사용하는 이유는 무엇인가요?",
+        "에이전트는 HTTP와 JDBC 등 공통 호출을 계측합니다. 별도 합성 점검은 SDK에서 직접 구간을 만들어 지연을 제어합니다.",
+        "같은 요청이 두 번 기록되면 어떻게 하나요?",
+        "자동 계측 구간과 수동 생성 구간의 이름·부모·시각을 비교합니다. 동일 경계를 두 번 감싸지 않도록 계측 위치를 정리합니다."
+      ],
+      [
+        "OTLP 수집 경로",
+        "ObserveLab의 내보내기 주소와 lgtm 컨테이너를 비교하세요.",
+        "내부 4318 포트로 추적을 보내고 Grafana는 로컬 4391 포트로 엽니다.",
+        "수집기와 조회 화면의 역할은 무엇인가요?",
+        "수집기는 계측 데이터를 받아 저장 계층에 전달합니다. Grafana는 연결된 데이터 원본을 질의해 보여 줍니다.",
+        "Grafana가 열리는데 데이터가 없으면 무엇을 보나요?",
+        "내보내기 프로토콜과 포트, 수집기 오류, 데이터 원본 상태, 조회 시간 범위를 순서대로 대조합니다."
+      ],
+      [
+        "Tempo 추적 검색",
+        "로컬에서 검증 스크립트를 실행하고 Grafana Explore의 Tempo에서 observe-lab을 찾으세요.",
+        "synthetic-db 이름의 합성 구간을 확인할 수 있습니다.",
+        "어떤 시간으로 응답 지연을 계산하나요?",
+        "이 예제는 System.nanoTime의 차이로 단일 프로세스 경과 시간을 잽니다. 여러 호스트의 로그 시각 차이를 그대로 지연으로 보지 않습니다.",
+        "추적이 일부만 있으면 호출이 누락된 건가요?",
+        "표본 추출과 내보내기 실패, 수집 지연이 있을 수 있습니다. 업무 원장 및 요청 건수와 대조한 뒤 판단합니다."
+      ],
+      [
+        "Loki 로그 탐색",
+        "Grafana Explore에서 Loki를 선택하고 {service_name=\"gateway\"}로 조회하세요.",
+        "게이트웨이 로그를 다른 서비스와 나눠 읽을 수 있습니다.",
+        "왜 주문 번호를 라벨로 만들지 않나요?",
+        "주문마다 값이 달라 스트림이 과도하게 분할됩니다. 낮은 종류 수의 서비스 라벨로 범위를 좁히고 필요한 필드만 검색합니다.",
+        "로그에 인증값이 보이면 어떻게 하나요?",
+        "우선 수집 지점에서 해당 필드를 제거하고 노출 범위와 접근 이력을 확인합니다. 필요한 키 교체와 기존 로그 처리 절차를 진행합니다."
+      ],
+      [
+        "백분위 계산",
+        "20개 값을 정렬했다고 가정하고 p95와 p99 순번을 계산하세요.",
+        "올림을 쓰면 각각 19번째와 20번째입니다.",
+        "평균과 상위 백분위를 왜 같이 보나요?",
+        "소수의 느린 요청은 평균에서 희석됩니다. 백분위는 상위 구간을 나타내며 표본 수와 함께 봐야 해석할 수 있습니다.",
+        "20건에서 p99만 급등하면 어떻게 해석하나요?",
+        "이 크기에서는 최대값 한 건이 p99입니다. 원본 구간을 보고 더 긴 구간의 표본 수와 반복 여부를 확인합니다."
+      ],
+      [
+        "DB 병목 재현",
+        "DB 지연을 누르고 가장 길어진 막대를 찾으세요.",
+        "DB가 1초 이상으로 늘고 p95가 500ms를 넘습니다.",
+        "구간이 길면 SQL이 느린 건가요?",
+        "DB 접근 구간에는 풀 대기나 잠금, 네트워크도 포함될 수 있습니다. 세부 측정 없이 SQL 자체가 원인이라고 단정할 수 없습니다.",
+        "DB 대기를 어떻게 분해하나요?",
+        "연결 획득 대기, 실행 시간, 잠금 대기와 반환 행 수를 같은 시간 범위에서 확인하고 정상 요청과 비교합니다."
+      ],
+      [
+        "이벤트 대기 진단",
+        "Kafka 지연을 선택해 DB 지연 때와 비교하세요.",
+        "경보는 유지되지만 가장 긴 구간이 EventFlow로 이동합니다.",
+        "발행 지연과 소비 지연은 어떻게 나누나요?",
+        "생성·발행 확인·소비 시작·처리 완료를 나눠 기록합니다. 그룹별 지연량과 가장 오래된 미처리 시간도 함께 확인합니다.",
+        "지연량이 늘 때 소비자부터 늘려도 되나요?",
+        "파티션 수와 편중, 하위 저장소의 여유를 확인합니다. 단일 파티션이면 같은 그룹의 소비자만 늘려도 병렬성이 늘지 않습니다."
+      ],
+      [
+        "임계값 경보",
+        "정상과 두 지연 모드의 p95를 기준선과 비교하세요.",
+        "500ms와 같으면 정상이며 초과할 때 경보가 켜집니다.",
+        "왜 p99로만 경보를 만들지 않았나요?",
+        "20개 표본에서 극단값 한 건의 영향이 큽니다. 예제는 두 건 이상 지속된 지연을 보도록 p95를 선택했습니다.",
+        "경보가 반복해서 켜졌다 꺼지면 어떻게 하나요?",
+        "최소 표본 수와 연속 초과 구간을 정합니다. 해제 기준을 별도로 검토하고 데이터 수집 중단도 독립적으로 감시합니다."
+      ],
+      [
+        "병렬 처리 해석",
+        "공개판의 네 구간 길이를 더해 마지막 요청 흐름을 읽으세요.",
+        "공개 표본은 겹치지 않는 구간이라 합산할 수 있습니다.",
+        "병렬 호출도 모두 더하면 되나요?",
+        "겹치는 대기를 중복 계산하게 됩니다. 루트 경과 시간을 기준으로 놓고 실제 완료 시각을 결정한 의존 경로를 찾습니다.",
+        "자식 구간의 합이 부모보다 길면 오류인가요?",
+        "동시 호출이나 응답 뒤에 이어지는 비동기 작업일 수 있습니다. 각 시작·종료 시각과 부모 관계를 먼저 대조합니다."
+      ],
+      [
+        "복구 증거 수집",
+        "모든 층을 정상화하고 경보와 매출, 미확인 이벤트를 함께 보세요.",
+        "경보가 해제되고 예제의 22,700원과 미확인 0건이 돌아옵니다.",
+        "왜 지연 회복만으로 종료하지 않나요?",
+        "트래픽이 끊겨도 지연이 낮아 보일 수 있습니다. 유입량과 처리 성공률, 적체 해소, 업무 합계를 함께 확인합니다.",
+        "대시보드가 비면 정상으로 보고해도 되나요?",
+        "빈 표본은 미확인으로 분류합니다. 수집기와 저장소의 상태를 확인하고 합성 요청이 조회되는지 별도로 검증합니다."
+      ]
+    ],
+    "sources": [
+      {
+        "url": "https://github.com/Ryucho7/observeflow/blob/fe28f6bf2c5d71c5a7b83f11ca2068c9933c4649/src/lab/java/flow/ObserveLab.java#L12-L29",
+        "label": "ObserveLab.java 12–29행",
+        "code": "    /** 가상 DB 병목을 주입한 뒤 실제 경과 시간으로 경보를 평가한다. */\n    public static void main(String[] args)throws Exception{\n        var exporter=OtlpHttpSpanExporter.builder().setEndpoint(\"http://lgtm:4318/v1/traces\").build();\n        try(var sdk=SdkTracerProvider.builder().setResource(Resource.create(Attributes.of(AttributeKey.stringKey(\"service.name\"),\"observe-lab\")))\n            .addSpanProcessor(SimpleSpanProcessor.create(exporter)).build()){\n            var monitor=new ObserveFlow();\n            for(int i=0;i<20;i++){\n                var span=sdk.get(\"lab\").spanBuilder(\"synthetic-db\").startSpan();\n                long start=System.nanoTime();\n                Thread.sleep(i>=18?600:10);\n                int ms=(int)((System.nanoTime()-start)/1000000);\n                monitor.trace(span.getSpanContext().getTraceId(),Map.of(\"synthetic-db\",ms));\n                span.end();\n            }\n            var r=monitor.report();\n            System.out.printf(\"samples=20 p95=%s p99=%s alarm=%s%n\",r.get(\"p95\"),r.get(\"p99\"),r.get(\"alarm\"));\n        }\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/observeflow/blob/fe28f6bf2c5d71c5a7b83f11ca2068c9933c4649/src/main/java/flow/ObserveFlow.java#L10-L18",
+        "label": "ObserveFlow.java 10–18행",
+        "code": "    /** 실습에서는 겹치지 않는 구간만 더한다. 실제 병렬 트레이스는 루트의 경과 시간을 읽는다. */\n    public void trace(String traceId,Map<String,Integer> stages){\n        int total=0;\n        for(var part:stages.entrySet()){\n            if(part.getValue()<0)throw new IllegalArgumentException();\n            spans.add(Map.of(\"id\",traceId,\"service\",part.getKey(),\"start\",total,\"ms\",part.getValue()));\n            total+=part.getValue();\n        }\n        durations.add(total);"
+      },
+      {
+        "url": "https://github.com/Ryucho7/observeflow/blob/fe28f6bf2c5d71c5a7b83f11ca2068c9933c4649/src/lab/java/flow/ObserveLab.java#L14-L18",
+        "label": "ObserveLab.java 14–18행",
+        "code": "        var exporter=OtlpHttpSpanExporter.builder().setEndpoint(\"http://lgtm:4318/v1/traces\").build();\n        try(var sdk=SdkTracerProvider.builder().setResource(Resource.create(Attributes.of(AttributeKey.stringKey(\"service.name\"),\"observe-lab\")))\n            .addSpanProcessor(SimpleSpanProcessor.create(exporter)).build()){\n            var monitor=new ObserveFlow();\n            for(int i=0;i<20;i++){"
+      },
+      {
+        "url": "https://github.com/Ryucho7/observeflow/blob/fe28f6bf2c5d71c5a7b83f11ca2068c9933c4649/src/lab/java/flow/ObserveLab.java#L14-L17",
+        "label": "ObserveLab.java 14–17행",
+        "code": "        var exporter=OtlpHttpSpanExporter.builder().setEndpoint(\"http://lgtm:4318/v1/traces\").build();\n        try(var sdk=SdkTracerProvider.builder().setResource(Resource.create(Attributes.of(AttributeKey.stringKey(\"service.name\"),\"observe-lab\")))\n            .addSpanProcessor(SimpleSpanProcessor.create(exporter)).build()){\n            var monitor=new ObserveFlow();"
+      },
+      {
+        "url": "https://github.com/Ryucho7/observeflow/blob/fe28f6bf2c5d71c5a7b83f11ca2068c9933c4649/src/lab/java/flow/ObserveLab.java#L17-L25",
+        "label": "ObserveLab.java 17–25행",
+        "code": "            var monitor=new ObserveFlow();\n            for(int i=0;i<20;i++){\n                var span=sdk.get(\"lab\").spanBuilder(\"synthetic-db\").startSpan();\n                long start=System.nanoTime();\n                Thread.sleep(i>=18?600:10);\n                int ms=(int)((System.nanoTime()-start)/1000000);\n                monitor.trace(span.getSpanContext().getTraceId(),Map.of(\"synthetic-db\",ms));\n                span.end();\n            }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/observeflow/blob/fe28f6bf2c5d71c5a7b83f11ca2068c9933c4649/src/lab/java/flow/ObserveLab.java#L15-L22",
+        "label": "ObserveLab.java 15–22행",
+        "code": "        try(var sdk=SdkTracerProvider.builder().setResource(Resource.create(Attributes.of(AttributeKey.stringKey(\"service.name\"),\"observe-lab\")))\n            .addSpanProcessor(SimpleSpanProcessor.create(exporter)).build()){\n            var monitor=new ObserveFlow();\n            for(int i=0;i<20;i++){\n                var span=sdk.get(\"lab\").spanBuilder(\"synthetic-db\").startSpan();\n                long start=System.nanoTime();\n                Thread.sleep(i>=18?600:10);\n                int ms=(int)((System.nanoTime()-start)/1000000);"
+      },
+      {
+        "url": "https://github.com/Ryucho7/observeflow/blob/fe28f6bf2c5d71c5a7b83f11ca2068c9933c4649/src/main/java/flow/ObserveFlow.java#L20-L24",
+        "label": "ObserveFlow.java 20–24행",
+        "code": "    /** 최근접 순위 방식으로 1부터 시작하는 순번을 배열 인덱스로 변환한다. */\n    public int percentile(int p){\n        if(p<1||p>100||durations.isEmpty())throw new IllegalArgumentException();\n        return durations.stream().sorted().toList().get((durations.size()*p+99)/100-1);\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/observeflow/blob/fe28f6bf2c5d71c5a7b83f11ca2068c9933c4649/src/main/java/flow/ObserveFlow.java#L11-L18",
+        "label": "ObserveFlow.java 11–18행",
+        "code": "    public void trace(String traceId,Map<String,Integer> stages){\n        int total=0;\n        for(var part:stages.entrySet()){\n            if(part.getValue()<0)throw new IllegalArgumentException();\n            spans.add(Map.of(\"id\",traceId,\"service\",part.getKey(),\"start\",total,\"ms\",part.getValue()));\n            total+=part.getValue();\n        }\n        durations.add(total);"
+      },
+      {
+        "url": "https://github.com/Ryucho7/observeflow/blob/fe28f6bf2c5d71c5a7b83f11ca2068c9933c4649/src/main/java/flow/ObserveFlow.java#L11-L18",
+        "label": "ObserveFlow.java 11–18행",
+        "code": "    public void trace(String traceId,Map<String,Integer> stages){\n        int total=0;\n        for(var part:stages.entrySet()){\n            if(part.getValue()<0)throw new IllegalArgumentException();\n            spans.add(Map.of(\"id\",traceId,\"service\",part.getKey(),\"start\",total,\"ms\",part.getValue()));\n            total+=part.getValue();\n        }\n        durations.add(total);"
+      },
+      {
+        "url": "https://github.com/Ryucho7/observeflow/blob/fe28f6bf2c5d71c5a7b83f11ca2068c9933c4649/src/main/java/flow/ObserveFlow.java#L25-L30",
+        "label": "ObserveFlow.java 25–30행",
+        "code": "    /** 표본이 없으면 지연이 0이라고 단정하지 않는다. */\n    public Map<String,Object> report(){\n        if(durations.isEmpty())return Map.of(\"samples\",0,\"spans\",List.of());\n        return Map.of(\"p95\",percentile(95),\"p99\",percentile(99),\"alarm\",percentile(95)>500,\n            \"samples\",durations.size(),\"spans\",spans);\n    }"
+      },
+      {
+        "url": "https://github.com/Ryucho7/observeflow/blob/fe28f6bf2c5d71c5a7b83f11ca2068c9933c4649/src/main/java/flow/ObserveFlow.java#L10-L18",
+        "label": "ObserveFlow.java 10–18행",
+        "code": "    /** 실습에서는 겹치지 않는 구간만 더한다. 실제 병렬 트레이스는 루트의 경과 시간을 읽는다. */\n    public void trace(String traceId,Map<String,Integer> stages){\n        int total=0;\n        for(var part:stages.entrySet()){\n            if(part.getValue()<0)throw new IllegalArgumentException();\n            spans.add(Map.of(\"id\",traceId,\"service\",part.getKey(),\"start\",total,\"ms\",part.getValue()));\n            total+=part.getValue();\n        }\n        durations.add(total);"
+      },
+      {
+        "url": "https://github.com/Ryucho7/observeflow/blob/fe28f6bf2c5d71c5a7b83f11ca2068c9933c4649/src/test/java/flow/ObserveFlowTest.java#L10-L17",
+        "label": "ObserveFlowTest.java 10–17행",
+        "code": "    /** 드문 지연 한 건이 상위 1%와 5% 지표에 미치는 차이를 검증한다. */\n    @Test void tail(){\n        var o=new ObserveFlow();assertThrows(IllegalArgumentException.class,()->o.percentile(95));\n        for(int i=1;i<=99;i++)o.trace(\"t\"+i,Map.of(\"db\",i));\n        o.trace(\"last\",Map.of(\"db\",5000));\n        assertEquals(95,o.percentile(95));assertEquals(99,o.percentile(99));\n        assertEquals(false,o.report().get(\"alarm\"));\n    }"
+      }
+    ]
+  }
+]

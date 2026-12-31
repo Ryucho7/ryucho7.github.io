@@ -1,0 +1,67 @@
+/* 상점가의 종이색과 녹색 위에 관제 수치와 선택한 층을 구분한다. */
+@font-face{font-family:Town;src:url(/PretendardVariable.woff2) format('woff2');font-display:swap}
+*{box-sizing:border-box}
+:root{font-family:Town,system-ui,sans-serif;color:#153f38;background:#fff9ef;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere;--line:#d3dece;--deep:#113e37;--green:#07655a}
+body{margin:0}
+header,footer,nav,.source,.bar,#choices,.line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{background:var(--deep);padding:8px max(16px,calc((100vw - 780px)/2));color:white;justify-content:space-between}
+header a{color:#d1f9dc}
+.embedded header{display:none}
+button,a,summary{font:inherit;cursor:pointer;font-weight:680;color:var(--green);min-height:48px}
+button,a{display:inline-flex;align-items:center;justify-content:center}
+a{text-underline-offset:4px}
+button{border:1px solid var(--line);background:#fffffa;border-radius:13px;padding:6px 14px}
+button:hover{background:#e5f4df}
+button[aria-pressed=true],nav a[aria-current]{background:var(--green);color:white;border-color:transparent}
+:focus-visible{outline:3px solid #e27c25;outline-offset:2px}
+[hidden]{display:none!important}
+main{max-width:812px;margin:auto;padding:16px}
+#floors{display:grid;grid-template-columns:repeat(5,1fr);position:sticky;top:0;z-index:2;padding:8px 0;background:#fff9ef}
+#floors button{flex-direction:column;font-size:13px;padding:6px 0;line-height:1.25}
+#floors span{font-size:16px;font-weight:760}
+.source,.bar,.line{justify-content:space-between}
+.source{font-size:14px;color:#4b6557;min-height:48px;margin-bottom:8px}
+.source button,.bar button{border:0;background:none;text-decoration:underline;text-underline-offset:4px;padding:4px}
+.eyebrow{font-size:15px;font-weight:780;color:var(--green);letter-spacing:.025em}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(24px,5vw,36px);line-height:1.2;margin:4px 0 8px;letter-spacing:-.04em}
+#lead,.note{color:#496353}
+#choices{margin:16px 0}
+#choices button{padding:6px 13px}
+.console{background:var(--deep);color:#fff9ea;border-radius:18px;padding:20px;min-height:160px;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.stats small{display:block;color:#a5e7cd;font-size:14px;font-weight:650}
+.stats b{font-size:clamp(21px,5vw,31px);line-height:1.25;letter-spacing:-.025em}
+.line{padding:7px 0;border-top:1px solid #ffffff27}
+.line strong{color:#ffe29d}
+.track{background:#295449;height:5px;margin-bottom:8px}
+.track div{height:100%;min-width:2px;background:#82e8bf}
+.console p{color:#d1f5dd;font-size:15px;margin-top:10px}
+#flow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#flow button{flex-direction:column;padding:5px 7px;font-size:13px;flex:auto}
+#flow b{font-size:15px}
+.note{font-size:14px}
+footer{justify-content:space-between;font-size:15px;margin:16px 0 8px;padding-top:8px;border-top:1px solid var(--line)}
+/* 학습 순서와 문답은 같은 단계 주소를 쓴다. */
+.study nav{margin-bottom:16px}
+.study nav a,.study .tab{border-radius:12px;border:1px solid var(--line);padding:5px 12px;text-decoration:none}
+.study .bar{margin:16px 0}
+input{padding:10px 12px;min-height:48px;border:1px solid #879e89;border-radius:10px;background:white;font:inherit;min-width:0;max-width:100%}
+article{border-top:1px solid #aabfae;padding:22px 0 28px;scroll-margin-top:12px}
+h2{font-size:22px;line-height:1.35;margin:4px 0 12px}
+article p{margin:6px 0 12px}
+details{border-radius:12px;background:#eff3e8;margin-top:8px}
+summary{padding:12px 14px;line-height:1.5}
+details p{padding:0 16px 16px}
+@media(max-width:460px){
+ main{padding:8px 12px}
+ .console{padding:15px}
+ #choices button{padding-inline:10px;font-size:15px}
+ footer{font-size:14px}
+ .study nav a{font-size:14px}
+}
+@media(max-width:335px){.hq{font-size:13px}.source{font-size:13px}#floors span{font-size:14px}}
+/* 줄 번호를 보존한 소스 발췌는 코드 영역만 가로로 스크롤한다. */
+details pre{overflow:auto;background:#123832;color:#f4ffdd;padding:16px;font:14px/1.6 Consolas,monospace;tab-size:4}
+details a{margin-left:16px}
+details+strong{display:block;margin-top:14px}

@@ -55,6 +55,12 @@ publish_lesson 30단계_배포_대기와_긴급_복구.html direct.html
 node cafe-3d/publish.cjs "$RUNNER_TEMP/site/cafe-3d" --home
 
 # 별도 가맹점 운영실은 공개용 번들과 검토한 소스 원문만 내보낸다.
+# 데이터센터는 정적 실습 화면과 공개 학습 자료만 내보낸다.
+test ! -L data-center || exit 1
+mkdir -p "$RUNNER_TEMP/site/data-center"
+for file in index.html app.js style.css guide.html guide.js lessons.json; do
+  publish_lesson "data-center/$file" "data-center/$file"
+done
 test ! -L flow-city && test ! -L flow-city/source || exit 1
 mkdir -p "$RUNNER_TEMP/site/flow-city/source"
 # 학습 원고와 생성 도구를 제외하고 빌드된 학습 화면만 공개한다.
