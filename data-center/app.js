@@ -21,6 +21,7 @@ const embedded=parent!==window&&params.has('embed'),street=embedded&&params.has(
 if(embedded)document.body.classList.add('embedded');
 const sample=[[0,101,1767193190000,7000,2,0,0,0,0,0],[1,201,1767193300000,11500,1,0,0,0,0,0],[0,102,1767193410000,4200,0,1,0,0,0,0]];
 let current=Math.max(0,floors.findIndex(f=>f[0]===location.hash.slice(1))),useSample=!street,orders=[],online=false,ready=!street;
+let festivalActive=false,festivalPreset=false;
 let mode=Array(5).fill('normal'),snapshot=null,seq=0,seen='',timer;
 const fmt=n=>n.toLocaleString('ko-KR');
 function element(parent,tag,text,cls){
@@ -42,7 +43,7 @@ function openFloor(i){
   $('git').href='https://github.com/Ryucho7/'+project.toLowerCase();
   $('choices').replaceChildren();
   for(const [key,label] of Object.entries(cases[i])){
-    button($('choices'),label,()=>{mode[i]=key;request();openFloor(i)},mode[i]===key);
+    button($('choices'),label,()=>{if(i===0)festivalPreset=false;mode[i]=key;request();openFloor(i)},mode[i]===key);
   }
   render();
 }
@@ -111,13 +112,21 @@ function request(force=false){
   const b=button($('floors'),(i+1)+'F',()=>openFloor(i),i===current);element(b,'span',label);
 });
 $('sample').onclick=()=>{useSample=!useSample;request()};
-$('reset').onclick=()=>{mode.fill('normal');request();openFloor(current)};
+$('reset').onclick=()=>{festivalPreset=false;mode.fill('normal');request();openFloor(current)};
 $('again').onclick=()=>request(true);
 if(embedded){
   window.addEventListener('keydown',e=>{if(e.key==='Escape')parent.postMessage({type:'center-close'},originSite)});
   window.addEventListener('message',e=>{
     if(!street||e.origin!==originSite||e.source!==parent||e.data?.type!=='center-rows')return;
     if(!Array.isArray(e.data.rows)||e.data.rows.length>100||!e.data.rows.every(r=>Array.isArray(r)&&r.length===10&&r.every(Number.isSafeInteger)))return;
+    // 공연 시작 시 기존 정상 모드에만 폭주 표본을 추가한다. 직접 고른 장애는 유지한다.
+    const liveShow=e.data.festival==='show';
+    if(liveShow!==festivalActive){
+      if(liveShow&&mode[0]==='normal'){mode[0]='burst';festivalPreset=true}
+      else if(!liveShow&&festivalPreset){mode[0]='normal';festivalPreset=false}
+      festivalActive=liveShow;
+      if(current===0)[...$('choices').children].forEach((b,i)=>b.setAttribute('aria-pressed',Object.keys(cases[0])[i]===mode[0]));
+    }
     orders=e.data.rows;online=e.data.online;ready=e.data.known;request();
   });
   parent.postMessage({type:'center-ready'},originSite);

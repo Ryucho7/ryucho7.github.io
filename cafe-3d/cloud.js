@@ -123,6 +123,28 @@ window.StreetCloud=(()=>{
       return true;
     });
   }
-  return {relay,read,bridge,journal,receive,production,advance,get expired(){return expired},event:event=>call('event',{event}),
+  // 스마트시티 기록은 체험 장부별로 격리하고 기존 입고 키와 분리한다.
+  const cityKey='festival.v1.'+owner.room;
+  function festival(){
+    try{
+      const data=JSON.parse(localStorage.getItem(cityKey)||'{"events":[],"summary":null}');
+      if(!Array.isArray(data.events)||data.events.length>240)return null;
+      return data;
+    }catch{return null}
+  }
+  async function appendCity(next,current){
+    if(!navigator.locks||expired)return false;
+    return navigator.locks.request(cityKey,()=>{
+      const old=festival();
+      if(!old||!current()||expired||old.events.length>=240)return false;
+      if(!Array.isArray(next?.events)||next.events.length!==old.events.length+1||
+         JSON.stringify(old.events)!==JSON.stringify(next.events.slice(0,-1)))return false;
+      const s=next.summary;
+      if(!s||!['show','exit','calm'].includes(s.phase)||
+         ![s.free,s.kwh,s.won,s.people,s.admitted,s.bus,s.peak].every(n=>Number.isSafeInteger(n)&&n>=0))return false;
+      localStorage.setItem(cityKey,JSON.stringify(next));return true;
+    });
+  }
+  return {relay,read,bridge,festival,appendCity,journal,receive,production,advance,get expired(){return expired},event:event=>call('event',{event}),
     trace:(shop,id)=>call('trace',{shop,id}),statement:()=>call('statement')};
 })();

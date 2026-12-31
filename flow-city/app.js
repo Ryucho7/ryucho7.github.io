@@ -89,6 +89,10 @@ async function send(command){
  if(j.room){room=j.room;sessionStorage.setItem(roomKey,room)}
  if(j.revision>=revision){
   revision=j.revision;expires=j.expires;data=j.state;
+  // 공연장 실습창에는 발급 집계만 제공한다. 참여자와 장부 키는 넘기지 않는다.
+  if(parent!==window&&new URLSearchParams(location.search).has('festival')&&data?.traffic){
+    parent.postMessage({type:'festival-traffic',entries:data.traffic.entries,issued:data.traffic.issued},location.origin);
+  }
   $('#now').textContent=stamp(Date.now())+' KST 기준';
  }
  return j.state;

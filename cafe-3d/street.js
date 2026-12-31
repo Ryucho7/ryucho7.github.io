@@ -107,7 +107,7 @@ function mountStreet(cafe,view,getPeriod){
   function sendRows(){
     if(!atDC||!hq.open||!dcReady||document.hidden||location.origin!==city)return;
     const rows=db.orders.slice(-100).map(o=>[o.shop,o.number,o.created,o.sum,...o.items]);
-    const data={type:'center-rows',rows,known:!server||observedAt>0,
+    const data={type:'center-rows',festival:festivalPhase(),rows,known:!server||observedAt>0,
       online:!!connected&&(!server||checked&&performance.now()-lastRead<8500&&!cloud?.expired)};
     const key=JSON.stringify(data);
     if(key===lastPacket)return;
@@ -149,18 +149,40 @@ function mountStreet(cafe,view,getPeriod){
   // 주문당 주재료 사용 수량만 전송한다. 키, 매출, 고객 정보와 주문 ID는 전송하지 않는다.
   const industryFrame=$('industryFrame');
   let atIndustry=false,industrialReady=false,supplyVersion=0,priorSupply='',writing=false;
-  let atFactory=false;
+  let atFactory=false,atCity=false;
+  // 도시는 기존 상점가의 주문 수치와 전력 비용만 사용한다. 예매 방문 키는 이 통로로 받지 않는다.
+  function urbanPacket(){
+    const ledger=cloud?.festival?.(),work=cloud?.production?.();
+    const rows=db.orders.map(o=>[o.shop,o.number,o.sum,o.items[0]+o.items[1]]);
+    return {type:'industry-rows',rows,events:ledger?.events||[],energy:Object.values(work||{}).reduce((n,r)=>n+r.won,0),
+      known:!server||observedAt>0,online:!!ledger&&!!work&&!!connected&&(!server||checked&&performance.now()-lastRead<8500&&!cloud?.expired)};
+  }
+  function festivalPhase(){return cloud?.festival?.()?.summary?.phase||'calm'}
+  function openCity(){
+    if(busy||writing)return;
+    if(!atIndustry)showHQ(true,false,false,true);
+    if(!hq.open)enterHQ('city');else loadHall('city');
+  }
+  $('cityStore').onclick=openCity;
+  $('cityOpen').onclick=openCity;
+  function updateCity(){
+    const s=cloud?.festival?.()?.summary,zone=$('cityStatus');
+    const label=s?'빈자리 '+s.free+'/6 · 충전 '+s.kwh.toLocaleString('ko-KR')+'Wh · 입장 '+s.admitted+'명 · 관람객 '+s.people+'명 · 최고 혼잡 지수 '+s.peak+'% · 버스 '+s.bus+'대 · 주차·충전 '+s.won.toLocaleString('ko-KR')+'원':'공연과 교통 실습을 시작해 보세요.';
+    if(zone.textContent!==label)zone.textContent=label;
+  }
+
   // 두 화면이 같은 주문·입고 버전을 사용하므로 창 전환 중 오래된 응답으로 승인할 수 없다.
   function loadHall(factory){
-    atFactory=factory;
-    $('hqTitle').textContent=factory?'스마트팩토리':'산업단지';
-    const page=factory?'/smart-factory/':'/industry/';
+    atFactory=factory===true;atCity=factory==='city';
+    $('hqTitle').textContent=atCity?'스마트시티':factory?'스마트팩토리':'산업단지';
+    const page=atCity?'/smart-city/':factory?'/smart-factory/':'/industry/';
     const src=city+page+'?embed=1'+(location.origin===city?'&street=1':'');
-    if(factory)cafe?.plant('plan',0);
+    if(atCity){cafe?.headquarters(true,true,false,false,true);cafe?.district(0,null)}
+    else if(factory)cafe?.plant('plan',0);
     else cafe?.headquarters(true,true,false,false,true);
     priorSupply='';
     if(industryFrame.getAttribute('src')!==src){
-      industrialReady=false;industryFrame.title=factory?'스마트팩토리 생산 라인':'산업단지 수요 예측과 물류 실습';
+      industrialReady=false;industryFrame.title=atCity?'스마트시티 교통 및 공연 실습':factory?'스마트팩토리 생산 라인':'산업단지 수요 예측과 물류 실습';
       industryFrame.src=src;
     }else industryFrame.contentWindow.postMessage({type:'industry-open'},city);
     sendMaterial();
@@ -170,6 +192,7 @@ function mountStreet(cafe,view,getPeriod){
   const plantStages={run:'가동 중',paused:'일시 정지',missing:'센서 확인',alarm:'이상 감지',repair:'정비 중',check:'검사 대기',hold:'불량 격리',ready:'출고 대기'};
   function productionStatus(){
     if(!hq.open||atIndustry||atDC||atRoute||document.hidden)return;
+    updateCity();
     const rows=cloud?.production?.(),receipts=cloud?.journal?.(),area=$('plantStatus');
     if(!rows||!receipts){area.textContent='이 기기에서 생산 기록을 확인할 수 없습니다.';return}
     const entries=Object.values(rows),last=entries.at(-1),active=rows[receipts.length+1];
@@ -184,12 +207,12 @@ function mountStreet(cafe,view,getPeriod){
     const receipts=cloud?.journal?cloud.journal():[];
     const rows=db.orders.map(o=>[o.shop,o.number,o.items[0]+o.items[1]]);
     const table=cloud?.production?.(),active=table?.[(receipts?.length||0)+1];
-    return {type:'industry-rows',rows,receipts,job:active?.job||null,phase:active?.phase||null,invalid:table===null,known:!server||observedAt>0,
+    return {type:'industry-rows',rush:festivalPhase()!=='calm',rows,receipts,job:active?.job||null,phase:active?.phase||null,invalid:table===null,known:!server||observedAt>0,
       online:!!connected&&(!server||checked&&performance.now()-lastRead<8500&&!cloud?.expired)};
   }
   function sendMaterial(){
     if(!atIndustry||!hq.open||!industrialReady||document.hidden||location.origin!==city)return;
-    const data=materialPacket(),key=JSON.stringify(data);
+    const data=atCity?urbanPacket():materialPacket(),key=JSON.stringify(data);
     if(key===priorSupply)return;
     priorSupply=key;
     industryFrame.contentWindow.postMessage({...data,version:++supplyVersion},city);
@@ -201,6 +224,21 @@ function mountStreet(cafe,view,getPeriod){
     if(d?.type==='industry-ready'){industrialReady=true;priorSupply='';sendMaterial()}
     if(d?.type==='industry-close'){hq.close();return}
     if(d?.type==='industry-hall'&&!writing){loadHall(d.factory===true);return}
+    if(atCity&&d?.type==='city-view'&&Number.isInteger(d.tab)&&d.tab>=0&&d.tab<5){
+      cafe?.district(d.tab,d.data);return;
+    }
+    if(atCity&&d?.type==='city-write'&&!writing){
+      writing=true;
+      let ok=false;
+      try{
+        const data=urbanPacket();
+        const unchanged=()=>atCity&&atIndustry&&hq.open&&d.version===supplyVersion&&JSON.stringify(urbanPacket())===priorSupply;
+        if(data.online&&data.known&&unchanged())ok=await cloud.appendCity(d.next,unchanged);
+      }catch{}finally{writing=false}
+      industryFrame.contentWindow.postMessage({type:'city-saved',ok},city);
+      priorSupply='';sendMaterial();return;
+    }
+    if(atCity)return;
     if(atFactory&&d?.type==='industry-scene'&&[0,1].includes(d.line)){
       cafe?.plant(d.phase,d.line);return;
     }
@@ -263,7 +301,7 @@ function mountStreet(cafe,view,getPeriod){
     hq.showModal();
     cafe?.headquarters(true,true,atDC,atRoute,atIndustry);
     if(atIndustry){
-      loadHall(factory===true);return;
+      loadHall(factory==='city'?'city':factory===true);return;
     }
     if(atRoute){
       previous='';
@@ -530,7 +568,9 @@ function mountStreet(cafe,view,getPeriod){
     }
   }
   const params=new URLSearchParams(location.search);
-  if(['1','live'].includes(params.get('factory'))&&!['dev','qr','pos'].some(k=>params.has(k))){
+  if(params.get('city')==='live'&&!['dev','qr','pos'].some(k=>params.has(k))){
+    openCity();
+  }else if(['1','live'].includes(params.get('factory'))&&!['dev','qr','pos'].some(k=>params.has(k))){
     showHQ(true,false,false,true);
     if(params.get('factory')==='live')enterHQ(true);
   }else if(['1','live'].includes(params.get('industry'))&&!['dev','qr','pos'].some(k=>params.has(k))){

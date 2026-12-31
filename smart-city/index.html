@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>스마트시티 · 공연과 교통</title><link rel="stylesheet" href="style.css"><script defer src="/cafe-3d/qr.js"></script><script defer src="app.js"></script></head>
+<body>
+<!-- 상점가 연결과 예제 원장은 완전히 분리한다. -->
+<header><a href="/?city=live" target="_top">← 3D 스마트시티</a><strong>도시 관제실</strong></header>
+<main>
+<nav id="floors" aria-label="도시 실습"></nav>
+<div class="source"><span id="source">장부 연결 중</span><button id="sample" hidden>예제 사용</button><button id="reset">예제 초기화</button></div>
+<div class="eyebrow" id="name"></div><h1 id="title"></h1>
+<div class="festival" id="festival" aria-label="공연 단계"></div>
+<p id="notice" role="status"></p>
+<section class="console" aria-label="도시 상태"><div id="output"></div></section>
+<div id="actions"></div><button id="retry" hidden>다시 조회</button>
+<section id="entry" hidden><p id="ticketMessage" role="status"></p>
+<div id="passes"></div><div id="code" hidden>
+<canvas id="qr" aria-label="선택한 좌석의 모의 입장 QR" role="img"></canvas>
+<div><label for="scan">스캐너 입력</label><input id="scan" autocomplete="off" maxlength="55" spellcheck="false">
+<button id="read">QR 입장 확인</button><button id="offline">통신 단절 실습</button></div></div></section>
+<p id="help" class="note"></p>
+<footer><a id="guide" target="_blank" rel="noopener">12단계 가이드 ↗</a><a id="qa" target="_blank" rel="noopener">면접 문답 24개 ↗</a><a id="git" target="_blank" rel="noopener">GitHub ↗</a></footer>
+<p class="note">가상 차량·관람객 실습입니다. 실제 요금이 청구되지 않습니다. 공연과 입출차 이력은 같은 브라우저의 같은 장부에 공유됩니다. 예매 키와 좌석 번호는 도시 계산 API에 보내지 않습니다.</p>
+</main>
+<dialog id="portal"><div class="bar"><strong id="portalName"></strong><button id="return">관제실로 돌아가기</button></div><iframe title="예매와 선착순 쿠폰 실습" id="partner" referrerpolicy="no-referrer"></iframe></dialog>
+</body></html>

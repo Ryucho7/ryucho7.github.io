@@ -20,7 +20,7 @@ function btn(root,text,click,on){
  const b=add(root,'button',text);b.onclick=click;if(on!==undefined)b.setAttribute('aria-pressed',on);return b;
 }
 // 공장 작업이 있을 때만 확정된 생산량을 조회한다. 예제와 일반 발주는 기존 API를 유지한다.
-let plantJob=null,plantPhase='',invalidPlant=false;
+let cityRush=false,plantJob=null,plantPhase='',invalidPlant=false;
 const plantAPI='https://73lyawywlj.execute-api.ap-southeast-2.amazonaws.com/smart-factory/v1';
 $('factory').onclick=()=>{if(embed)send('hall',{factory:true});else location.href='/?factory=live'};
 const display=$('output'),actions=$('actions'),note=text=>add(display,'p',text);
@@ -171,7 +171,7 @@ function request(){
 }
 projects.forEach((p,i)=>add(btn($('floors'),'0'+(i+1),()=>select(i),tab===i),'span',p[2]));
 $('shop').onchange=()=>{shop=$('shop').selectedIndex;selectedLot=0;select(tab)};
-$('sample').onclick=()=>{if(!pending){sample=!sample;selectedLot=0;message('');request();select(tab)}};
+$('sample').onclick=()=>{if(!pending){sample=!sample;if(!sample&&cityRush)mode[0]='surge';selectedLot=0;message('');request();select(tab)}};
 $('again').onclick=request;
 $('reset').onclick=()=>{if(!pending){mode.fill('normal');message('조건만 초기화했습니다. 입고 이력은 유지됩니다.');request();select(0)}};
 if(embed){
@@ -188,6 +188,14 @@ if(embed){
    }
    if(!street||d?.type!=='industry-rows'||!Array.isArray(d.rows))return;
    const changed=version&&version!==d.version;
+   // 공연 수요를 새 발주 제안에만 연결한다. 생산량은 바꾸지 않는다.
+   if(cityRush!==!!d.rush){
+     cityRush=!!d.rush;
+     if(!sample){
+       mode[0]=cityRush?'surge':'normal';
+       if(tab===0)[...$('choices').children].forEach((button,i)=>button.setAttribute('aria-pressed',Object.keys(options[0])[i]===mode[0]));
+     }
+   }
    plantJob=d.job;plantPhase=d.phase;invalidPlant=d.invalid;
    version=d.version;rows=d.rows;receipts=d.receipts;known=d.known;online=d.online;
    if(!sample){

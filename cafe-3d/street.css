@@ -381,6 +381,29 @@ body:not([data-industry]) #enterPlant{display:none}
 @media(max-width:740px){#enterPlant{width:100%}#plantLine{flex-wrap:wrap}}
 @media(max-width:940px){body[data-industry] #hqEntrance span{display:none}}
 @media(max-height:540px){#enterPlant{width:auto;font-size:14px}}
+/* 공연장과 교통 관제 입구는 기존 배송 두 버튼과 같은 줄에 놓는다. */
+#cityStore{position:absolute;top:calc(max(var(--pad),env(safe-area-inset-top)) + 72px);right:calc(var(--pad) + 250px);gap:6px;padding:0 15px;min-height:48px}
+#cityStore svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+body:has(dialog[open]) #cityStore{display:none}
+#cityLine{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}
+#cityLine div{flex:1;min-width:150px}
+#cityOpen{background:#14463a;color:white;padding-inline:14px;border-radius:24px;min-height:48px;font-weight:750}
+#cityStatus{font-size:14px;line-height:1.55;margin-top:4px}
+@media(min-width:741px) and (max-width:1100px) and (min-height:541px){#cityStore{left:calc(var(--pad) + 122px);right:auto}}
+@media(max-width:740px) and (min-height:541px){
+ #cityStore{top:calc(max(14px,env(safe-area-inset-top)) + 120px);right:calc(var(--pad) + 235px);font-size:14px;padding-inline:10px}
+}
+@media(max-width:470px) and (min-height:541px){
+ #cityStore svg,#routeStore svg,#industryStore svg{display:none}
+ #cityStore,#techBlog{font-size:13px;padding-inline:8px;min-width:0}
+}
+@media(max-width:360px) and (min-height:541px){#techBlog{font-size:12px;padding-inline:7px}}
+@media(max-height:540px){
+ #cityStore{top:127px;right:12px;font-size:13px;padding:0 10px}
+ #cityStore svg{display:none}
+}
+@media(max-height:540px) and (max-width:600px){#cityStore{top:127px;right:94px}}
+
 #industryFrame{width:100%;min-height:0;flex:1;border:0}
 @media(max-width:1100px) and (min-width:741px) and (min-height:541px){#industryStore{left:var(--pad);right:auto}}
 @media(max-width:740px) and (min-height:541px){
@@ -521,3 +544,21 @@ body[data-center] :is(#hqReport,#hqLoading,#hqFrame,.hqViews){display:none!impor
  #hqRecent .hqLine,#hqReceipts .hqLine{flex-wrap:wrap;gap:2px 8px}
  #hqStock td{font-size:13px}
 }
+/* 단말 폭에 따라 기존 로고·매장 선택·POS 버튼 사이의 빈 구역에 배치한다. */
+#cityStore{gap:0;white-space:nowrap}
+#cityStore svg{margin-right:6px}
+@media(max-width:470px) and (min-height:541px){
+ #industryStore{right:calc(var(--pad) + 87px);padding-inline:8px;font-size:13px}
+ #routeStore{padding-inline:8px;font-size:13px}
+ #cityStore{right:calc(var(--pad) + 164px);min-width:48px}
+ #cityStore span{display:inline}
+}
+@media(max-width:340px) and (min-height:541px){#cityStore span{display:none}}
+@media(min-width:741px) and (max-width:1100px) and (min-height:541px){
+ #cityStore{padding-inline:10px;font-size:14px}
+ #cityStore svg{display:none}
+}
+@media(min-width:1101px) and (max-width:1260px) and (min-height:541px){
+ #cityStore{left:var(--pad);right:auto}
+}
+@media(max-height:540px){#cityStore{right:calc(50% - 41px)}}

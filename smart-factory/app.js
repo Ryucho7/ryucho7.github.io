@@ -9,6 +9,8 @@ if(embed)document.body.classList.add('embedded');
 const send=(type,data={})=>{if(embed)parent.postMessage({type:'industry-'+type,...data},city)};
 const fmt=x=>x.toLocaleString('ko-KR'),g=x=>fmt(x)+'g',demo=[[0,11,9],[1,21,4],[0,12,6]];
 let tab=Math.max(0,projects.findIndex(p=>p[0]===location.hash.slice(1))),sample=!street,packet=null,example=null;
+// 공연 수요 전환은 아직 시작하지 않은 지시에만 적용한다.
+let cityRush=false;
 let playback=null;
 let model=null,version=0,seq=0,line=0,hour=13,surge=false,busy=false,pending=false,timer;
 const view=$('output'),actions=$('actions'),notice=t=>$('notice').textContent=t;
@@ -180,6 +182,7 @@ if(embed){
     if(d?.type==='industry-open'){send('ready');render()}
     if(d?.type==='industry-saved'){pending=!d.ok}
     if(street&&d?.type==='industry-rows'){
+      if(cityRush!==!!d.rush){cityRush=!!d.rush;if(!example&&!sample)surge=cityRush}
       const conflict=pending;pending=false;packet=d;version=d.version;
       if(!sample){request();if(conflict)notice('장부가 변경되어 결과를 다시 불러왔습니다.')}
     }

@@ -589,6 +589,194 @@ function createCafe(canvas) {
   // 배달센터, 상점 두 곳과 주거 블록을 잇는다. 도로 거리는 서버의 m 단위와 구분한다.
   // 서쪽 산업단지. 창고 앞에 트럭을 세우고 발주 공급처와 매장까지 이어진 도로를 놓는다.
   // 산업단지 안의 설비를 처음 입장할 때만 만든다. 원래 매장과 같은 빛과 정사영 카메라를 쓴다.
+  // 도심은 광장에 입장할 때만 구성한다. 장식 건물과 도로는 정적으로 합치고 차량과 보행자만 움직인다.
+  const metroX=118;
+  let district=null,metro=false,districtTab=0;
+  function buildDistrict(){
+    const block=group(scene,metroX,0,0),base=group(block);
+    const dark='#224657',teal='#087967',leaf='#6cad65',tile='#e9d6b0',sunny='#ffb82d',ice='#97ced9',iv='#fff5d9',rose='#ed663d',blueBus='#307ab0';
+    const slab=(x,z,w,d,c=tile,h=.11)=>box(base,c,x,h/2,z,w,h,d,.04);
+    box(base,'#91b986',0,-.24,-1,88,.35,76);
+    box(base,'#676f78',0,-.02,-1,26,.1,20);
+    slab(0,-1,19,13.3);
+    for(let i=-9;i<=9;i++){
+      for(const z of [-9.15,7.17])slab(i*1.22,z,.64,.068,iv,.05);
+      if(i>-6&&i<7)for(const x of [-11.12,11.12])slab(x,i*1.2,.07,.67,iv,.05);
+    }
+    for(let i=0;i<7;i++)slab(3.32,5.94+i*.4,1.63,.19,iv,.052);
+    // 원경과 가로수
+    for(let i=-7;i<=7;i++){
+      const h=4+((i+9)*7)%6,x=i*3.8;
+      box(base,[ice,'#82adbb','#6299ae'][Math.abs(i)%3],x,h/2,-15,3.5,h,4,.15);
+      for(let j=1;j<h;j++)for(let k=-1;k<=1;k++)box(base,j%4===0?'#fff0b3':'#c3e3df',x+k,j,-12.96,.61,.49,.05);
+    }
+    function tree(x,z,h){
+      cyl(base,'#935737',x,h*.43,z,.11,h*.84);
+      ball(base,leaf,x,h*.86,z,h*.42,h*.55,h*.42,9);
+      ball(base,'#8ec461',x-.11,h*1.18,z,h*.31,h*.35,h*.31,9);
+    }
+    for(const s of [-1,1]){
+      for(let i=0;i<9;i++)tree(s*(13.9+(i%2)),i*2.4-10,1.76+(i%3)*.36);
+      for(const x of [5.35,7.25,8.74])tree(s*x,-6,2.21);
+      for(const z of [-1,4.64]){
+        cyl(base,dark,9.21*s,1.68,z,.063,3.2);
+        cyl(base,sunny,9.21*s,3.21,z,.26,.35);
+        cyl(base,dark,9.21*s,3.44,z,.31,.12);
+      }
+    }
+    // 공연장 캐노피, 유리 출입구, 대형 행사용 표지와 입장 게이트
+    const venue=group(base,0,.12,-4.52);
+    box(venue,'#df6a4a',0,2.4,0,9.1,4.8,4.8,.33);
+    box(venue,dark,0,1.52,2.35,8.3,3,.27);
+    for(let j=-4;j<=4;j++){
+      box(venue,ice,j*.86,1.33,2.53,.72,2.6,.1);
+      box(venue,'#448195',j*.86,1,2.6,.72,.12,.05);
+      if(j%2===0)box(venue,iv,j*.97,2.95,2.46,.22,3.61,.25,.08);
+    }
+    box(venue,teal,0,4.93,0,9.6,.39,5.3,.15);
+    box(venue,iv,0,3.03,2.76,9.42,.22,1.9,.08);
+    box(venue,dark,0,4.01,2.68,7.12,1.54,.41,.1);
+    label(venue,'FLOW   공연장',iv,0,4.01,2.905,5.36,.9);
+    for(const x of [-3.17,3.17])for(const y of [3.65,4.02,4.39])ball(venue,sunny,x,y,2.93,.087);
+    for(let j=-2;j<=2;j++){
+      box(base,teal,j, .68,-.95,.36,1.1,.83,.08);
+      box(base,iv,j,1.23,-.95,.32,.12,.72,.04);
+    }
+    const gate=group(block,-.81,1.01,-.54);
+    box(gate,sunny,.31,0,0,.62,.12,.11);
+    const indicator=box(block,rose,0,1.35,-.86,.29,.1,.26,.04);
+    // 주차면 여섯 칸과 태양광 충전소
+    slab(-5.71,1.69,6.97,7.16,'#89a8aa',.17);
+    const slots=[];
+    function car(color){
+      const o=group(block);
+      box(o,color,0,.52,0,1.21,.62,2.14,.19);
+      box(o,dark,0,.92,-.14,1.06,.52,1.21,.16);
+      box(o,color,0,1.16,-.14,1.07,.16,1.11,.1);
+      for(const side of [-1,1]){
+        box(o,iv,.35*side,.59,1.08,.31,.14,.05,.02);
+        for(const z of [-.66,.66])cyl(o,dark,.55*side,.34,z,.24,.19).rotation.z=PI/2;
+      }
+      pack(o);return o;
+    }
+    for(let i=0;i<6;i++){
+      const x=-7.68+(i%3)*1.99,z=i<3?-.03:3.32;
+      for(const s of [-1,1])slab(x+s*.93,z,.062,2.88,iv,.2);
+      slab(x,z-1.38,1.81,.07,iv,.2);
+      slots.push({x,z,car:car([sunny,iv,rose,teal,blueBus,iv][i])});
+    }
+    box(base,teal,-6.85,2.92,-2.25,4.55,.35,1.36,.1);
+    label(base,'P   ·   EV',iv,-6.85,2.94,-1.55,3,.31);
+    for(const x of [-8.46,-5.26])box(base,teal,x,1.47,-2.36,.16,2.86,.2);
+    box(base,iv,-8.55,1.01,-1.12,.56,1.64,.53,.08);
+    const charger=box(block,teal,-8.55,1.22,-.82,.38,.58,.04);
+    const arm=group(block,-5.34,1.07,5.01);
+    box(base,rose,-5.34,.65,5.01,.35,1.12,.35,.05);
+    box(arm,iv,1.33,0,0,2.66,.12,.13);
+    for(let i=0;i<5;i++)box(arm,rose,.19+i*.55,0,.07,.26,.13,.025);
+    // 원형 분수, 파빌리온과 정류장
+    cyl(base,'#e2a05c',4.88,.32,.18,1.33,.47,1.53,32);
+    cyl(base,'#5bbbd6',4.88,.56,.18,1.27,.08);
+    cyl(base,iv,4.88,.86,.18,.2,.71);
+    cyl(base,'#65c6de',4.88,1.21,.18,.66,.13);
+    for(const s of [-1,1])tree(5+s*2.46,.22,1.5);
+    box(base,teal,6.88,2.59,4.19,3.91,.26,1.24,.11);
+    box(base,ice,6.88,1.31,3.79,3.71,2.38,.11);
+    for(const x of [5.16,8.6])box(base,dark,x,1.31,4.18,.16,2.51,.14);
+    box(base,sunny,6.88,.67,4.11,2.88,.19,.56,.06);
+    box(base,dark,6.88,2.28,4.73,3.91,.62,.19);
+    label(base,'도시 순환버스',iv,6.88,2.27,4.84,3.04,.4);
+    // 행사용 가판과 차양
+    for(let k=0;k<2;k++){
+      const x=5.9+k*2.22;
+      box(base,iv,x,.67,-3.28,2,1.13,1.42,.07);
+      for(let i=0;i<5;i++)box(base,i%2?iv:k?rose:sunny,x-.82+i*.41,2.01,-3.23,.41,.19,1.81,.04).rotation.x=.17;
+      for(const s of [-1,1])cyl(base,dark,x+s*.83,1.35,-3.31,.05,1.18);
+    }
+    pack(base);
+    const buses=[sunny,blueBus].map(color=>{
+      const o=group(block);
+      box(o,color,0,.96,0,4.57,1.74,1.57,.21);
+      box(o,iv,0,1.84,0,4.26,.13,1.52,.08);
+      box(o,dark,2.26,1.26,0,.11,.77,1.3,.04);
+      for(const s of [-1,1]){
+        for(let j=-2;j<=2;j++)box(o,dark,.8*j,1.32,s*.785,.68,.63,.065,.04);
+        for(const x of [-1.45,1.45]){
+          cyl(o,dark,x,.37,s*.74,.36,.2).rotation.x=PI/2;
+          cyl(o,iv,x,.37,s*.85,.165,.04).rotation.x=PI/2;
+        }
+        box(o,iv,2.29,.64,s*.55,.08,.21,.19);
+      }
+      pack(o);return o;
+    });
+    const walkers=Array.from({length:36},(_,i)=>{
+      const o=group(block),outfit=[rose,sunny,teal,blueBus,'#985f99'][i%5];
+      cyl(o,outfit,0,.59,0,.152,.48,.196,9);
+      ball(o,i%3?'#ffd1a0':'#cc8d62',0,1.01,0,.231,.25,.225,10);
+      ball(o,dark,0,1.115,-.03,.245,.18,.226,10);
+      if(i%2)box(o,outfit,0,1.15,.115,.48,.07,.42,.035);
+      for(const s of [-1,1])ball(o,dark,.08*s,.99,.22,.023,.029,.02,6);
+      pack(o);
+      const legs=[-1,1].map(s=>{
+        const joint=group(o,s*.08,.42,0);
+        box(joint,dark,0,-.18,0,.1,.36,.12,.03);
+        box(joint,iv,0,-.34,.035,.135,.12,.195,.03);
+        cyl(joint,outfit,s*.126,.16,0,.06,.33);
+        return joint;
+      });
+      o.scale.setScalar(.79+i%4*.037);return {o,legs};
+    });
+    const light=group(block,1.72,.13,5.31);
+    cyl(light,dark,0,1.23,0,.06,2.46);
+    box(light,dark,0,2.54,0,.49,1.13,.34,.11);
+    const lamps=[0,1,2].map(i=>ball(light,dark,0,2.9-i*.35,.18,.135));
+    const road=[[-10.94,7.25],[10.94,7.25],[10.94,-9.2],[-10.94,-9.2]];
+    let data=null,t=0,open=0,admit=0,last=0,oldFree=6;
+    function show(d){
+      if(!d)return;
+      // 동작 줄이기에서도 다음 검표가 거절되면 문을 닫고, 승인된 순간에만 연다.
+      if(d.last!=='입장 승인')admit=0;
+      else if(d.access.admitted>last)admit=3;
+      if(d.parking.free!==oldFree)open=2.6;
+      else if(!['입차 완료','출차 완료','주변 차량 입차','주변 차량 출차'].includes(d.last))open=0;
+      oldFree=d.parking.free;last=d.access.admitted;data=d;
+      slots.forEach(({car,x,z},i)=>{
+        const v=d.parking.spots[i];car.visible=v!==null;car.position.set(x,.17,z);
+        if(v===0&&d.last==='입차 완료'&&open>0)car.position.z=5.2;
+      });
+      charger.material=mat(!d.charge.connected?rose:d.charge.running?'#90ff83':teal);
+    }
+    function tick(dt){
+      t+=dt;open=Math.max(0,open-dt);admit=Math.max(0,admit-dt);
+      arm.rotation.z=open>0?1.32:0;gate.rotation.z=admit>0?1.36:0;
+      indicator.material=mat(admit>0?'#8efa76':rose);
+      slots.forEach(s=>s.car.position.z+=(s.z-s.car.position.z)*(dt?1-Math.exp(-dt*2.3):1));
+      lamps.forEach((lamp,i)=>lamp.material=mat((t%12<5?0:t%12<6?1:2)===i?[rose,sunny,'#51e681'][i]:dark));
+      const transit=data?.transit;
+      buses.forEach((bus,i)=>{
+        const pos=transit?.buses[i];bus.visible=!!pos;
+        if(!pos)return;
+        const a=road[pos.index],b=road[(pos.index+1)%4],u=pos.fraction;
+        const x=a[0]+(b[0]-a[0])*u,z=a[1]+(b[1]-a[1])*u;
+        const k=dt&&bus.userData.seen?1-Math.exp(-dt*2.7):1;
+        bus.position.x+=(x-bus.position.x)*k;bus.position.z+=(z-bus.position.z)*k;
+        bus.rotation.y=Math.atan2(a[1]-b[1],b[0]-a[0]);bus.userData.seen=true;
+      });
+      const exiting=data?.crowd.phase==='exit',split=data?.crowd.spread;
+      const n=Math.min(36,Math.ceil((data?.crowd.total||0)/5)+4);
+      walkers.forEach(({o,legs},i)=>{
+        o.visible=i<n;if(i>=n)return;
+        const u=(t*.082+i*.193)%1,lane=split?i%3:1;
+        const dest=lane===0?-1.91:lane===2?7.23:2.68;
+        const from=(i%5-2)*.63;
+        o.position.set(from+(dest-from)*u+.28*sin(i*6.1),.14,-.61+u*(4.6+i%3*.53));
+        o.rotation.y=Math.atan2(dest-from,4.6)+(exiting?0:PI);
+        if(!exiting)o.position.set(dest+(from-dest)*u,.14,4.25-u*4.7);
+        legs.forEach((leg,j)=>leg.rotation.x=sin(t*6+i)*.52*(j?1:-1));
+      });
+    }
+    return {block,show,tick};
+  }
   const plantX=-116;
   let factoryScene=null,inPlant=false;
   function buildPlant(){
@@ -964,6 +1152,14 @@ function createCafe(canvas) {
       const pane=document.getElementById('hqRoom').getBoundingClientRect();
       const bottom=pane.width>=width-1;
       const w=bottom?width:width-pane.width,free=bottom?height-pane.height:height;
+      if(metro){
+        const [cx,z,size,tilt]=[[-4,1.55,17,.6],[-5,.05,14.7,.46],[0,-1,30,.92],[0,-1.65,14,.39],[1.5,.7,21,.77]][districtTab];
+        const scale=Math.max(size*.67/Math.max(1,free),size/Math.max(1,w));
+        // 아래 패널 높이를 카메라의 수직축 기준으로 옮겨 작은 화면에서도 도로를 노출한다.
+        const offset=(height-free)*scale/2;
+        target=[metroX+cx+(width-w)*scale/2,1.67-offset*cos(tilt),z+offset*sin(tilt),height*scale,0,tilt];
+        dirty=true;return;
+      }
       if(inPlant){
         const scale=Math.max(8.8/Math.max(1,free),13.3/Math.max(1,w));
         target=[plantX+(width-w)*scale/2,2.13-(height-free)*scale/2,1.28,height*scale,0,.34];
@@ -1133,6 +1329,7 @@ function createCafe(canvas) {
     }
     clouds.forEach((g,i)=>g.position.x=(i-5)*7+sin(t*.076)*1.6);
     verge.visible=v>.24&&h>13;
+    if(metro){district.tick(still?0:dt);if(!still)dirty=true}
     if(inPlant&&factoryScene.tick(still?0:dt)&&!still)dirty=true;
     street.animate(ts,still);
     renderer.render(scene,camera);
@@ -1142,6 +1339,14 @@ function createCafe(canvas) {
     events(rows,now,seats){street.sync(shop,rows,now,seats);dirty=true},
     dataFloor(index){displays.forEach((s,i)=>s.visible=i===index);dirty=true},
     ride(m){if(courier&&room){setRide(m);lightPosition();compose()}},
+    district(index,snapshot){
+      if(!industrial||!room)return;
+      const first=!metro;
+      if(!district)district=buildDistrict();
+      metro=true;districtTab=index;focusX=metroX;
+      district.block.visible=true;district.show(snapshot);lightPosition();compose();
+      if(first)now=target.slice();
+    },
     plant(phase,line){
       if(!industrial||!room)return;
       inPlant=true;focusX=plantX;
@@ -1150,6 +1355,8 @@ function createCafe(canvas) {
     },
     freight(x){if(industrial&&room){freight(x);lightPosition();compose()}},
     headquarters(active,inside=false,dc=false,delivery=false,industry=false){
+      if(metro)now[0]+=depot-metroX;
+      metro=false;if(district)district.block.visible=false;
       if(inPlant)now[0]+=depot-plantX;
       inPlant=false;if(factoryScene)factoryScene.room.visible=false;
       industrial=active&&industry;
