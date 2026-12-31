@@ -188,6 +188,7 @@ function navigate(){
  page=Object.hasOwn(pages,location.hash.slice(1))?location.hash.slice(1):'sync';
  document.querySelectorAll('nav a,.pin').forEach(a=>a.hash==='#'+page?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  const current=$('nav [aria-current]');$('nav').scrollLeft=Math.max(0,current.offsetLeft-$('nav').offsetLeft-20);
+ $('#learnGuide').href=page+'/guide.html';$('#learnInterview').href='interview.html?project='+page;
  $('#title').textContent=pages[page][0];$('#intro').textContent=pages[page][1];message('');lastApi='';lastResult=null;
  render();sources();if(data&&page==='search')lookup();
 }

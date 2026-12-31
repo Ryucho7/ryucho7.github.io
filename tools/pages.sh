@@ -57,6 +57,15 @@ node cafe-3d/publish.cjs "$RUNNER_TEMP/site/cafe-3d" --home
 # 별도 가맹점 운영실은 공개용 번들과 검토한 소스 원문만 내보낸다.
 test ! -L flow-city && test ! -L flow-city/source || exit 1
 mkdir -p "$RUNNER_TEMP/site/flow-city/source"
+# 학습 원고와 생성 도구를 제외하고 빌드된 학습 화면만 공개한다.
+for file in guide.html interview.html guide.css guide.js; do
+  publish_lesson "flow-city/$file" "flow-city/$file"
+done
+for project in sync stock traffic search deploy; do
+  test ! -L "flow-city/$project" || exit 1
+  mkdir -p "$RUNNER_TEMP/site/flow-city/$project"
+  publish_lesson "flow-city/$project/guide.html" "flow-city/$project/guide.html"
+done
 for file in index.html city.css city.js app.js font.css OFL.txt; do
   publish_lesson "flow-city/$file" "flow-city/$file"
 done
