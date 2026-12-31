@@ -1,6 +1,7 @@
 // 외부 변환 서버로 장부를 보내지 않고 현재 장부의 발행 내역을 내려받는다.
 'use strict';
-function payReport(format,rows,day){
+function payReport(format,rows,day,name='가상정산명세'){
+ const city=name==='도시대사';
  const enc=s=>new TextEncoder().encode(s);
  const blob=parts=>new Blob(parts);
  // 최소 OOXML 패키지. 셀 데이터는 문자열·정수만 허용하고 수식으로 평가하지 않는다.
@@ -11,7 +12,7 @@ function payReport(format,rows,day){
   const files={
    '[Content_Types].xml':`<Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/xl/workbook.xml" ContentType="${part}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${part}worksheet+xml"/></Types>`,
    '_rels/.rels':rel('officeDocument','xl/workbook.xml'),
-   'xl/workbook.xml':`<workbook xmlns="${ns}spreadsheetml/2006/main" xmlns:r="${office}"><sheets><sheet name="가상정산 ${day}" sheetId="1" r:id="r1"/></sheets></workbook>`,
+   'xl/workbook.xml':`<workbook xmlns="${ns}spreadsheetml/2006/main" xmlns:r="${office}"><sheets><sheet name="${city?'도시대사':'가상정산'} ${day}" sheetId="1" r:id="r1"/></sheets></workbook>`,
    'xl/_rels/workbook.xml.rels':rel('worksheet','worksheets/sheet1.xml'),
    'xl/worksheets/sheet1.xml':`<worksheet xmlns="${ns}spreadsheetml/2006/main"><cols><col min="1" max="9" width="19" customWidth="1"/></cols><sheetData>${rows.map((r,i)=>'<row r="'+(i+1)+'">'+r.map(v=>typeof v==='number'?'<c><v>'+v+'</v></c>':'<c t="inlineStr"><is><t>'+String(v).replaceAll('&','&amp;').replaceAll('<','&lt;')+'</t></is></c>').join('')+'</row>').join('')}</sheetData></worksheet>`
   };
@@ -36,11 +37,11 @@ function payReport(format,rows,day){
   for(let i=1;i<Math.max(2,rows.length);i+=23){
    const cv=document.createElement('canvas');cv.width=1684;cv.height=1190;
    const c=cv.getContext('2d');c.fillStyle='white';c.fillRect(0,0,1684,1190);
-   c.fillStyle='#074939';c.font='bold 36px Pay, sans-serif';c.fillText('June Pay    가상 정산 명세    '+day,60,78);
-   c.font='24px Pay, sans-serif';c.fillText((pages.length+1)+' / '+Math.max(1,Math.ceil((rows.length-1)/23)),1540,78);
+   c.fillStyle='#074939';c.font='bold 36px June,Pay, sans-serif';c.fillText((city?'June City    도시 대사    ':'June Pay    가상 정산 명세    ')+day,60,78);
+   c.font='24px June,Pay, sans-serif';c.fillText((pages.length+1)+' / '+Math.max(1,Math.ceil((rows.length-1)/23)),1540,78);
    [rows[0],...rows.slice(i,i+23)].forEach((row,j)=>{
     c.fillStyle=!j?'#074939':j%2?'#edf5ec':'white';c.fillRect(60,115+j*42,1564,42);
-    c.fillStyle=j?'#18322c':'white';c.font='22px Pay, sans-serif';
+    c.fillStyle=j?'#18322c':'white';c.font='22px June,Pay, sans-serif';
     row.forEach((v,k)=>c.fillText(v,[70,280,478,666,814,965,1142,1310,1480][k],144+j*42,k<3?183:135))
    });
    const img=Uint8Array.from(atob(cv.toDataURL('image/jpeg',.95).split(',')[1]),x=>x.charCodeAt(0));
@@ -55,5 +56,5 @@ function payReport(format,rows,day){
   return blob([...parts,x+'trailer\n<< /Size '+(objs.length+1)+' /Root 1 0 R >>\nstartxref\n'+pos+'\n%%EOF\n'])
  }
  const a=document.createElement('a');a.href=URL.createObjectURL(format==='pdf'?pdf():xlsx());
- a.download='가상정산명세_'+day+'.'+format;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ a.download=name+'_'+day+'.'+format;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }

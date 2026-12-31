@@ -54,6 +54,17 @@ publish_lesson 30단계_배포_대기와_긴급_복구.html direct.html
 # 3D 화면 한 벌로 기본 주소와 기존 /cafe-3d/를 모두 제공한다.
 node cafe-3d/publish.cjs "$RUNNER_TEMP/site/cafe-3d" --home
 # 개인 체험과 별도 경로로 배포하고 공통 3D 자산은 기존 파일을 참조한다.
+# 도시 운영 화면과 고정 버전의 기기 내 LLM 엔진만 공개한다. 모델은 방문자 선택 시 내려받는다.
+test ! -L june-city || exit 1
+mkdir "$RUNNER_TEMP/site/june-city"
+for file in index.html city.css city.js map.js desk.js sw.js; do
+  publish_lesson "june-city/$file" "june-city/$file"
+done
+npm install --prefix "$RUNNER_TEMP/june-llm" --no-audit --no-fund --ignore-scripts --silent @mlc-ai/web-llm@0.2.79
+llm="$RUNNER_TEMP/june-llm/node_modules/@mlc-ai/web-llm"
+echo "adf78adb083a12022ca09ad1612594b4c3b44f37ab9689b82671a2344f0cd606  $llm/lib/index.js" | sha256sum -c -
+cp "$llm/lib/index.js" "$RUNNER_TEMP/site/june-city/engine.js"
+cp "$llm/LICENSE" "$RUNNER_TEMP/site/june-city/engine-license.txt"
 # June Pay 공개 브라우저만 포함한다. 지갑 키는 사용자의 브라우저에서 생성한다.
 test ! -L payflow || exit 1
 # /payflow/는 기존 프로젝트 Pages 경로이므로 별도 주소를 쓴다.

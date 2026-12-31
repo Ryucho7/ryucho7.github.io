@@ -162,8 +162,10 @@ function confirmFields(ref,foreign=false){
 }
 function showBill(ref){
  const b=w.bills[ref];if(!b)return;
- const can=owner&&b.state==='ready'&&b.expires>Date.now()+offset,refund=owner&&['paid','partial'].includes(b.state);
+ const city=b.source?.startsWith('city-');
+ const can=owner&&b.state==='ready'&&b.expires>Date.now()+offset,refund=owner&&!city&&['paid','partial'].includes(b.state);
  modal(shops[b.shop]+' · '+money(b.gross),`<p>${kind[b.state]} ${b.hold?' · 정산 보류':''} ${b.reason||''}<br>거래 ${b.id}${b.auth?'<br>승인 '+b.auth+' · '+methods[b.method]+'<br>결제 '+money(b.price)+' · 환불 '+money(b.refund)+'<br>수수료 '+money(b.fee)+' · 지급일 '+b.due:''}${b.state==='ready'?'<br>유효 시간 '+time(b.expires)+'까지':''}</p>
+ ${city?'<p><a href="/june-city/#orders">도시 주문판에서 확인 · 조리 전 취소</a></p>':''}
  ${can?confirmFields(ref):''}
  ${refund?field('amount','환불 금액 (원)',b.price-b.refund,b.price-b.refund)+primary('refund',b.price>=50000?'환불 결재 요청':'환불 실행',ref):''}
  <div class="row tools">${owner&&b.hold&&b.state!=='void'?btn('release','보류 해제 요청',ref):''}${owner&&b.event?btn('resend','웹훅 재전송',ref):''}${btn('status','상태 조회',ref)}</div><details><summary>결제 응답 JSON</summary>${json(b)}</details>`)
