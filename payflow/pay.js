@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id),html=(id,s)=>$(id).innerHTML=s;
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const json=x=>'<pre>'+esc(JSON.stringify(x,null,2))+'</pre>';
 const rng=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join('');
-const base=location.origin+'/payflow/',params=new URLSearchParams(location.search),frag=new URLSearchParams(location.hash.slice(1));
+const base=location.origin+'/june-pay/',params=new URLSearchParams(location.search),frag=new URLSearchParams(location.hash.slice(1));
 const target=params.get('admin')||'',slot='junepay.v1.'+target;
 const key=localStorage[slot] ||= rng(32),pendingKey=slot+'.pending';
 const invite=frag.get('join'),[issuer,qrRef]=(frag.get('bill')||'').split('.');

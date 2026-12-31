@@ -56,9 +56,10 @@ node cafe-3d/publish.cjs "$RUNNER_TEMP/site/cafe-3d" --home
 # 개인 체험과 별도 경로로 배포하고 공통 3D 자산은 기존 파일을 참조한다.
 # June Pay 공개 브라우저만 포함한다. 지갑 키는 사용자의 브라우저에서 생성한다.
 test ! -L payflow || exit 1
-mkdir "$RUNNER_TEMP/site/payflow"
+# /payflow/는 기존 프로젝트 Pages 경로이므로 별도 주소를 쓴다.
+mkdir "$RUNNER_TEMP/site/june-pay"
 for file in index.html pay.css pay.js reports.js; do
-  publish_lesson "payflow/$file" "payflow/$file"
+  publish_lesson "payflow/$file" "june-pay/$file"
 done
 test ! -L together || exit 1
 mkdir "$RUNNER_TEMP/site/together"

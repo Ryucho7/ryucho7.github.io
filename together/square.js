@@ -97,7 +97,7 @@
    ${can?`<button class="primary" data-action="next" ${attrs}>${t[1]}</button>`:''}
    ${current&&o.mine&&o.stage==='placed'?`<button data-action="cancel" ${attrs}>주문 취소</button>`:''}
    ${!current&&t?`<button data-switch="${o.shop}">${Town.stores[o.shop]}로 이동</button>`:''}
-   ${o.mine&&o.stage==='done'?`<p><a href="/payflow/?order=${o.no}">June Pay 가상 결제 →</a></p>`:''}
+   ${o.mine&&o.stage==='done'?`<p><a href="/june-pay/?order=${o.no}">June Pay 가상 결제 →</a></p>`:''}
    <button data-trace="${o.no}">주문 흐름 추적 →</button>
    <details><summary>처리 이력</summary>${o.history.map(([at,s,a])=>`<small>${time(at)} · ${stage[s]} · ${a}</small>`).join('')}</details></article>`;
  }
