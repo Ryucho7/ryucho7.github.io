@@ -73,3 +73,6 @@ for file in CityHandler.java CityDb.java SyncFlow.java StockFlow.java TrafficFlo
   publish_lesson "flow-city/source/$file.txt" "flow-city/source/$file.txt"
 done
 grep -Fq '.execute-api.ap-southeast-2.amazonaws.com/city/v1' "$RUNNER_TEMP/site/flow-city/app.js"
+
+# 별도 운영실과 같은 스크립트를 사용하는 상점가 내장 화면을 만든다.
+node cafe-3d/office.cjs "$RUNNER_TEMP/site/flow-city"

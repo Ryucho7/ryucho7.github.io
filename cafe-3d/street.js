@@ -80,6 +80,7 @@ function mountStreet(cafe,view,getPeriod){
   }
   function pick(index){
     if(busy)return;
+    if(atHQ)showHQ(false);
     shop=index;seat=0;waitKey='';people=2;
     $('cafeStore').setAttribute('aria-pressed',!index);
     $('bistroStore').setAttribute('aria-pressed',!!index);
@@ -89,6 +90,47 @@ function mountStreet(cafe,view,getPeriod){
     view(false);cafe?.store(index);cafe?.time(getPeriod());stamp='';refresh();
   }
   $('cafeStore').onclick=()=>pick(0);$('bistroStore').onclick=()=>pick(1);
+  // 본사는 주문을 받지 않는다. 마지막 매장과 카메라를 보관하고 기존 주문 조회를 계속한다.
+  const hq=$('hqRoom'),frame=$('hqFrame'),city='https://ryucho7.github.io';
+  const projects=['sync','stock','traffic','search','deploy'];
+  let atHQ=false;
+  function showHQ(active){
+    atHQ=active;
+    document.body.toggleAttribute('data-hq',active);
+    $('hqEntrance').hidden=!active;
+    $('hqStore').setAttribute('aria-pressed',active);
+    $('cafeStore').setAttribute('aria-pressed',!active&&!shop);
+    $('bistroStore').setAttribute('aria-pressed',!active&&!!shop);
+    $('world').setAttribute('aria-label',active?'Flow 본사. 건물을 누르거나 본사 들어가기를 선택하세요.':
+      (shop?'토끼 식당':'고양이 카페')+'. 드래그나 방향키로 둘러보고 더하기와 빼기 키로 확대, 축소하세요.');
+    cafe?.headquarters(active);
+  }
+  function enterHQ(){
+    if(!atHQ||hq.open)return;
+    hq.showModal();
+    cafe?.headquarters(true,true);
+    // 장부 키와 검색 문자열을 전달하지 않는다. 닫았다 열어도 새 요청을 보내지 않는다.
+    if(!frame.hasAttribute('src')){
+      frame.src=city+'/flow-city/office.html';
+      setTimeout(()=>{
+        if(frame.hidden)$('hqLoading').querySelector('p').textContent='운영실 연결이 지연되고 있어요. 인터넷 연결을 확인해 주세요.';
+      },12000);
+    }
+  }
+  window.addEventListener('message',e=>{
+    if(e.origin!==city||e.source!==frame.contentWindow)return;
+    if(e.data?.type==='flow-office-close'&&hq.open){hq.close();return}
+    if(e.data?.type!=='flow-office')return;
+    const index=projects.indexOf(e.data.project);
+    if(index<0)return;
+    frame.hidden=false;$('hqLoading').hidden=true;
+    cafe?.project(index);
+  });
+  $('hqStore').onclick=()=>{if(!busy){if(atHQ)enterHQ();else showHQ(true)}};
+  $('world').addEventListener('headquarters',enterHQ);
+  $('enterHQ').onclick=enterHQ;
+  $('leaveHQ').onclick=()=>hq.close();
+  hq.onclose=()=>{showHQ(false);$('hqStore').focus({preventScroll:true})};
   function open(name,sub=''){
     if(busy)return;
     mode=sub;tab=name;note('');
@@ -285,6 +327,8 @@ function mountStreet(cafe,view,getPeriod){
       open(page);
     }
   }
+  const params=new URLSearchParams(location.search);
+  if(params.get('hq')==='1'&&!['dev','qr','pos'].some(k=>params.has(k)))showHQ(true);
   refresh();poll();setInterval(refresh,300);
   if(server){
     // 알림에는 주문 정보가 없다. 끊김·복귀와 커밋 후 응답 유실도 주기적 원장 조회로 보완한다.

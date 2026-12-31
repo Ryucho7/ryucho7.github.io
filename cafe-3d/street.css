@@ -350,3 +350,42 @@ html[data-spring] #officeTabs button{padding-inline:11px}
  #techBlog{top:60px}
 }
 @media(max-height:540px) and (orientation:landscape) and (min-width:601px) and (max-width:670px){#techBlog{top:57px;left:56px}}
+
+/* 본사는 상점가의 세 번째 목적지다. 매장 전용 주문 조작은 입구에서 감춘다. */
+#hqStore{gap:5px}
+#hqStore svg{width:19px;height:19px}
+body[data-hq]{--green:#125850}
+body[data-hq] :is(#serviceDock,main nav,#dev),body:has(#hqRoom[open]) #hqEntrance{display:none}
+#hqEntrance{position:absolute;left:50%;transform:translateX(-50%);bottom:max(var(--pad),calc(12px + env(safe-area-inset-bottom)));padding:8px 8px 8px 22px;gap:20px;white-space:nowrap}
+#hqEntrance span{font-size:15px;font-weight:650}
+#enterHQ{min-height:52px}
+#hqRoom{margin:0 0 0 auto;width:min(680px,55vw);max-width:none;height:100dvh;max-height:none;border-radius:24px 0 0 24px;padding:0;overflow:hidden}
+#hqRoom[open]{display:flex;flex-direction:column}
+#hqRoom::backdrop{background:transparent}
+.hqBar{display:flex;align-items:center;justify-content:space-between;background:#123e38;color:white;padding:8px 4%;padding-top:max(8px,env(safe-area-inset-top))}
+#leaveHQ{background:#fffaf0;color:#123e38;padding:0 14px}
+#leaveHQ:focus-visible{outline-color:#ffd385}
+#hqFrame{border:0;width:100%;min-height:0;flex:1}
+#hqLoading{margin:auto;text-align:center}
+#hqLoading a{display:inline-flex;align-items:center;min-height:48px}
+@media(min-width:1221px) and (max-width:1360px) and (min-height:541px){
+ #streetSwitch{left:54%}
+}
+@media(max-width:740px){
+ #streetSwitch button{padding-inline:10px}
+ #hqEntrance{flex-direction:column;padding:12px 12px 8px;gap:8px;border-radius:28px}
+ #enterHQ{width:100%}
+ #hqRoom{width:100%;height:76dvh;margin:auto 0 0;border-radius:22px 22px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+ .hqBar{padding-block:6px}
+ .hqBar h2{font-size:20px}
+}
+@media(max-width:370px),(max-height:540px) and (orientation:landscape){
+ #streetSwitch button{padding-inline:7px}
+ #hqStore svg{display:none}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #hqRoom{width:64vw;height:100dvh;margin:0 0 0 auto;border-radius:16px 0 0 16px}
+ #hqEntrance{flex-direction:row;padding:4px}
+ #hqEntrance span{display:none}
+ #enterHQ{min-height:48px}
+}

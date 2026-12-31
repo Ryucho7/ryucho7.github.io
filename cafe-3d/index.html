@@ -51,8 +51,13 @@
    <button id="motion" class="pill" aria-label="움직임 멈추기"><svg><use href="#pause"/></svg></button>
   </div>
  </header>
- <div id="streetSwitch" class="pill" role="group" aria-label="매장 선택">
+ <div id="streetSwitch" class="pill" role="group" aria-label="상점가 이동">
   <button id="cafeStore" aria-pressed="true">고양이 카페</button><button id="bistroStore" aria-pressed="false">토끼 식당</button>
+  <button id="hqStore" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21h20M5 21V3h14v18M9 7h1m4 0h1m-6 4h1m4 0h1m-5 10v-6h4v6"/></svg>본사</button>
+ </div>
+ <div id="hqEntrance" class="pill" hidden>
+  <span>동기화 · 재고 · 쿠폰 · 검색 · 배포</span>
+  <button id="enterHQ" class="primary" aria-haspopup="dialog">본사 들어가기 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
  </div>
  <div class="hint" aria-hidden="true"><svg><use href="#move"/></svg>드래그로 둘러보기</div>
  <div id="serviceDock"><button id="track" class="pill" hidden></button>
@@ -141,6 +146,16 @@
  <div class="officeHead"><h2 id="shopTitle"></h2><span id="network"></span><button id="officeClose" aria-label="매장 화면 닫기"><svg><use href="#x"/></svg></button></div>
  <div id="officeTabs" aria-label="매장 기능"></div>
  <div id="officeMain"></div><div id="notice" role="status"></div>
+</dialog>
+<!-- 운영실은 최초 입장 때만 불러오고, 닫아도 미확정 명령과 입력을 유지한다. -->
+<dialog id="hqRoom" aria-labelledby="hqTitle">
+ <div class="hqBar"><h2 id="hqTitle">본사 운영실</h2>
+  <button id="leaveHQ" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>상점가로</button>
+ </div>
+ <div id="hqLoading" role="status"><p>본사 운영실을 열고 있어요.</p>
+  <a href="https://ryucho7.github.io/flow-city/" target="_blank" rel="noopener noreferrer">Flow City 새 창에서 열기 ↗</a>
+ </div>
+ <iframe id="hqFrame" title="Flow City 프로젝트 5개 실습" referrerpolicy="no-referrer" hidden></iframe>
 </dialog>
 <noscript>3D 카페 체험에는 자바스크립트가 필요합니다. <a href="https://ryucho7.github.io/classic.html">2D 홈페이지 열기</a></noscript>
 </body>

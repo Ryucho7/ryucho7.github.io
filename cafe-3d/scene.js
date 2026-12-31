@@ -403,8 +403,8 @@ function createCafe(canvas) {
   }
   lamp(-7.22,4.044);lamp(7.21,3.96);lamp(18.41,3.21);
   for(let i of [-1,1]){
-    box(root,wood,i<0?-9.2:20.8,.373,2,4,.75,1,.074);
-    for(let j=0;j<5;j++)crown(root,i*(7.35+j*.927)+(i>0?11.6:0),1,2,.647,leaves);
+    box(root,wood,i<0?-9.2:20.3,.373,2,i<0?4:3,.75,1,.074);
+    for(let j=0;j<5;j++)crown(root,i*(7.35+j*.927)+(i>0?11.6-j*.26:0),1,2,.647,leaves);
   }
   for(let i=0;i<130;i++){
     const x=rand()*19-9.5,z=rand()*5+1.4;
@@ -439,6 +439,90 @@ function createCafe(canvas) {
   }
   const street=buildStreet({T,root,scene,group,box,cyl,ball,rod,shade,cup,plant,table,disc,mat,label,pack,lit,glass,cat,head,paws,PI});
   let shop=0,followUntil=0;
+  // 식당 옆 블록의 본사. POS의 매장 인덱스와 분리하고, 유리문 안쪽에 실제 상담실을 만든다.
+  const hqX=street.gap*2,hall=group(scene,hqX),doors=[],screens=[];
+  const jade='#14565a',navy='#12373e',aqua='#71bdb1',ivory='#ffeac2';
+  for(let i=23;i<=33;i++){
+    for(let j=0;j<6;j++)box(root,(i+j)%2?'#f1d3b6':'#eacbab',i*1.14+j%2*.57,-.09,1.74+j*.78,1.132,.18,.772,.012);
+    box(root,'#ffdfbc',i*1.14,-.1,6.21,1.128,.22,.35,.028);
+    if(i%2===0)box(root,cream,i*1.14,-.14,6.79,1.24,.02,.075);
+  }
+  tree(root,hqX+6,1.32,4.13,1.96,leaves);
+  lamp(hqX+5.41,3.83);
+  shade(hall,0,0,1,12,5);
+  box(hall,ivory,0,3.58,-2.32,8.86,7.12,3.23,.17);
+  box(hall,jade,0,1.9,-.68,8.67,3.8,.18);
+  // 2층 연속창, 모서리 기둥, 옥상 공조기와 통신 안테나
+  box(hall,navy,0,5.52,.14,8.86,2.91,2.02,.13);
+  for(let i=-4;i<=4;i++){
+    box(hall,glass,i*.94,5.79,1.17,.84,1.98,.1,.04);
+    box(hall,i%3? '#5b9193':lit,i*.94,5.99,1.23,.76,1.39,.045);
+    box(hall,navy,i*.94,5.68,1.27,.83,.077,.04);
+  }
+  for(const side of [-1,1]){
+    for(let j=0;j<4;j++)box(hall,glass,side*4.43,5.7,-3.08+j*1.12,.07,1.97,.98,.025);
+    box(hall,ivory,side*4.24,1.96,.32,.45,3.98,2.43,.09);
+    box(hall,jade,side*3.19,1.9,1.08,1.77,3.79,.29);
+    for(let i=0;i<6;i++)box(hall,aqua,side*(2.53+i*.27),1.9,1.26,.083,3.78,.15,.026);
+    plant(hall,side*3.49,.04,1.99,1.29,ivory,true);
+    box(hall,lit,side*3.28,2.79,1.41,.16,.66,.21,.07);
+    box(hall,'#90aaa1',side*2.92,7.52,-1.56,1.51,.91,1.14,.09);
+    for(let j=0;j<5;j++)box(hall,jade,side*2.92,7.33+j*.1,-.98,1.26,.051,.07);
+  }
+  box(hall,jade,0,7.05,-1.23,9.44,.34,5.65,.13);
+  box(hall,ivory,0,7.24,-1.23,9.49,.14,5.69,.06);
+  cyl(hall,navy,-3.53,7.99,-1.98,.048,1.65);
+  ball(hall,'#ff6246',-3.53,8.83,-1.98,.13);
+  box(hall,ivory,0,4.18,-1.08,9.36,.92,6.14,.14);
+  box(hall,navy,0,4.26,1.99,6.02,1.21,.22,.1);
+  label(hall,'FLOW  본사',cream,.32,4.29,2.111,4.18,.92,'Arial, sans-serif');
+  for(let i=0;i<3;i++)box(hall,[aqua,lit,cream][i],-2.48+i*.21,4.12+i*.087,2.12,.146,.31+i*.175,.06,.025);
+  for(let i=-2;i<=2;i++)box(hall,lit,i*1.6,3.7,1.63,.68,.05,.16);
+  box(hall,wood,0,.06,.51,4.76,.12,2.59);
+  box(hall,jade,0,.04,2.21,3.19,.09,1.07,.04);
+  for(const side of [-1,1]){
+    box(hall,cream,side*.19,.094,2.21,.51,.013,.094).rotation.y=-side*.54;
+    const door=group(scene,hqX+side*1.16,0,1.42);
+    doors.push({side,door});
+    box(door,navy,0,1.91,0,2.32,3.68,.14,.04);
+    box(door,'#497f82',0,1.99,.08,2.16,3.25,.06);
+    for(let i=0;i<2;i++)box(door,'#80afab',.43-i*.27,2.81,.121,.12+i*.13,1.38,.025).rotation.z=-.57;
+    box(door,aqua,0,1.31,.13,2.16,.15,.05);
+    box(door,lit,-side*.31,1.58,.2,.086,.77,.12,.042);
+    pack(door);
+  }
+  // 본사 모니터는 선택한 실습명만 비춘다. 응답을 받기 전 임의의 성공 수치를 그리지 않는다.
+  box(hall,navy,0,2.97,-.49,4.34,1.15,.16,.09);
+  for(const [i,name] of ['SyncFlow','StockFlow','TrafficFlow','SearchFlow','DeployFlow'].entries()){
+    const screen=label(scene,name,cream,hqX,3.02,-.393,3.19,.74);
+    screen.visible=i===0;screens.push(screen);
+  }
+  box(hall,oak,0,.62,.54,4.42,1.07,.8,.09);
+  box(hall,ivory,0,1.15,.54,4.49,.16,.91,.056);
+  box(hall,jade,0,.64,.96,2.13,.65,.09,.055);
+  label(hall,'FLOW HQ',cream,0,.65,1.02,1.76,.44);
+  const clerk=group(hall,-.31,1.16,.06);
+  clerk.scale.setScalar(.87);
+  const host=catHead(clerk).head;host.position.y=.77;
+  ball(clerk,white,0,.16,0,.45,.39,.34);
+  for(const side of [-1,1]){
+    ball(clerk,navy,side*.65,.78,.01,.119,.255,.24);
+    ball(clerk,fur,side*.35,.15,.57,.15,.14,.15);
+  }
+  rod(clerk,navy,[.67,.74,.08],[.34,.55,.61],.032);
+  ball(clerk,navy,.34,.55,.61,.074);
+  cup(hall,-1.32,1.23,.61,1.18);
+  box(hall,navy,1,1.57,.66,1.21,.72,.084,.049).rotation.x=-.23;
+  box(hall,aqua,1,1.59,.718,.19,.19,.02,.01);
+  plant(hall,1.94,1.23,.45,.51,ivory);
+  pack(hall);
+  let headquarters=false,room=false;
+  const center=()=>headquarters?hqX:shop*street.gap;
+  function lightPosition(){
+    const x=center();
+    sun.position.x=x-7;sun.target.position.x=x;scene.add(sun.target);
+    counterLamp.position.x=x-.97;signLamp.position.x=x+2;renderer.shadowMap.needsUpdate=true;
+  }
   pack(verge,false);pack(far,false);pack(root);
   // 고양이와 컵은 정적 그림자에 잔상이 남지 않도록 바닥 접촉 그림자로 표현한다.
   cat.traverse(o=>o.castShadow=false);
@@ -463,7 +547,7 @@ function createCafe(canvas) {
   function time(i){
     stars.visible=i===2;
     const a=times[i];dayLight.color.set(a[0]);dayLight.groundColor.set(a[1]);dayLight.intensity=a[2];
-    sun.color.set(a[3]);sun.intensity=a[4];sun.position.set(-7+shop*street.gap,i===1?4:12,7);
+    sun.color.set(a[3]);sun.intensity=a[4];sun.position.set(-7+center(),i===1?4:12,7);
     counterLamp.intensity=[.34,1.82,3.19][i];
     signLamp.intensity=[0,1.25,3.74][i];
     scene.fog.color.set(a[5]);inside.emissiveIntensity=a[6];glass.emissiveIntensity=a[7];
@@ -477,6 +561,19 @@ function createCafe(canvas) {
   const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
   function compose(){
     const narrow=width<=740,ratio=width/height;
+    // 3D 운영실은 오른쪽 창 또는 모바일 하단 창에 가려지지 않는 영역에 맞춘다.
+    if(room){
+      const pane=document.getElementById('hqRoom').getBoundingClientRect();
+      const bottom=pane.width>=width-1;
+      const w=bottom?width:width-pane.width,free=bottom?height-pane.height:height;
+      const scale=Math.max((bottom?3.72:4.23)/Math.max(1,free),(bottom?5.12:6.58)/Math.max(1,w));
+      target=[hqX+(width-w)*scale/2,(bottom?1.81:1.93)-(height-free)*scale/2,.5,height*scale,0,.045];
+      dirty=true;return;
+    }
+    if(headquarters){
+      target=[hqX,3.42,1.35,Math.max(13.65,12.7/ratio)/hqZoom,hqAngle,hqPitch];
+      dirty=true;return;
+    }
     const tight=close||panel;
     if(followUntil>performance.now()&&!tight){
       target=[shop*street.gap-.57,1.8,2.27,Math.max(6.87,6.42/ratio),-.32,.175];
@@ -497,10 +594,31 @@ function createCafe(canvas) {
   function view(counter,openPanel=false){
     followUntil=0;panel=openPanel;close=counter;zoom=1;angle=counter||panel ? .1 : .33;pitch=counter||panel ? .128 : .186;compose();
   }
-  function setZoom(factor){followUntil=0;zoom=clamp(zoom*factor,.75,1.92);compose()}
-  function orbit(dx,dy){followUntil=0;angle=clamp(angle+dx,-1.19,1.19);pitch=clamp(pitch+dy,.055,.79);compose()}
+  let hqAngle=.29,hqPitch=.18,hqZoom=1;
+  function setZoom(factor){
+    if(headquarters){hqZoom=clamp(hqZoom*factor,.8,1.75);compose();return}
+    followUntil=0;zoom=clamp(zoom*factor,.75,1.92);compose()}
+  function orbit(dx,dy){
+    if(headquarters){hqAngle=clamp(hqAngle+dx,-1,1);hqPitch=clamp(hqPitch+dy,.055,.65);compose();return}
+    followUntil=0;angle=clamp(angle+dx,-1.19,1.19);pitch=clamp(pitch+dy,.055,.79);compose()}
   // 투영된 고양이와 단말기를 눌러도 주문을 열 수 있다. 회전 동작이 끝나면 클릭을 무시한다.
   function hit(e){
+    if(headquarters){
+      // 경량 Three 번들에 없는 Raycaster 대신 직교 투영의 시선과 본관 직육면체의 교차 구간을 구한다.
+      const start=new T.Vector3(e.clientX*2/width-1,1-e.clientY*2/height,-1).unproject(camera);
+      const dir=camera.getWorldDirection(new T.Vector3());
+      let near=0,far=camera.far;
+      for(const [axis,min,max] of [['x',hqX-4.47,hqX+4.47],['y',0,7.28],['z',-4,1.79]]){
+        if(Math.abs(dir[axis])<1e-7){
+          if(start[axis]<min||start[axis]>max)return false;
+          continue;
+        }
+        const a=(min-start[axis])/dir[axis],b=(max-start[axis])/dir[axis];
+        near=Math.max(near,Math.min(a,b));far=Math.min(far,Math.max(a,b));
+        if(near>far)return false;
+      }
+      return 'headquarters';
+    }
     const v=new T.Vector3();
     for(const [x,y,z,r,action] of [[shop?-2.89:1.96,1.55,2.864,.61,shop?'wait':'kiosk'],[-1,2,1.42,.72,'coffee'],[.845,1.82,1.4,.38,'pos'],[-.94,.75,1.4,.52,'did']]){
       v.set(x+shop*street.gap,y,z).project(camera);
@@ -519,7 +637,7 @@ function createCafe(canvas) {
     return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));
   };
   canvas.onpointerdown=e=>{
-    if(panel||e.button!==0||pointers.size>=2)return;
+    if(room||panel&&!headquarters||e.button!==0||pointers.size>=2)return;
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
     drag={tap:pointers.size===1&&hit(e),dist:0};
@@ -538,7 +656,7 @@ function createCafe(canvas) {
     if(pointers.has(e.pointerId)&&drag?.tap&&drag.dist<6&&drag.tap===hit(e))canvas.dispatchEvent(new Event(drag.tap));
   };
   canvas.onlostpointercapture=e=>{pointers.delete(e.pointerId);if(!pointers.size)drag=null};
-  canvas.onwheel=e=>{if(!panel&&!e.ctrlKey){e.preventDefault();setZoom(Math.exp(-e.deltaY*.001))}};
+  canvas.onwheel=e=>{if((!panel||headquarters)&&!room&&!e.ctrlKey){e.preventDefault();setZoom(Math.exp(-e.deltaY*.001))}};
   canvas.onkeydown=e=>{
     const k=e.key;
     if(k.startsWith('Arrow')){
@@ -563,7 +681,7 @@ function createCafe(canvas) {
   let last=-100,elapsed=0;
   function frame(ts){
     requestAnimationFrame(frame);
-    if(document.hidden||(!dirty&&paused)||ts-last<30)return;
+    if(document.hidden||(!dirty&&(paused||room))||ts-last<30)return;
     if(followUntil&&ts>=followUntil){followUntil=0;compose()}
     const dt=Math.min(.085,(ts-last)/1000);last=ts;
     const still=paused;
@@ -574,6 +692,12 @@ function createCafe(canvas) {
       const diff=target[i]-now[i];
       now[i]=still||Math.abs(diff)<.0005?target[i]:now[i]+diff*(1-Math.exp(-dt*(drag?25:8)));
       if(now[i]!==target[i])dirty=true;
+    }
+    for(const {side,door} of doors){
+      const dest=hqX+side*(room?3.48:1.16),delta=dest-door.position.x;
+      door.position.x=still||Math.abs(delta)<.002?dest:door.position.x+delta*(1-Math.exp(-dt*10));
+      if(delta)renderer.shadowMap.needsUpdate=true;
+      if(door.position.x!==dest)dirty=true;
     }
     const [x,y,z,h,a,v]=now;
     camera.position.set(x+30*sin(a)*cos(v),y+30*sin(v),z+30*cos(a)*cos(v));
@@ -607,10 +731,13 @@ function createCafe(canvas) {
   frame(performance.now());
   return {view,time,serve,setZoom,
     events(rows,now,seats){street.sync(shop,rows,now,seats);dirty=true},
-    follow(){if(!paused){followUntil=performance.now()+14000;compose()}},
+    headquarters(active,inside=false){
+      if(!headquarters){hqAngle=.29;hqPitch=width<=740 ? .32 : .18;hqZoom=1}
+      headquarters=active;room=inside;followUntil=0;lightPosition();compose();
+    },
+    project(index){screens.forEach((s,i)=>s.visible=i===index);dirty=true},
+    follow(){if(!paused&&!headquarters){followUntil=performance.now()+14000;compose()}},
     store(index){
-      shop=index;tray.visible=!index;view(false);sun.position.x=-7+shop*street.gap;
-      sun.target.position.x=shop*street.gap;scene.add(sun.target);
-      counterLamp.position.x=shop*street.gap-.97;signLamp.position.x=shop*street.gap+2;renderer.shadowMap.needsUpdate=true;
+      shop=index;tray.visible=!index;view(false);lightPosition();
     },pause(value){paused=value;dirty=true}};
 }
