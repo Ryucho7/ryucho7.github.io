@@ -1,5 +1,9 @@
 # Ryucho7 · 카페의 하루
 
+[3D 산업단지 입장](https://ryucho7.github.io/?industry=live) · [예제 실습](https://ryucho7.github.io/industry/) · [학습 60단계](https://ryucho7.github.io/industry/guide.html) · [면접 문답 120개](https://ryucho7.github.io/industry/guide.html?view=qa)
+
+[수요 예측부터 입고와 LOT 추적까지](https://github.com/Ryucho7/orderflow/tree/main/industry) 체험할 수 있습니다. 직접 확인한 원두와 파스타면 입고는 같은 브라우저의 해당 장부에서만 본사 재고에 더해집니다.
+
 [3D 배달센터 입장](https://ryucho7.github.io/?delivery=live) · [예제 실습](https://ryucho7.github.io/delivery-lab/) · [학습 60단계](https://ryucho7.github.io/delivery-lab/guide.html) · [면접 문답 120개](https://ryucho7.github.io/delivery-lab/guide.html?view=qa)
 
 [IdentityFlow](https://github.com/Ryucho7/identityflow) · [RecommendFlow](https://github.com/Ryucho7/recommendflow) · [FraudFlow](https://github.com/Ryucho7/fraudflow) · [KitchenFlow](https://github.com/Ryucho7/kitchenflow) · [DispatchFlow](https://github.com/Ryucho7/dispatchflow)

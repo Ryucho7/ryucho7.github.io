@@ -71,6 +71,28 @@ window.StreetCloud=(()=>{
       }
     }catch{notify(null)}finally{working=false}
   }
-  return {relay,read,bridge,get expired(){return expired},event:event=>call('event',{event}),
+  // 모의 입고 기록은 이 장부가 열린 브라우저 안에만 둔다. 장부 식별자를 실습창에 넘기지 않는다.
+  const supplyKey='industry-v1.'+owner.room;
+  function journal(){
+    try{
+      const rows=JSON.parse(localStorage.getItem(supplyKey)||'[]');
+      return Array.isArray(rows)&&rows.length<=40&&rows.every(validReceipt)?rows:null;
+    }catch{return null}
+  }
+  function validReceipt(row){
+    return Array.isArray(row)&&row.length===6&&row.every((n,i)=>Number.isSafeInteger(n)&&n>=0&&n<=[999999,999999,900000,34000,34000,1][i])
+      &&row[2]>=700000&&row[3]+row[4]>0;
+  }
+  async function receive(row,previous,current){
+    if(!validReceipt(row)||!navigator.locks||expired)return false;
+    // 두 창이 같은 배치를 확인해도 원장 직전 버전이 일치하는 한 창만 기록한다.
+    return navigator.locks.request(supplyKey,()=>{
+      const data=journal();
+      if(!data||data.length>=40||JSON.stringify(data)!==previous||expired||!current())return false;
+      localStorage.setItem(supplyKey,JSON.stringify([...data,row]));
+      return true;
+    });
+  }
+  return {relay,read,bridge,journal,receive,get expired(){return expired},event:event=>call('event',{event}),
     trace:(shop,id)=>call('trace',{shop,id}),statement:()=>call('statement')};
 })();

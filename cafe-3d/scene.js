@@ -587,6 +587,118 @@ function createCafe(canvas) {
   pack(tower);
   lamp(dcX+5.68,3.92);tree(root,dcX-5.86,1.3,3.54,1.92,leaves);
   // 배달센터, 상점 두 곳과 주거 블록을 잇는다. 도로 거리는 서버의 m 단위와 구분한다.
+  // 서쪽 산업단지. 창고 앞에 트럭을 세우고 발주 공급처와 매장까지 이어진 도로를 놓는다.
+  const depot=-48;
+  let industrial=false,focusX=depot;
+  const freight=(()=>{
+    const farm=-77,mill=-62,skyBlue='#508ba3',metal='#304e60',red='#be5034',wheat='#ffc664';
+    const ground=group(scene);
+    box(ground,'#a9b685',-77,-.55,5,84,.23,84);
+    box(ground,'#9c9992',-86,-.23,12,44,.12,12);
+    for(let j=-89;j<=-49;j++){
+      box(ground,'#e9cdb2',j*1.14,-.12,1.91,1.137,.22,8.4);
+      box(ground,cream,j*1.14,-.1,6.21,1.128,.22,.35,.028);
+      if(j%2===0)box(ground,cream,j*1.14,-.14,6.79,1.24,.024,.075);
+    }
+    for(let i=0;i<13;i++){
+      const x=-40-i*4.2;
+      ball(ground,i%2?'#9dbb7a':'#88ae7b',x,0,-13,6,3.7+sin(i)*1.35,6,10);
+    }
+    pack(ground);
+    const wh=group(scene,depot);
+    box(wh,ivory,0,3,-1.51,10.5,6,5.91,.12);
+    box(wh,metal,0,6.07,-1.52,10.96,.35,6.36,.12);
+    for(let i=-4;i<=4;i++){
+      box(wh,skyBlue,1.1*i,5.3,1.45,1.02,1.19,.11);
+      box(wh,glass,1.1*i,5.4,1.52,.92,.81,.09);
+    }
+    for(const side of [-1,1]){
+      const x=side*2.47;
+      box(wh,metal,x,1.82,1.51,4.17,3.6,.35,.08);
+      for(let i=0;i<7;i++)box(wh,skyBlue,x,3.26-i*.245,1.74,3.89,.209,.13,.02);
+      box(wh,wheat,x,.17,2.11,4,.33,1.59,.05);
+      for(let i=0;i<3;i++){
+        const cx=x+(i-1)*1.06;
+        box(wh,i===0?'#d78043':'#e8a45c',cx,.89,2.1,1.01,1,1.07,.05);
+        box(wh,cream,cx,.88,2.65,.15,.95,.05);
+        box(wh,ivory,cx+.21,1.07,2.67,.25,.19,.04);
+      }
+      box(wh,lit,x,3.64,1.84,1.64,.09,.24);
+      box(wh,metal,x,6.32,-1.65,3.96,.12,2.69).rotation.x=.23;
+      for(let k=-2;k<=2;k++)box(wh,'#507d98',x+.77*k,6.39,-1.62,.71,.056,2.55).rotation.x=.23;
+    }
+    box(wh,jade,0,4.28,1.79,10.94,1.12,1.68,.12);
+    label(wh,'상점가   물류센터',cream,0,4.34,2.65,6.61,.86);
+    for(let i=0;i<3;i++)box(wh,wheat,-4.47+i*.265,4.29,2.65,.16,.53,.055).rotation.z=-.37;
+    pack(wh);
+    // 원두 농장과 온실, 제면소 사일로를 서로 다른 외곽선으로 구분한다.
+    const field=group(scene,farm);
+    box(field,'#b5c970',0,-.01,-.5,14,.19,8.2,.08);
+    box(field,red,0,2,-1.2,6.5,4,4.92,.09);
+    for(const side of [-1,1]){
+      box(field,'#784d40',side*1.69,4.81,-1.2,4.19,.29,5.67,.1).rotation.z=-side*.51;
+      box(field,ivory,side*1.08,1.64,1.35,2.08,3.27,.18,.05);
+      box(field,'#b47649',side*1.08,1.64,1.48,1.86,3.02,.11);
+      for(const tilt of [-1,1])box(field,ivory,side*1.08,1.64,1.57,.133,3.28,.09).rotation.z=tilt*.51;
+      for(let k=0;k<3;k++)for(let j=0;j<4;j++){
+        const x=side*(3.36+k*1.28),z=-.6+j*1.23;
+        ball(field,'#57935a',x,.56,z,.67,.62,.63,9);
+        for(let q=0;q<3;q++)ball(field,'#ed7540',x-.31+q*.31,.63+.1*(q%2),z+.56,.103);
+      }
+    }
+    box(field,jade,0,3.91,1.54,5.04,1.08,.29,.08);
+    label(field,'원두 농장',ivory,0,3.93,1.72,3.73,.75);
+    pack(field);
+    const factory=group(scene,mill);
+    box(factory,ivory,-1.1,2.23,-1.1,7.84,4.45,5.64,.13);
+    for(let j=0;j<3;j++){
+      const x=-3.7+2.52*j;
+      box(factory,metal,x,4.95,-1.16,2.69,.26,5.97,.07).rotation.z=.31;
+      box(factory,skyBlue,x,4.42,1.66,2.36,.55,.13);
+      box(factory,jade,x,1.32,1.76,1.93,2.61,.17,.05);
+      for(let k=0;k<6;k++)box(factory,glass,x,2.21-.33*k,1.88,1.76,.26,.13);
+    }
+    for(let i=0;i<2;i++){
+      const x=4.16-i*1.92;
+      cyl(factory,cream,x,3.46,-.7,.89,6.57);
+      cyl(factory,red,x,7.04,-.7,.16,.75,.94);
+      for(const y of [1,5.47,6.37])cyl(factory,metal,x,y,-.7,.92,.19);
+    }
+    box(factory,red,-1.16,3.39,1.84,7.92,1.12,.87,.12);
+    label(factory,'파스타 제면소',cream,-1.16,3.41,2.3,5.59,.79);
+    pack(factory);
+    for(const x of [-85,-70,-55,-41]){tree(root,x,1.4,3.65,1.93,leaves);lamp(x+1.11,4.48)}
+    // 축, 냉장 탑, 운전석, 미등과 측면 표식을 따로 만든다.
+    const truck=group(scene,depot,-.14,8.08),cab=group(truck),wheels=[];
+    box(cab,metal,0,.51,0,4.24,.38,1.48,.11);
+    box(cab,ivory,-.7,1.58,0,3.05,2.09,1.78,.14);
+    box(cab,jade,-.7,1.28,0,3.07,.92,1.8,.05);
+    box(cab,wheat,-.7,2.48,0,3.06,.13,1.79,.04);
+    box(cab,red,1.55,1.24,0,1.41,1.73,1.7,.21);
+    box(cab,metal,1.68,1.65,0,1.16,.78,1.78,.08);
+    box(cab,glass,1.75,1.69,0,1.04,.58,1.8,.08);
+    box(cab,cream,2.23,.73,0,.23,.24,1.72,.07);
+    for(const side of [-1,1]){
+      label(cab,'FLOW',cream,-.69,1.31,side*.92,2.25,.53).rotation.y=side<0?PI:0;
+      ball(cab,lit,2.24,1.03,side*.57,.1,.16,.17);
+      box(cab,red,-2.21,.96,side*.6,.13,.24,.17);
+      box(cab,metal,1.98,1.59,side*1.01,.16,.36,.19,.06);
+      for(const x of [-1.36,1.49]){
+        const wh=group(truck,x,.43,side*.79);wheels.push(wh);
+        cyl(wh,'#22333b',0,0,0,.43,.31).rotation.x=PI/2;
+        cyl(wh,ivory,0,0,0,.265,.33).rotation.x=PI/2;
+        box(wh,metal,0,0,side*.175,.39,.081,.028);
+      }
+    }
+    pack(cab);truck.traverse(o=>o.castShadow=false);shade(truck,0,.02,0,5,2.45);
+    return pos=>{
+      const next=pos===null?depot:pos;
+      wheels.forEach(w=>w.rotation.z-=(next-truck.position.x)/.43);
+      if(next!==truck.position.x)truck.rotation.y=next<truck.position.x?PI:0;
+      if(pos===null)truck.rotation.y=0;
+      truck.position.x=focusX=next;
+    };
+  })();
   const hubX=-32;
   let courier=false,rideX=hubX;
   const {bike,setRide}=(()=>{
@@ -692,7 +804,7 @@ function createCafe(canvas) {
   return {bike,setRide};
   })();
   let headquarters=false,room=false,dataCenter=false;
-  const center=()=>headquarters?(courier?rideX:dataCenter?dcX:hqX):shop*street.gap;
+  const center=()=>headquarters?(industrial?focusX:courier?rideX:dataCenter?dcX:hqX):shop*street.gap;
   function lightPosition(){
     const x=center();
     sun.position.x=x-7;sun.target.position.x=x;scene.add(sun.target);
@@ -741,9 +853,9 @@ function createCafe(canvas) {
       const pane=document.getElementById('hqRoom').getBoundingClientRect();
       const bottom=pane.width>=width-1;
       const w=bottom?width:width-pane.width,free=bottom?height-pane.height:height;
-      if(courier){
+      if(courier||industrial){
         const scale=Math.max(8.7/Math.max(1,free),11.7/Math.max(1,w));
-        target=[rideX+(width-w)*scale/2,2.19-(height-free)*scale/2,6.1,height*scale,0,.24];
+        target=[(industrial?focusX:rideX)+(width-w)*scale/2,2.19-(height-free)*scale/2,6.1,height*scale,0,.24];
         dirty=true;return;
       }
       const scale=Math.max((bottom?3.72:4.23)/Math.max(1,free),(bottom?5.12:6.58)/Math.max(1,w));
@@ -874,7 +986,7 @@ function createCafe(canvas) {
       if(now[i]!==target[i])dirty=true;
     }
     for(const {side,door,dc=false} of doors){
-      const dest=(dc?dcX:hqX)+side*(room&&!courier&&dc===dataCenter?3.48:1.16),delta=dest-door.position.x;
+      const dest=(dc?dcX:hqX)+side*(room&&!courier&&!industrial&&dc===dataCenter?3.48:1.16),delta=dest-door.position.x;
       door.position.x=still||Math.abs(delta)<.002?dest:door.position.x+delta*(1-Math.exp(-dt*10));
       if(delta)renderer.shadowMap.needsUpdate=true;
       if(door.position.x!==dest)dirty=true;
@@ -913,7 +1025,10 @@ function createCafe(canvas) {
     events(rows,now,seats){street.sync(shop,rows,now,seats);dirty=true},
     dataFloor(index){displays.forEach((s,i)=>s.visible=i===index);dirty=true},
     ride(m){if(courier&&room){setRide(m);lightPosition();compose()}},
-    headquarters(active,inside=false,dc=false,delivery=false){
+    freight(x){if(industrial&&room){freight(x);lightPosition();compose()}},
+    headquarters(active,inside=false,dc=false,delivery=false,industry=false){
+      industrial=active&&industry;
+      if(!industrial||!inside)freight(null);
       courier=active&&delivery;
       if(!courier||!inside){setRide(null);bike.rotation.y=0}
       if(!headquarters||dc!==dataCenter){hqAngle=.29;hqPitch=width<=740 ? .32 : .18;hqZoom=1}
