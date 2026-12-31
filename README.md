@@ -18,7 +18,11 @@
 
 ## 전체 학습 자료
 
-[백엔드 전체 학습 목차](https://ryucho7.github.io/study.html)에서 1~105번 중 구현한 102단계를 순서대로 읽을 수 있습니다. [1~30단계만 보기](https://ryucho7.github.io/study.html?range=1-30)도 지원합니다. 1~14는 OrderFlow, [15~18](https://ryucho7.github.io/study.html#s15)은 TicketFlow의 같은 번호, 19~30은 통합 운영과 면접, 31~105는 공동 매장과 June Pay, June City입니다. 96·97·99는 당시 제외한 주제입니다. 별도 과정 번호는 합산하지 않았습니다.
+[백엔드 전체 학습 목차](https://ryucho7.github.io/study.html)에서 1~105번 중 구현한 102단계를 순서대로 읽을 수 있습니다. [1~30단계만 보기](https://ryucho7.github.io/study.html?range=1-30)도 지원합니다. 1~14는 OrderFlow, [15~18](https://ryucho7.github.io/study.html#s15)은 TicketFlow의 같은 번호, 19~30은 통합 운영과 면접, 31~105는 공동 매장과 June Pay, June City입니다. 96·97·99는 프로젝트 구현에서 제외해 보충 예제만 제공합니다. 별도 과정 번호는 합산하지 않았습니다.
+
+[31~105단계 코드와 설명](https://ryucho7.github.io/study.html?range=31-105)에서 [31단계 공동 주문과 장부](https://ryucho7.github.io/lessons/31.html)부터 [105단계 3D 주문 이력 재생](https://ryucho7.github.io/lessons/105.html)까지 순서대로 읽습니다. 72편은 공개 커밋의 코드 두 곳과 해설, 결과 예측 문제를 담았습니다. 나머지 3편은 브라우저에서만 계산하는 예제이며 진도에서 제외됩니다. 원본 코드 링크는 해당 커밋과 줄 번호를 가리킵니다.
+
+`lessons/31~105단계_코드와_해설.json`의 발췌문, 해설과 목차의 제목·링크를 `tools/build-lessons.cjs`가 정적 HTML로 만듭니다. 발췌문을 변경할 때는 해당 저장소의 커밋과 시작 줄도 함께 대조합니다. `node tools/check-lessons.cjs <site>`로 75편의 코드 표시, 예제, 문제, 모바일 화면과 진도 연동을 검사합니다.
 
 게시본으로 `node tools/check-study.cjs <site>`와 `node tools/check-interview.cjs <site>`를 실행해 목차, 링크와 진도 복원을 확인합니다. Chrome과 playwright-core가 필요합니다.
 

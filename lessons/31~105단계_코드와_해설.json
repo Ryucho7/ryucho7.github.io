@@ -1,0 +1,1729 @@
+{
+  "revisions": {
+    "orderflow": "49d48051e3c4caad05e73690a660109115e0bafa",
+    "ryucho7.github.io": "388ef4d49d33f1fbf70676ce294882dbb5841411"
+  },
+  "lessons": {
+    "31": {
+      "goal": "같은 커피를 팔아도 두 매장의 재고는 어떻게 분리할까요?",
+      "parts": [
+        {
+          "explanation": "두 매장은 각각 여섯 칸의 재고를 갖습니다. stock의 첫 번째 인덱스는 매장, 두 번째는 메뉴입니다. 매장별로 새 목록을 만들어 한 매장의 변경이 옆 매장으로 번지지 않습니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/ledger.py",
+          "start": 32,
+          "code": "def fresh(now):\n    return dict(day=day(now), seq=100, person=0, waiting=0, rev=0, people={}, orders=[], line=[],\n                days={}, stock=[[24]*6 for _ in PRICE], supply=[[0]*6 for _ in PRICE],\n                log=[], counts=dict(orders=0, completed=0, actions=0, cancels=0, auto=0))"
+        },
+        {
+          "explanation": "먼저 선택한 매장의 모든 품목이 충분한지 검사한 뒤에만 차감합니다. 주문 번호 seq는 장부 전체에서 증가하지만 단가는 PRICE[shop]에서 읽습니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/ledger.py",
+          "start": 160,
+          "code": "        require(all(n<=w['stock'][shop][i] for i,n in enumerate(items)),'남은 재고가 부족합니다.')\n        p.update(last=now,pos=0)\n        for i,n in enumerate(items):\n            w['stock'][shop][i]-=n\n            if w['stock'][shop][i]<=5 and not w['supply'][shop][i]:\n                w['supply'][shop][i]=now+120000\n        w['seq']+=1\n        amount=sum(q*price for q,price in zip(items,PRICE[shop]))"
+        }
+      ],
+      "question": "두 매장에 각각 24개가 있습니다. 0번 매장에서 첫 품목을 두 개 주문하면요?",
+      "right": "0번 22개, 1번 24개",
+      "wrong": "두 매장 모두 22개",
+      "why": "stock[0][0]만 2가 줄어듭니다. 주문 번호가 공통이라고 재고도 공유하는 것은 아닙니다."
+    },
+    "32": {
+      "goal": "소켓으로 주문 전체를 보내지 않아도 될까요?",
+      "parts": [
+        {
+          "explanation": "서버는 연결된 사람마다 장부의 변경 번호 rev를 보냅니다. 알림은 새 데이터가 있다는 신호입니다. 주문 본문은 각 방문자에게 허용된 조회 결과에서 얻습니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/edge.py",
+          "start": 69,
+          "code": "def broadcast(w):\n    with ThreadPoolExecutor(max_workers=8) as pool:\n        list(pool.map(lambda p:send(p['cid'],{'rev':w['rev']}),w['people'].values()))"
+        },
+        {
+          "explanation": "이전 소켓에서 뒤늦게 도착한 알림은 무시합니다. 연결 직후에는 한 번 새로 읽고 이후에는 더 큰 버전이 왔을 때 다시 조회합니다.",
+          "repo": "ryucho7.github.io",
+          "path": "together/square.js",
+          "start": 225,
+          "code": "   socket.onmessage=e=>{\n     if(socket!==ws)return;\n     const msg=JSON.parse(e.data);\n     if(msg.error){show(msg.error);socket.close();return}\n     if(msg.joined){\n       joined=performance.now();attempt=0;clearTimeout(timeout);\n       beat=setInterval(()=>send('beat'),25000);refresh();\n     }else if(joined&&msg.rev>(w?.rev??-1))refresh();\n   };"
+        }
+      ],
+      "question": "현재 화면이 12번인데 11번 알림이 뒤늦게 왔습니다. 어떻게 할까요?",
+      "right": "12번 화면을 유지한다",
+      "wrong": "11번 화면으로 되돌린다",
+      "why": "비교식은 msg.rev가 현재 버전보다 클 때만 참입니다. 연결이 끊겨 놓친 변경은 다시 입장하면서 읽습니다."
+    },
+    "33": {
+      "goal": "접속이 끊겨도 캐릭터가 원래 자리로 돌아오는 이유는요?",
+      "parts": [
+        {
+          "explanation": "identity는 방문자를, cid는 현재 통신 연결을 가리킵니다. 잠시 떠난 사람의 정보가 남아 있으면 이를 꺼내고, 처음 온 사람에게만 새 번호를 부여합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/ledger.py",
+          "start": 43,
+          "code": "def join(w, identity, cid, now):\n    people = w['people']\n    if identity not in people:\n        require(len(people) < LIMIT, '현재 접속자가 많습니다. 잠시 후 다시 입장하세요.', 429)\n        previous = w.get('away',{}).pop(identity,None)\n        if previous:\n            people[identity] = previous\n        else:\n            w['person'] += 1\n            n = w['person']\n            people[identity] = dict(n=n, name=NAMES[(n-1)%len(NAMES)]+str(n), role='guest', shop=0, pos=1)\n    p = people[identity]\n    p.update(cid=cid, seen=now)\n    return p"
+        },
+        {
+          "explanation": "테스트는 본사 역할로 1번 매장의 2번 위치에 선 뒤 연결을 바꿉니다. 복원할 값 네 개와 교체할 연결 번호를 한 번에 비교합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/test_ledger.py",
+          "start": 67,
+          "code": "    def test_reconnect(self):\n        \"\"\"같은 키의 재접속은 역할을 복원하되 예전 연결 식별자는 폐기한다.\"\"\"\n        self.act('a',dict(type='move',role='hq',shop=1,pos=2))\n        ledger.leave(self.w,'a',T)\n        self.assertEqual(len(ledger.visible(self.w,'a',T)['people']),2)\n        p=ledger.join(self.w,'a','new',T+1000)\n        self.assertEqual((p['n'],p['role'],p['shop'],p['pos'],p['cid']),(1,'hq',1,2,'new'))"
+        }
+      ],
+      "question": "같은 사람이 새 탭의 연결로 돌아오면 알림을 어디로 보내야 할까요?",
+      "right": "새 연결 번호",
+      "wrong": "떠나기 전의 연결 번호",
+      "why": "역할과 위치는 보존하되 p.update에서 cid와 마지막 활동 시각을 새 값으로 바꿉니다. 같은 식별자로 복귀한 경우에 적용됩니다."
+    },
+    "34": {
+      "goal": "배달 기사 역할만 맞으면 누구나 배달을 완료할 수 있을까요?",
+      "parts": [
+        {
+          "explanation": "FLOW에서 현재 단계의 담당 역할을 찾습니다. 배달 중에 담당 기사가 이미 정해졌다면 요청한 사람이 그 기사인지 한 번 더 확인하고 나서 상태를 변경합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/ledger.py",
+          "start": 190,
+          "code": "            require(p['role']==FLOW[o['stage']][0],'해당 단계의 담당자만 처리할 수 있습니다.',403)\n            if o['stage']=='road' and o.get('driver'):\n                require(o['driver']==identity,'배차를 받은 기사만 완료할 수 있습니다.',403)\n            change(w,o,now,name,identity)\n        return {'no':o['no']}"
+        },
+        {
+          "explanation": "입고에서는 본사 역할에 더해 상품 칸과 입고 예정 시각을 비교합니다. 같은 버튼을 누를 권한이 있어도 화면이 가리킨 발주가 달라졌다면 진행할 수 없습니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/ledger.py",
+          "start": 195,
+          "code": "    if kind=='receive':\n        i=c.get('slot')\n        require(p['role']=='hq','본사만 입고할 수 있습니다.',403)\n        require(type(i) is int and i in range(6) and w['supply'][shop][i] and\n                w['supply'][shop][i]==c.get('due'),'현재 발주를 다시 확인하세요.')\n        supply(w,shop,i)\n        record(w,now,'발주 입고','stock',name)"
+        }
+      ],
+      "question": "다른 기사가 배정된 주문을 기사 역할로 완료하려 한다면요?",
+      "right": "담당자 불일치로 거절",
+      "wrong": "기사 역할이므로 허용",
+      "why": "도로 이동 단계에서 driver가 있으면 identity까지 일치해야 합니다. 여기서 역할은 공동 매장 실습 안에서 고르는 값입니다."
+    },
+    "35": {
+      "goal": "두 손님이 마지막 한 개를 동시에 본다면요?",
+      "parts": [
+        {
+          "explanation": "장부를 읽은 두 요청 모두 수량 검사를 통과할 수 있습니다. 메모리에서 수량을 빼는 코드만으로는 다른 요청이 먼저 저장한 사실을 알 수 없습니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/ledger.py",
+          "start": 160,
+          "code": "        require(all(n<=w['stock'][shop][i] for i,n in enumerate(items)),'남은 재고가 부족합니다.')\n        p.update(last=now,pos=0)\n        for i,n in enumerate(items):\n            w['stock'][shop][i]-=n\n            if w['stock'][shop][i]<=5 and not w['supply'][shop][i]:\n                w['supply'][shop][i]=now+120000"
+        },
+        {
+          "explanation": "저장할 때 처음 읽은 rev를 조건으로 둡니다. 같은 버전을 읽은 두 요청 중 하나가 먼저 커밋하면 나머지 요청은 낡은 버전으로 재고를 덮어쓸 수 없습니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/edge.py",
+          "start": 39,
+          "code": "def persist(w, rev, receipt, batch=None):\n    \"\"\"원장의 변경 번호와 멱등 영수증을 함께 확정한다. 쓰기 결과 미확정이면 성공을 알리지 않는다.\"\"\"\n    item=dict(KEY,rev={'N':str(rev+1)},data={'B':zlib.compress(json.dumps(w,ensure_ascii=False).encode())})\n    condition=dict(ConditionExpression='attribute_not_exists(id)') if not rev else dict(\n        ConditionExpression='rev = :rev', ExpressionAttributeValues={':rev':{'N':str(rev)}})\n    changes=[dict(Put=dict(TableName=TABLE,Item=item,**condition))]\n    if batch:\n        changes.append(dict(Put=dict(TableName=TABLE,Item=batch,ConditionExpression='attribute_not_exists(id)')))\n    if receipt:\n        changes.append(dict(Put=dict(TableName=TABLE,Item=receipt,ConditionExpression='attribute_not_exists(id)')))\n    try:\n        DB.transact_write_items(TransactItems=changes)"
+        }
+      ],
+      "question": "두 요청이 모두 버전 9를 읽고 하나가 10으로 바꿨습니다. 남은 요청은요?",
+      "right": "최신 장부를 읽고 가능 여부를 다시 판단",
+      "wrong": "재고 검사를 이미 통과했으니 그대로 저장",
+      "why": "버전 9 조건은 이제 실패합니다. 최신 수량이 0이면 새 주문을 받아서는 안 됩니다. 저장 결과가 불명확한 경우에는 명령 영수증도 확인합니다."
+    },
+    "36": {
+      "goal": "밤에 주문한 커피가 다음 날 매출인 이유는요?",
+      "parts": [
+        {
+          "explanation": "전달 완료인 done에 들어갈 때만 매출을 더합니다. day(at)는 완료 사건의 영업일을 구합니다. 매장별 건수와 총액을 올리고 주문 금액의 3%를 원 단위로 내립니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/ledger.py",
+          "start": 84,
+          "code": "    if target == 'done':\n        # 완료 시각 기준으로 집계하므로 자정을 넘긴 배달은 다음 영업일 매출이다.\n        total = w['days'].setdefault(day(at), [dict(count=0,gross=0,fee=0) for _ in PRICE])[order['shop']]\n        total['count'] += 1\n        total['gross'] += order['sum']\n        total['fee'] += order['sum']*3//100\n        w['counts']['completed'] += 1\n    order.update(stage=target, at=at, due=at+GRACE[target] if target in FLOW else 0)\n    order['history'].append([at,target,actor])\n    record(w, at, target, 'order', actor, order['no'])"
+        },
+        {
+          "explanation": "테스트는 자정을 넘긴 뒤 시간을 두 번 전진시킵니다. 전날 총액이 0원인지, 다음 날 3,500원과 수수료 105원이 한 번만 잡혔는지 함께 봅니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/test_ledger.py",
+          "start": 29,
+          "code": "    def test_midnight(self):\n        \"\"\"자정을 넘겨 자동 전달되면 다음 날에 한 번만 정산한다.\"\"\"\n        self.act('a',ORDER)\n        ledger.advance(self.w,T+120000)\n        ledger.advance(self.w,T+150000)\n        self.assertEqual(self.w['days']['2026-12-31'][0]['gross'],0)\n        self.assertEqual(self.w['days']['2027-01-01'][0],dict(gross=3500,fee=105,count=1))\n        self.assertEqual(self.w['counts']['completed'],1)\n        self.assertEqual(self.w['counts']['auto'],5)"
+        }
+      ],
+      "question": "12월 31일 주문이 한국시간 1월 1일에 전달됐습니다. 순액은 어디에 잡힐까요?",
+      "right": "1월 1일에 3,395원",
+      "wrong": "12월 31일에 3,395원",
+      "why": "3,500원에서 105원을 빼면 3,395원입니다. 공동 매장의 전달일 기준과 다른 장부의 접수일 기준을 구분합니다."
+    },
+    "37": {
+      "goal": "화면이 느려졌을 때 어떤 시간부터 비교할까요?",
+      "parts": [
+        {
+          "explanation": "브라우저가 기다린 왕복 시간과 Lambda가 계산한 처리 시간을 함께 표시합니다. 주문 수와 전달 수를 따로 읽으면 대기 중인 일도 구분할 수 있습니다.",
+          "repo": "ryucho7.github.io",
+          "path": "together/square.js",
+          "start": 137,
+          "code": "   const c=w.counts,m=w.machine;\n   html('metrics',line('WebSocket',joined?'연결됨 · v'+w.rev:'재연결 중')+line('조회 왕복 / Lambda 처리',latency+' / '+w.lambdaMs+' ms')+\n     line('누적 주문 / 전달 / 취소',c.orders+' / '+c.completed+' / '+c.cancels)+line('자동 처리',c.auto+'회'));\n   html('events',w.log.slice(0,20).map(l=>line(time(l.at)+' · '+l.actor,(l.no?'#'+l.no+' ':'')+(stage[l.text]||l.text))).join(''));\n   const x=m?.sample;"
+        },
+        {
+          "explanation": "분석기는 별도 측정 표본을 사용합니다. 표본 시각과 그때의 장부 버전을 같이 표시하므로 지금 보고 있는 주문 상황과 같은 시점인지 확인할 수 있습니다.",
+          "repo": "ryucho7.github.io",
+          "path": "together/square.js",
+          "start": 142,
+          "code": "   if(m?.state==='idle'||m?.state==='disabled')monitor=false;\n   html('machine',!m?'상태 확인 중':`<div class=\"amount\"><b>${({idle:'분석 대기',starting:'측정값 대기 중',running:'분석 중',disabled:'준비 중'})[m.state]}</b>\n     <small>오늘 남은 시작 횟수 ${m.left??0}회</small>\n     ${m.until>w.now?`<small>종료 예정 ${time(m.until)} · 최대 ${time(m.hard)} KST</small>`:''}\n     ${x?.at?`<small>${time(x.at)} 측정 · v${x.rev} 기준</small><p>부하 ${x.load} · 메모리 ${x.memory}% · 가동 ${x.uptime}초</p>\n     <small>최근 전달 ${x.count}건 · 매출 ${money(x.gross)} · 정산 ${money(x.net)}</small>`:''}</div>`);"
+        }
+      ],
+      "question": "왕복 800ms, 서버 처리 80ms입니다. 남은 720ms는 모두 네트워크 시간일까요?",
+      "right": "추가 계측 전에는 원인을 확정할 수 없다",
+      "wrong": "전부 네트워크 지연이다",
+      "why": "두 측정의 시작과 끝이 다릅니다. 요청 대기와 중계 구간 등도 포함될 수 있어 차이만으로 원인을 단정하지 않습니다."
+    },
+    "38": {
+      "goal": "Kafka가 실행 중인데 접속 주소가 두 개인 이유는요?",
+      "parts": [
+        {
+          "explanation": "Compose의 포트 매핑은 호스트의 19092를 컨테이너 내부 9092에 연결합니다. 브로커가 클라이언트에게 알려 주는 주소도 호스트 관점과 맞춰야 합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/runtime/compose.yaml",
+          "start": 8,
+          "code": "  broker:\n    image: apache/kafka@sha256:4ceccc577f03f51f6af8dbfda55194d0d892f4fa7913ffbded567ce3895622ed\n    ports: [\"127.0.0.1:19092:9092\"]\n    environment:\n      KAFKA_NODE_ID: 1\n      KAFKA_PROCESS_ROLES: broker,controller\n      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093\n      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://127.0.0.1:19092\n      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER"
+        },
+        {
+          "explanation": "Java 실습 프로세스는 같은 호스트에서 브로커에 접속하고 orders-v1의 0번 파티션을 읽습니다. 이 예제의 관측 순서는 이 파티션을 전제로 합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/runtime/StreamLab.java",
+          "start": 32,
+          "code": "public final class StreamLab {\n    static final String TOPIC=\"orders-v1\", QUEUE=\"delivery-v1\", KAFKA=\"127.0.0.1:19092\";\n    static final ObjectMapper JSON=new ObjectMapper();\n    static final Path ROOT=Path.of(\".\");\n    static final ZoneId SEOUL=ZoneId.of(\"Asia/Seoul\");\n    static final AtomicLong consumed=new AtomicLong(), duplicates=new AtomicLong();\n    static final TopicPartition TP=new TopicPartition(TOPIC,0);"
+        }
+      ],
+      "question": "Java 프로세스를 별도 컨테이너로 옮겨도 127.0.0.1이 같은 브로커를 가리킬까요?",
+      "right": "접속 주소와 브로커 안내 주소를 다시 확인한다",
+      "wrong": "포트만 같으면 그대로 연결된다",
+      "why": "루프백 주소는 실행 환경 자신을 가리킵니다. 코드를 옮길 때는 클라이언트가 실제로 접근할 수 있는 주소인지 먼저 확인합니다."
+    },
+    "39": {
+      "goal": "두 창에서 동시에 분석 시작을 누르면요?",
+      "parts": [
+        {
+          "explanation": "서버가 정지돼 있다는 조회는 잠시 후 달라질 수 있습니다. 그래서 감시 작업을 준비한 뒤 조건부 갱신에 성공한 요청만 실제 시작 호출까지 진행합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/stream.py",
+          "start": 94,
+          "code": "    if action=='boot' and not active:\n        new=reserve(old,now)\n        if not credit(now):\n            change(db,table,old,dict(old,credit='low',checked=now))\n            require(False,'무료 플랜 잔액 또는 만료일을 확인하세요.',429)\n        ec=boto3.client('ec2',config=CFG)\n        require(instance(ec,SERVER)=='stopped','정지 상태를 확인 중입니다.')\n        watch(900)\n        require(change(db,table,old,new,opening=True),'이미 시작 요청이 있습니다. 화면을 다시 확인하세요.')\n        # 시작 응답이 불명확해도 새 요청으로 다시 시작하지 않는다. 감시 큐가 기한을 확인한다.\n        ec.start_instances(InstanceIds=[SERVER])"
+        },
+        {
+          "explanation": "테스트는 다른 창이 먼저 예약한 상황을 만듭니다. 중요한 관찰값은 거절 응답뿐 아니라 모의 시작 함수가 한 번도 호출되지 않았다는 사실입니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/test_stream.py",
+          "start": 45,
+          "code": "    def test_race(self):\n        \"\"\"다른 창이 먼저 선점하면 시작 API는 호출하지 않는다.\"\"\"\n        ec=Mock()\n        db=Mock()\n        db.put_item.side_effect=ClientError({'Error':{'Code':'ConditionalCheckFailedException'}},'PutItem')\n        with patch.object(stream,'item',return_value={}),patch.object(stream,'credit',return_value=True), \\\n             patch.object(stream,'instance',return_value='stopped'),patch.object(stream,'watch'),patch('boto3.client',return_value=ec):\n            with self.assertRaises(ledger.Refused):\n                stream.request(db,'test',T,'boot')\n            ec.start_instances.assert_not_called()"
+        }
+      ],
+      "question": "조건부 저장에 실패한 창에서 바로 시작 API를 다시 부를까요?",
+      "right": "현재 사용권과 서버 상태부터 확인한다",
+      "wrong": "시작 API를 한 번 더 호출한다",
+      "why": "기동할 권리를 다른 요청이 확보했을 수 있습니다. 응답이 모호할 때도 같은 원칙으로 상태를 먼저 읽습니다."
+    },
+    "40": {
+      "goal": "주문은 저장됐는데 발행할 사건이 사라지면 어떡하죠?",
+      "parts": [
+        {
+          "explanation": "이전 목록과 현재 주문을 합쳐 각 주문에서 새로 늘어난 이력만 고릅니다. 화면에서 막 정리된 주문의 마지막 전달 기록도 포함할 수 있습니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/stream.py",
+          "start": 164,
+          "code": "def packet(w,before,previous=()):\n    \"\"\"복구 시에도 원장 거래와 발행 대기가 함께 반영되도록 익명 이벤트만 순서대로 구성한다.\"\"\"\n    batch=[]\n    unique={o['no']:o for o in [*previous,*w['orders']]}\n    for order in unique.values():\n        for when,stage,_ in order['history'][before.get(order['no'],0):]:\n            batch.append(dict(id=str(order['no'])+'-'+stage,no=order['no'],stage=stage,at=when,shop=order['shop'],\n                              amount=order['sum'],items=order['items']))\n    if not batch:\n        return None\n    batch.sort(key=lambda r:(r['at'],r['no']))\n    w['packet']=w.get('packet',0)+1\n    return dict(key('flow:batch:'+str(w['packet'])),doc={'S':json.dumps(batch,separators=(',',':'))})"
+        },
+        {
+          "explanation": "새 사건이 있으면 batch를 장부 변경과 같은 저장 목록에 넣습니다. 이때 확정되는 것은 추후 발행할 기록입니다. Kafka가 이미 받았다는 뜻은 아닙니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/edge.py",
+          "start": 39,
+          "code": "def persist(w, rev, receipt, batch=None):\n    \"\"\"원장의 변경 번호와 멱등 영수증을 함께 확정한다. 쓰기 결과 미확정이면 성공을 알리지 않는다.\"\"\"\n    item=dict(KEY,rev={'N':str(rev+1)},data={'B':zlib.compress(json.dumps(w,ensure_ascii=False).encode())})\n    condition=dict(ConditionExpression='attribute_not_exists(id)') if not rev else dict(\n        ConditionExpression='rev = :rev', ExpressionAttributeValues={':rev':{'N':str(rev)}})\n    changes=[dict(Put=dict(TableName=TABLE,Item=item,**condition))]\n    if batch:\n        changes.append(dict(Put=dict(TableName=TABLE,Item=batch,ConditionExpression='attribute_not_exists(id)')))\n    if receipt:\n        changes.append(dict(Put=dict(TableName=TABLE,Item=receipt,ConditionExpression='attribute_not_exists(id)')))\n    try:\n        DB.transact_write_items(TransactItems=changes)"
+        }
+      ],
+      "question": "저장이 끝나자마자 발행 프로세스가 꺼졌습니다. 어디부터 확인할까요?",
+      "right": "저장된 발행 대기 묶음과 처리 위치",
+      "wrong": "손님에게 새 주문을 요청",
+      "why": "원장과 발행 대기를 함께 저장했기 때문에 어느 묶음까지 처리했는지 대조할 수 있습니다. 복구 중 중복 수신은 다음 단계에서 다룹니다."
+    },
+    "41": {
+      "goal": "Flink가 중복을 걸렀는데 왜 DB에도 충돌 처리가 있을까요?",
+      "parts": [
+        {
+          "explanation": "키별 상태 first는 이미 처리한 사건이 다시 들어왔는지 표시합니다. 같은 키가 또 들어오면 중복 횟수만 올리고 다음 연산으로 넘기지 않습니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/runtime/StreamLab.java",
+          "start": 128,
+          "code": "    public static class Distinct extends KeyedProcessFunction<String,String,String> {\n        private transient ValueState<Boolean> first;\n        @Override public void open(Configuration c){\n            first=getRuntimeContext().getState(new ValueStateDescriptor<>(\"processed\",Types.BOOLEAN));\n        }\n        public void processElement(String s,Context ctx,Collector<String> out)throws Exception {\n            if(Boolean.TRUE.equals(first.value())){duplicates.incrementAndGet();return;}\n            first.update(true);out.collect(s);\n        }\n    }"
+        },
+        {
+          "explanation": "저장 단계는 사건 ID로 행을 구분합니다. 실행기가 상태를 잃고 예전 입력을 다시 흘려보내더라도 영속 저장소에서 이미 저장한 사건을 구분해야 합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/runtime/StreamLab.java",
+          "start": 159,
+          "code": "        public void invoke(String s,Context ctx)throws Exception{\n            ObjectNode r=body(s);\n            try(var q=c.prepareStatement(\"INSERT INTO events(id,offnum,orderno,stage,shop,amount,moment,items,processed,minute,published_at) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING\")){\n                q.setString(1,r.get(\"id\").asText());q.setLong(2,offset(s));q.setLong(3,r.get(\"no\").asLong());\n                q.setString(4,r.get(\"stage\").asText());q.setInt(5,r.get(\"shop\").asInt());q.setInt(6,r.get(\"amount\").asInt());\n                q.setLong(7,r.get(\"at\").asLong());\n                q.setArray(8,c.createArrayOf(\"integer\",JSON.treeToValue(r.get(\"items\"),Integer[].class)));\n                q.setLong(9,now());q.setLong(10,r.get(\"minute\").asLong());q.setLong(11,r.path(\"publishedAt\").asLong());q.executeUpdate();\n            }"
+        }
+      ],
+      "question": "12번 주문의 placed와 done을 하나의 키로 합쳐도 될까요?",
+      "right": "단계가 다르므로 별개로 유지",
+      "wrong": "주문 번호가 같으니 하나만 남긴다",
+      "why": "12-placed와 12-done은 서로 다른 업무 사실입니다. 완료 단계가 사라지면 전달 매출을 계산할 수 없습니다."
+    },
+    "42": {
+      "goal": "Temporal이 신호를 받으면 주문 처리가 끝난 걸까요?",
+      "parts": [
+        {
+          "explanation": "seen은 같은 신호의 재등록을 막고 inbox는 아직 반영하지 않은 신호를 순서대로 보관합니다. 종료 사건을 꺼내도 reflect가 끝난 뒤에만 반복을 종료합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/runtime/StreamLab.java",
+          "start": 73,
+          "code": "    public static class DeliveryFlow implements Delivery {\n        final Deque<String> inbox=new ArrayDeque<>();\n        final Set<String> seen=new HashSet<>();\n        public void step(String id){if(seen.add(id))inbox.add(id);}\n        public void deliver(long no){\n            var activity=tasks();\n            while(true){\n                Workflow.await(()->!inbox.isEmpty());\n                String id=inbox.remove();\n                activity.reflect(id);\n                if(id.endsWith(\"-done\")||id.endsWith(\"-void\"))return;\n            }"
+        },
+        {
+          "explanation": "저장 작업은 해당 사건의 완료 시각이 비어 있을 때만 워크플로와 시도 횟수, 완료 시각을 채웁니다. 신호를 넣은 시각과 DB 반영 시각이 다릅니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/runtime/StreamLab.java",
+          "start": 93,
+          "code": "        public void reflect(String id){\n            var info=Activity.getExecutionContext().getInfo();\n            try(var c=db();var q=c.prepareStatement(\"UPDATE events SET workflow=?,attempt=?,done_at=? WHERE id=? AND done_at IS NULL\")){\n                q.setString(1,info.getWorkflowId());q.setInt(2,info.getAttempt());q.setLong(3,now());\n                q.setString(4,id);q.executeUpdate();\n            }catch(SQLException e){throw new IllegalStateException(e);}\n        }"
+        }
+      ],
+      "question": "종료 신호를 받았지만 done_at이 비어 있습니다. 어느 상태로 설명할까요?",
+      "right": "신호 수신 후 반영 여부 확인 중",
+      "wrong": "DB 반영 완료",
+      "why": "신호를 받는 경로와 실제 반영 경로가 분리됩니다. 활동 결과와 DB 행을 확인해야 완료라고 할 수 있습니다."
+    },
+    "43": {
+      "goal": "첫 실행을 일부러 실패시키면 어떤 흔적이 남을까요?",
+      "parts": [
+        {
+          "explanation": "활동 실행 시간과 다음 시도까지 기다릴 시간을 따로 둡니다. 최초 재시도 간격은 6초, 최대 간격은 30초입니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/runtime/StreamLab.java",
+          "start": 66,
+          "code": "    static Tasks tasks(){\n        return Workflow.newActivityStub(Tasks.class,ActivityOptions.newBuilder()\n            .setStartToCloseTimeout(Duration.ofSeconds(15))\n            .setRetryOptions(RetryOptions.newBuilder().setInitialInterval(Duration.ofSeconds(6))\n                .setMaximumInterval(Duration.ofSeconds(30)).build()).build());\n    }"
+        },
+        {
+          "explanation": "모의 장애 함수는 시도 번호를 먼저 기록하고 첫 번째에만 예외를 던집니다. 같은 실험 ID의 행이 갱신되므로 마지막 시도와 복구 여부를 확인할 수 있습니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/runtime/StreamLab.java",
+          "start": 100,
+          "code": "        public void simulate(long id){\n            int n=Activity.getExecutionContext().getInfo().getAttempt();\n            try(var c=db();var q=c.prepareStatement(\"INSERT INTO drills VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET attempt=excluded.attempt,recovered=excluded.recovered WHERE NOT drills.recovered\")){\n                q.setLong(1,id);q.setInt(2,n);q.setBoolean(3,n>1);q.executeUpdate();\n            }catch(SQLException e){throw new IllegalStateException(e);}\n            if(n==1)throw new IllegalStateException(\"실습용 일시 장애\");\n        }"
+        }
+      ],
+      "question": "두 번째 실행에서 n이 2가 되면 성공 표시가 어떻게 될까요?",
+      "right": "참으로 갱신되고 첫 시도 예외는 건너뛴다",
+      "wrong": "첫 실패 행이 있으므로 계속 거절된다",
+      "why": "n이 1보다 큰지 검사해 복구 여부를 기록합니다. 별도 실험 행의 변화이며 실제 주문을 두 번 처리한 기록이 아닙니다."
+    },
+    "44": {
+      "goal": "재부팅 직후 이전 CPU 수치가 남아 있다면요?",
+      "parts": [
+        {
+          "explanation": "현재 기동 시각과 최근 25초 경계 중 더 늦은 시각을 기준으로 표본을 검사합니다. 이전 실행의 값은 아무리 최근에 측정했어도 버립니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/stream.py",
+          "start": 121,
+          "code": "def status(db,table,now):\n    old=item(db,table,LEASE)\n    minutes=old.get('months',{}).get(day(now)[:7],0)\n    until=old.get('until',0)\n    active=until>now\n    sample=item(db,table,'flow:sample') if active else {}\n    if sample.get('host',0)<=max(now-25000,old.get('start',0)):\n        sample={}\n    if active:\n        state='running' if sample.get('flink')=='RUNNING' else 'starting'\n    else:\n        state='idle' if old.get('stopped') else 'stopping'"
+        },
+        {
+          "explanation": "수집기는 두 번 읽은 CPU 누적값의 차이로 사용률을 구합니다. 엔진 보고서에는 기동 시각과 16초 조건을 별도로 적용합니다. 호스트 수치가 있어도 엔진 보고서는 비어 있을 수 있습니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/runtime/agent.py",
+          "start": 41,
+          "code": "def sample(lease):\n    global previous\n    current=cpu()\n    busy=round(100*(1-(current[1]-previous[1])/max(1,current[0]-previous[0])))\n    previous=current\n    memory={}\n    for line in pathlib.Path('/proc/meminfo').read_text().splitlines():\n        field,n,*_=line.split()\n        memory[field]=int(n)\n    report={}\n    path=DIR/'report.json'\n    if path.is_file():\n        data=json.loads(path.read_text())\n        if data['at']>=lease['start'] and abs(data['at']-int(time.time()*1000))<16000:\n            report=data\n    report.update(host=int(time.time()*1000),cpu=busy,mem=round(100*(1-memory['MemAvailable:']/memory['MemTotal:'])),\n                  uptime=int(time.clock_gettime(time.CLOCK_BOOTTIME)))"
+        }
+      ],
+      "question": "10초 전 표본이 있지만 5초 전에 서버가 다시 시작됐습니다. 쓸 수 있나요?",
+      "right": "현재 기동 뒤의 새 표본을 기다린다",
+      "wrong": "25초 이내이므로 표시한다",
+      "why": "두 조건 중 더 엄격한 기동 시각이 적용됩니다. 이전 CPU나 메모리 값을 현재 상태로 복사하지 않습니다."
+    },
+    "45": {
+      "goal": "월 예상액과 예약액이 다른 이유는요?",
+      "parts": [
+        {
+          "explanation": "cost 함수는 고정분과 시간에 비례하는 부분을 더합니다. margin 값에 따라 예비분을 포함할지 달라집니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/stream.py",
+          "start": 46,
+          "code": "def cost(minutes,margin=True):\n    return ((FIXED+(BUFFER if margin else 0))*60+HOURLY*minutes)*WON//60000000"
+        },
+        {
+          "explanation": "estimate는 경과 초를 분으로 올려 예비분 없이 계산합니다. reserved에는 미리 확보한 분과 예비분이 들어갑니다. 두 값은 쓰임이 다릅니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/stream.py",
+          "start": 133,
+          "code": "    # 공개 응답에는 실습 예산과 마지막 잔액 검사 결과만 포함한다.\n    used=elapsed(old,now)//1000\n    return dict(state=state,until=until,hard=old.get('hard',0),start=old.get('start',0),sample=sample,\n                used=used,estimate=cost((used+59)//60,False),\n                left=LIMIT-(old.get('uses',0) if old.get('day')==day(now) else 0),\n                minutes=minutes,limit=MONTH,reserved=cost(minutes),budget=BUDGET,base=cost(0,False),\n                hourly=HOURLY*WON/1000000,checked=old.get('checked',0),credit=old.get('credit','unknown'),\n                practice=old.get('practice') if active else None,drill=old.get('drill',0),stopped=old.get('stopped',0))"
+        }
+      ],
+      "question": "이번 달 실행 시간이 0분이면 추정액도 반드시 0일까요?",
+      "right": "고정분이 남을 수 있다",
+      "wrong": "무조건 0이다",
+      "why": "시간에 비례하는 항만 0이 됩니다. 화면 추정치나 예약액만으로 실제 청구액을 확정할 수 없습니다."
+    },
+    "46": {
+      "goal": "상태를 읽기만 해도 서버가 켜질까요?",
+      "parts": [
+        {
+          "explanation": "view는 현재 정보를 읽고 wake와 pulse는 정해진 체험에만 사용합니다. 코드에서 request를 호출하는 조건을 찾으면 어느 분기가 사용권을 변경하는지 알 수 있습니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/fleet.py",
+          "start": 281,
+          "code": "    require(type(msg) is dict and set(msg)<=set(('app','op')),'요청을 확인하세요.',400)\n    op,app=msg.get('op'),msg.get('app')\n    require(op=='view' and (app is None or app in NAMES) or op in ('wake','pulse') and app in PRIMARY,\n            '지원하지 않는 작업입니다.',400)\n    states=inventory()\n    guarded=health(now)\n    if op!='view':\n        require(guarded,'자동 종료 점검 중입니다. 잠시 후 다시 시도하세요.',503)\n        request(app,op,now,states[app])\n    nodes=[view(a,states[a],now,a==app) for a in NAMES if not app or app==a]\n    return dict(now=now,nodes=nodes,metrics=read('ops:metrics') if not app else {},budget=meter.summary(read(meter.KEY),now),guarded=guarded)"
+        },
+        {
+          "explanation": "테스트는 정지된 주문 서버를 조회한 뒤 기한이 끝난 참여를 갱신해 봅니다. 갱신은 거절되고 실제 기동 함수에 해당하는 모의 객체는 호출되지 않아야 합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/test_fleet.py",
+          "start": 55,
+          "code": "    def test_no_replay(self):\n        # 조회와 만료된 참여 갱신은 절대로 서버를 시작하지 않는다.\n        fleet.view('order','stopped',NOW)\n        with self.assertRaises(Refused):\n            fleet.request('order','pulse',NOW,'stopped')\n        self.ec.start_instances.assert_not_called()"
+        }
+      ],
+      "question": "체험 종료 뒤 남은 탭이 pulse를 보내면요?",
+      "right": "기동 없이 만료를 알린다",
+      "wrong": "새 체험을 자동 시작한다",
+      "why": "갱신과 시작을 분리하면 방치된 탭이 다음 사용 횟수와 예산을 소비하는 일을 막을 수 있습니다."
+    },
+    "47": {
+      "goal": "새 손님이 들어올 때마다 체험을 15분씩 더할 수 있을까요?",
+      "parts": [
+        {
+          "explanation": "현재 사용권의 until은 바뀔 수 있지만 hard는 최초 기동 때 정한 상한입니다. min은 현재 시각에서 계산한 기한과 그 상한 중 더 빠른 값을 고릅니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/fleet.py",
+          "start": 123,
+          "code": "    for _ in range(3):\n        old=read(name)\n        uses=old.get('uses',0) if old.get('day')==day(now) else 0\n        active=old.get('until',0)>now\n        if active and not admin:\n            if old.get('admin') or now-old.get('updated',0)<25000:\n                return\n            # 관리자 모드의 종료 시간은 공개 참여로 바꾸지 않는다.\n            if save(name,old,dict(old,updated=now,until=min(now+IDLE,old['hard']))):\n                return\n            continue\n        require(op!='pulse','체험 시간이 끝났습니다. 다시 시작하세요.')"
+        },
+        {
+          "explanation": "시험에서는 현재 기한까지 1분, 최대 기한까지 2분이 남은 상태로 두 번째 방문자를 받습니다. 상한까지만 연장되고 새 인스턴스 시작 요청은 없습니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/test_fleet.py",
+          "start": 80,
+          "code": "    def test_lease(self):\n        # 두 번째 방문자는 이미 승인된 사용권만 갱신한다.\n        lease=dict(start=NOW-10000,until=NOW+60000,hard=NOW+120000,updated=NOW-30000)\n        self.records['fleet:order']=lease\n        fleet.request('order','wake',NOW,'running')\n        self.assertEqual(self.records['fleet:order']['until'],lease['hard'])\n        self.ec.start_instances.assert_not_called()"
+        }
+      ],
+      "question": "최대 기한까지 2분 남았을 때 갱신하면 몇 분까지 쓸 수 있을까요?",
+      "right": "최대 2분",
+      "wrong": "항상 15분",
+      "why": "15분은 한 번의 유휴 기한입니다. 이미 정한 최종 시각을 넘기지는 않습니다."
+    },
+    "48": {
+      "goal": "서버 전원이 켜졌는데 시작 중으로 보이는 이유는요?",
+      "parts": [
+        {
+          "explanation": "응답 코드가 200이어도 실제 본문을 확인합니다. 공연 앱은 비어 있지 않은 목록의 첫 항목에 id가 있어야 하며 주문 앱은 두 합계 필드의 타입까지 검사합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/fleet.py",
+          "start": 71,
+          "code": "    try:\n        res=fn.invoke(FunctionName=RELAYS[app],Payload=json.dumps(event).encode())\n        response=json.load(res['Payload'])\n        if response.get('statusCode')!=200:\n            return False\n        result=json.loads(response['body'])\n        if app=='order':\n            return type(result.get('orders')) is int and type(result.get('amount')) is int\n        if app=='ticket':\n            return bool(result) and isinstance(result,list) and 'id' in result[0]\n        return isinstance(result.get('result'),dict) and 'pending' in result\n    except Exception:\n        return False"
+        },
+        {
+          "explanation": "준비 결과는 이번 기동에서 얻은 최근 값이어야 합니다. 직전 실행의 성공이나 복구 전 측정값을 새 인스턴스의 준비 증거로 사용할 수 없습니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/fleet.py",
+          "start": 162,
+          "code": "    if state=='running' and live:\n        if app in PRIMARY:\n            h=check(app,lease,now) if refresh else read('check:'+app)\n            seen=h.get('at',0) if h.get('start')==start else 0\n            ready=seen>=max(start,lease.get(\"repairAt\",0),now-100000) and h.get('ok')\n        else:\n            sample=read('sample' if app=='square' else 'flow:sample')\n            seen=sample.get('host' if app=='stream' else 'at',0)\n            ready=seen>=max(start,now-60000) and (app=='square' or sample.get('flink')=='RUNNING')\n        state='ready' if ready else ('delay' if now-start>300000 else 'starting')"
+        }
+      ],
+      "question": "공연 목록이 HTTP 200과 빈 배열로 왔습니다. 준비 완료인가요?",
+      "right": "이 실습의 준비 검사를 통과하지 못한다",
+      "wrong": "200이므로 예매를 시작한다",
+      "why": "빈 배열은 bool(result) 조건에서 걸러집니다. 해당 체험이 요구하는 응답 형태를 확인한 뒤 다음 단계로 넘어갑니다."
+    },
+    "49": {
+      "goal": "다섯 서버의 종료 예정 시각을 어떻게 읽을까요?",
+      "parts": [
+        {
+          "explanation": "각 서버의 사용권에서 시작 시각과 기한을 읽습니다. live는 남은 사용 시간을 뜻하고 실제 앱의 준비 여부는 별도 확인으로 결정합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/fleet.py",
+          "start": 156,
+          "code": "def view(app,state,now,refresh=False):\n    lease=read(key(app))\n    until=lease.get('until',0)\n    live=until>now\n    start=lease.get('start',0)\n    seen=0\n    if state=='running' and live:\n        if app in PRIMARY:\n            h=check(app,lease,now) if refresh else read('check:'+app)\n            seen=h.get('at',0) if h.get('start')==start else 0\n            ready=seen>=max(start,lease.get(\"repairAt\",0),now-100000) and h.get('ok')"
+        },
+        {
+          "explanation": "목록은 서버 ID로 행을 찾은 다음 상태와 종료 안내를 채웁니다. 기한이 지났고 정지된 서버라면 그날 남은 기동 횟수를 보여 줍니다.",
+          "repo": "ryucho7.github.io",
+          "path": "together/fleet.js",
+          "start": 29,
+          "code": " function draw(){\n   const {nodes,now,budget:b,guarded}=snapshot;\n   $('watch').textContent=(guarded?'자동 종료 감시 중':'자동 종료 점검 필요')+' · '+time(now)+' KST';\n   nodes.forEach(n=>{\n     const row=$('host-'+n.id);\n     row.dataset.status=n.state;\n     row.querySelector('b').textContent=words[n.state]||words.unknown;\n     row.querySelector('small').textContent=settings[n.id][1]+' · '+(n.until>now?\n       (n.admin?'관리자 연장 ':'')+time(n.until)+' 종료 예정':n.state==='stopped'?'오늘 '+n.left+'회 남음':'종료 확인 중');"
+        }
+      ],
+      "question": "종료 예정 시각이 지났다는 것만으로 전원이 꺼졌다고 기록할까요?",
+      "right": "서버 상태를 별도로 확인한다",
+      "wrong": "기한이 지나면 정지로 간주한다",
+      "why": "사용 권한이 끝나는 시점과 인스턴스가 정지되는 시점은 다를 수 있습니다."
+    },
+    "50": {
+      "goal": "마지막 예산을 두 체험이 동시에 쓰려 한다면요?",
+      "parts": [
+        {
+          "explanation": "두 서버가 같은 잔여량을 읽을 수 있습니다. 예산을 다시 계산한 후 이전 값이 여전히 유효하다는 조건과 사용권을 하나의 트랜잭션으로 보냅니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/meter.py",
+          "start": 50,
+          "code": "def commit(db,table,app,now,minutes,lease,end=None):\n    \"\"\"조건부 충돌·미확정 결과는 기동 성공으로 처리하지 않는다.\"\"\"\n    old=read(db,table,KEY)\n    new=plan(old,app,now,minutes,end)\n    try:\n        db.transact_write_items(TransactItems=[{'Put':put(table,KEY,old,new)},{'Put':lease}])\n    except ClientError as err:\n        if err.response['Error']['Code']!='TransactionCanceledException':\n            raise"
+        },
+        {
+          "explanation": "테스트는 저장 요청의 항목 수가 둘인지, 사용권 행이 포함됐는지, 예산 행에 조건식이 있는지 검사합니다. 실제 계정에 요금을 발생시키는 검증은 하지 않습니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/test_fleet.py",
+          "start": 44,
+          "code": "    def test_atomic(self):\n        # 사용권과 예산 변경이 한 트랜잭션에 들어가야 한다.\n        db=Mock()\n        db.get_item.return_value={}\n        with patch.object(meter,'read',return_value=self.records[meter.KEY]):\n            meter.commit(db,'t','ticket',NOW,33,{'lease':1})\n        rows=db.transact_write_items.call_args.kwargs['TransactItems']\n        self.assertEqual(len(rows),2)\n        self.assertEqual(rows[1],{'Put':{'lease':1}})\n        self.assertIn('ConditionExpression',rows[0]['Put'])"
+        }
+      ],
+      "question": "예산 차감만 성공하고 사용권이 빠지면 어떤 문제가 생길까요?",
+      "right": "사용할 수 없는 시간이 예약액에 잡힌다",
+      "wrong": "자동으로 사용권이 생긴다",
+      "why": "차감과 사용권 발급이 따로 커밋되면 어느 쪽이 빠져도 장부가 어긋납니다. 둘을 한 단위로 저장합니다."
+    },
+    "51": {
+      "goal": "체험 화면의 개발자도 실행 시간을 임의로 연장할 수 있을까요?",
+      "parts": [
+        {
+          "explanation": "내부 처리 함수에는 관리자용 분기가 있습니다. 이 경로에서만 기간을 별도로 받고 타입과 허용 구간을 검사합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/fleet.py",
+          "start": 116,
+          "code": "def request(app,op,now,state,minutes=None):\n    \"\"\"관리자 연장 역시 선점 검사를 거친다. 공개 사용자는 기간이나 서버 주소를 지정할 수 없다.\"\"\"\n    require(app in PRIMARY and op in ('wake','pulse','admin'),'등록되지 않은 체험입니다.',400)\n    admin=op=='admin'\n    if admin:\n        require(type(minutes) is int and 15<=minutes<=240,'관리자 실행 시간은 15~240분입니다.',400)"
+        },
+        {
+          "explanation": "공개 호출에서는 내부용 명령이나 기간을 받은 경우를 거절하는지 검사합니다. 실패 응답뿐 아니라 기동 함수의 호출 횟수도 확인합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/test_fleet.py",
+          "start": 62,
+          "code": "    def test_permission(self):\n        # 공개 HTTP 요청은 내부 스케줄러나 관리자 명령으로 승격할 수 없다.\n        for data in [dict(job='tick'),dict(app='six',op='admin'),dict(app='order',op='wake',minutes=90),\n                     dict(app='stream',op='wake')]:\n            event=dict(requestContext={},routeKey='POST /fleet/v1',job='admin',body=json.dumps(data),\n                       headers={'origin':fleet.ORIGIN,'content-type':'application/json'})\n            self.assertEqual(fleet.handler(event,None)['statusCode'],400)\n        self.ec.start_instances.assert_not_called()"
+        }
+      ],
+      "question": "관리자용 시간 범위만 통과하면 공개 요청도 허용될까요?",
+      "right": "공개 요청에서 허용된 작업인지 먼저 확인한다",
+      "wrong": "시간이 맞으면 허용한다",
+      "why": "기간 검사는 관리자가 사용할 수 있는 값의 범위를 정할 뿐입니다. 누가 해당 명령을 보낼 수 있는지는 별도의 조건입니다."
+    },
+    "52": {
+      "goal": "감시기가 멈춘 서버를 계속 재시작하지 않게 하려면요?",
+      "parts": [
+        {
+          "explanation": "기한이 끝났다면 복구하지 않습니다. 예상 밖 정지는 시작 후 경과 시간, 남은 시간, 기존 복구 이력을 확인하고 복구 표시 저장에 성공한 경우에만 처리합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/fleet.py",
+          "start": 208,
+          "code": "    if not old or until<=now:\n        return\n    if state=='stopped' and app in PRIMARY and 90000<now-old['start'] and until-now>=180000 and not old.get('repairs'):\n        if save(name,old,dict(old,repairs=1,repairAt=now)):\n            ec.start_instances(InstanceIds=[HOSTS[app]])\n            notice(app+'-repair',app+' 체험 서버의 예상하지 못한 정지를 감지해 한 번 복구를 요청했습니다.',now)\n        return\n    if state=='running' and app in PRIMARY:\n        check(app,old,now)"
+        },
+        {
+          "explanation": "같은 정지 상태를 두 번 관측해도 시작 요청은 한 번입니다. 그 뒤 기한을 넘겨 실행 중인 상태를 주면 해당 서버만 정지하는지도 확인합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/test_fleet.py",
+          "start": 71,
+          "code": "    def test_repair_and_stop(self):\n        # 장애 복구는 한 번으로 제한하고 기한이 지나면 해당 서버만 중지한다.\n        self.records['fleet:order']=dict(start=NOW-100000,until=NOW+300000)\n        for step in [0,10000]:\n            fleet.inspect('order','stopped',NOW+step)\n        self.ec.start_instances.assert_called_once_with(InstanceIds=['one'])\n        fleet.inspect('order','running',NOW+310000)\n        self.ec.stop_instances.assert_called_once_with(InstanceIds=['one'])"
+        }
+      ],
+      "question": "종료까지 2분 남은 서버가 멈췄다면 복구 대상일까요?",
+      "right": "잔여 3분 조건에 못 미친다",
+      "wrong": "정지 상태면 항상 재시작한다",
+      "why": "until에서 현재 시각을 뺀 값이 180,000밀리초 이상이어야 합니다. 종료 직전의 불필요한 재기동을 피합니다."
+    },
+    "53": {
+      "goal": "상태표와 3D 랙이 다른 색으로 보이면 어디부터 볼까요?",
+      "parts": [
+        {
+          "explanation": "조회가 성공하면 응답을 snapshot에 한 번 넣습니다. 실패하면 이전 표본을 지우고 목록에 미확인을 표시합니다. 상태를 알 수 없을 때 정지로 바꾸지 않습니다.",
+          "repo": "ryucho7.github.io",
+          "path": "together/fleet.js",
+          "start": 50,
+          "code": " async function update(force=false){\n   if(!active()||busy||document.hidden||(!force&&performance.now()-at<14500))return;\n   busy=true;at=performance.now();$('recheck').disabled=true;\n   try{\n     const r=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:'{\"op\":\"view\"}',signal:AbortSignal.timeout(14000)});\n     if(!r.ok)throw Error();\n     snapshot=await r.json();\n     if(active())draw();else at=-Infinity;\n   }catch{\n     snapshot=null;\n     $('watch').textContent='상태를 확인할 수 없습니다. 잠시 뒤 새로고침하세요.';\n     $('allowance').hidden=true;\n     for(const row of $('nodeList').children){\n       row.dataset.status='unknown';row.querySelector('b').textContent='미확인';"
+        },
+        {
+          "explanation": "랙은 같은 표본의 nodes에서 준비된 서버 수와 색을 계산합니다. 표본 자체가 없으면 새 수치를 만들지 않고 상태 확인 안내를 사용합니다.",
+          "repo": "ryucho7.github.io",
+          "path": "together/fleet.js",
+          "start": 13,
+          "code": " function paint(){\n   if(!active()){screen();return}\n   const {cafe}=current(),nodes=snapshot?.nodes;\n   if(!nodes){cafe?.liveFloor('상태 확인 중');return}\n   const count=nodes.filter(n=>n.state==='ready').length;\n   cafe?.liveFloor('준비 완료  '+count+' / 5',null,nodes.map(n=>colors[n.state]||colors.unknown));\n   $('sceneNote').textContent='EC2 5대 · '+time(snapshot.now)+' KST';\n }"
+        }
+      ],
+      "question": "직전에는 다섯 대 모두 정상이고 이번 요청이 실패했습니다. 현재 상태는요?",
+      "right": "조회 실패로 미확인",
+      "wrong": "다섯 대 정상 유지",
+      "why": "이전 측정이 유효했던 시점과 지금의 관측 가능성을 구분해야 상태표와 시각화가 같은 의미를 갖습니다."
+    },
+    "54": {
+      "goal": "주문 접수는 됐는데 처리 시간만 보이지 않을 수 있나요?",
+      "parts": [
+        {
+          "explanation": "주문을 만든 직후 공개 추적용 번호를 붙입니다. 같은 요청을 확인할 때 쓰는 영수증과 성능을 조사할 때 쓰는 추적 번호의 목적을 나눕니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/edge.py",
+          "start": 126,
+          "code": "        elif op=='act':\n            result=ledger.act(w,identity,command,now)\n            if command['type']=='order':\n                traced=w['orders'][0]\n                operations.stamp(traced,started,lookup,attempt)\n            notify=changed=True\n            result.update(ok=True,rev=w['rev']+1)\n            receipt=dict(key, sig={'S':signature},result={'S':json.dumps(result)},ttl={'N':str(now//1000+86400)})"
+        },
+        {
+          "explanation": "거래를 확정한 후 관측값을 별도로 저장합니다. 관측 기록을 쓰지 못해도 이미 확정된 주문의 응답을 실패로 바꾸지 않습니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/operations.py",
+          "start": 23,
+          "code": "def stamp(order,start,lookup,attempt):\n    \"\"\"영수증 키와 무관한 공개 추적 번호를 발급한다. 재전송은 저장된 주문을 그대로 사용한다.\"\"\"\n    order['trace']=dict(id=uuid.uuid4().hex[:20],lookup=lookup,prepare=elapsed(start),conflicts=attempt)\n\n\ndef timing(db,table,order,start,write):\n    \"\"\"주문 확정 후의 관측 실패로 성공한 거래의 응답을 바꾸지 않는다.\"\"\"\n    try:\n        row=dict(write=elapsed(write),total=elapsed(start),at=int(time.time()*1000))\n        db.put_item(TableName=table,Item={'id':{'S':'trace:'+order['trace']['id']},\n            'doc':{'S':json.dumps(row)},'ttl':{'N':str(int(time.time())+86400)}})\n    except Exception:\n        pass"
+        }
+      ],
+      "question": "추적 화면에 쓰기 시간이 비어 있으면 주문을 다시 만들어야 할까요?",
+      "right": "영수증과 원래 주문 상태부터 대조한다",
+      "wrong": "새 주문을 만들어 시간을 다시 얻는다",
+      "why": "측정 누락은 접수 실패를 증명하지 않습니다. 거래 상태는 원장에서 확인하고 계측 실패는 따로 조사합니다."
+    },
+    "55": {
+      "goal": "같은 주문을 다섯 번 보낸 상황과 ACK 유실은 어떻게 다를까요?",
+      "parts": [
+        {
+          "explanation": "첫 행을 커밋한 뒤 중복 모드에서는 같은 번호를 네 번 더 삽입합니다. ACK 모드에서는 저장된 행의 응답만 잃은 것으로 두고 같은 번호로 금액을 조회합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/operations.py",
+          "start": 162,
+          "code": "    with closing(sqlite3.connect(':memory:')) as db:\n        db.execute('CREATE TABLE orders(id INTEGER PRIMARY KEY,amount INTEGER)')\n        sql='INSERT INTO orders VALUES(?,4500) ON CONFLICT DO NOTHING'\n        start=time.perf_counter()\n        require(mode in ('duplicate','ack','slow'),'실습 종류 확인 필요',400)\n        with db:\n            db.execute(sql,(1,))\n            db.commit()\n            if mode=='duplicate':\n                added=sum(db.execute(sql,(1,)).rowcount for _ in range(4))\n                events=['같은 주문 번호로 총 5회 요청',f'유일키로 {4-added}회 중복 차단']\n            elif mode=='ack':\n                events=['저장 후 접수 응답 폐기 · 결과 미확정']\n                row=db.execute('SELECT amount FROM orders WHERE id=1').fetchone()\n                events.append('원번호 재조회 · '+str(row[0])+'원 확인')"
+        },
+        {
+          "explanation": "네 종류의 합성 장애 모두 주문 한 건과 4,500원이라는 결과를 확인합니다. 실제 주문 서버에 장애를 발생시키는 코드는 실행하지 않습니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/test_operations.py",
+          "start": 40,
+          "code": "    def test_synthetic(self):\n        for mode in ['ack','duplicate','stock','slow']:\n            r=lab.incident(mode)\n            self.assertEqual((r['count'],r['gross']),(1,4500))"
+        }
+      ],
+      "question": "응답을 받지 못한 시점에 임시 DB에는 몇 건이 있을까요?",
+      "right": "이미 한 건이 커밋됐다",
+      "wrong": "응답이 없으므로 0건이다",
+      "why": "이 실험은 커밋 뒤에 응답을 없앱니다. 미접수 상황과 구별하는 단서가 바로 원래 번호로 조회한 행입니다."
+    },
+    "56": {
+      "goal": "인덱스를 넣어 빨라졌다고 말하기 전에 무엇을 확인할까요?",
+      "parts": [
+        {
+          "explanation": "작업을 준비하고 시작 신호를 한꺼번에 줍니다. 완료 시간 목록을 정렬한 뒤 실제 DB의 저장 건수와 일치하는지 확인하고 성공한 건수로 처리량을 계산합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/operations.py",
+          "start": 120,
+          "code": "        tasks=[asyncio.create_task(one(i)) for i in range(n)]\n        await asyncio.sleep(0)\n        start=time.perf_counter()\n        gate.set()\n        durations=sorted(t for t in await asyncio.gather(*tasks) if t is not None)\n        ms=max(.001,elapsed(start))\n        count,gross=db.execute('SELECT count(*),sum(amount) FROM orders').fetchone()\n        require(count==len(durations) and count>0,'시험 DB 기록 확인 필요')\n        return dict(n=n,ms=ms,tps=round(count*1000/ms),errors=n-count,gross=gross,\n                    avg=round(sum(durations)/count,2),p95=durations[math.ceil(.95*count)-1],\n                    p99=durations[math.ceil(.99*count)-1])"
+        },
+        {
+          "explanation": "10건, 50건, 100건에서 두 방식의 합계와 오류 건수를 비교합니다. 빠른 쪽에서 요청이 누락됐다면 같은 작업을 비교한 결과가 아닙니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/test_operations.py",
+          "start": 45,
+          "code": "    def test_matching_benchmark(self):\n        # 인덱스 유무에 관계없이 두 처리의 주문 합계와 성공 건수가 일치한다.\n        for size in (10,50,100):\n            a,b=(asyncio.run(lab.batch(size,x)) for x in (True,False))\n            self.assertEqual(a['gross'],b['gross'])\n            self.assertEqual(a['errors']+b['errors'],0)\n            self.assertLessEqual(a['p95'],a['p99'])"
+        }
+      ],
+      "question": "100건 중 5건이 빠진 쪽이 더 빠릅니다. 개선으로 채택할까요?",
+      "right": "동일한 성공 건수로 다시 비교한다",
+      "wrong": "평균 시간만 낮으면 채택한다",
+      "why": "오류가 있는 비교는 먼저 원인을 조사합니다. 이 측정은 한 실행 환경 안의 실험으로 네트워크나 인덱스 생성 시간까지 포함하지 않습니다."
+    },
+    "57": {
+      "goal": "보류액이 남아 있어도 마감할 수 있을까요?",
+      "parts": [
+        {
+          "explanation": "결제 결과를 모르는 건은 조회하고 중복 승인에는 추가 승인 하나만 취소로 연결합니다. 누락이나 금액 차이는 보류 기록을 남겨 별도로 관리합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/operations.py",
+          "start": 84,
+          "code": "    row=next((r for r in book['rows'] if r['no']==no),None)\n    require(row is not None and type(no) is int,'거래를 선택하세요.',400)\n    state=status(row)\n    if action=='lookup' and state=='unknown':\n        row['visible']=True\n    elif action=='void' and state=='double':\n        target=row['pg'][1]\n        row['pg'].append(dict(id='V'+target['id'],kind='void',origin=target['id'],amount=-target['amount']))\n    elif action=='hold' and state in ('missing','mismatch'):\n        row['held']=True\n    else:\n        raise Refused('현재 상태에서는 실행할 수 없습니다.')\n    row['history'].append(dict(at=now,action=action))"
+        },
+        {
+          "explanation": "실습은 두 건을 보류한 뒤 마감합니다. 확정액 14,000원, 순액 13,580원과 보류액 13,000원을 서로 다른 필드에서 검사합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/test_operations.py",
+          "start": 30,
+          "code": "    def test_close(self):\n        b=lab.fixtures(NOW)\n        for no,action in [(102,'lookup'),(103,'void'),(104,'hold'),(105,'hold'),(0,'close')]:\n            lab.reconcile(b,no,action,NOW)\n        report=lab.report(b)\n        self.assertEqual((report['gross'],report['net'],report['held']),(14000,13580,13000))\n        self.assertTrue(report['closed'])"
+        }
+      ],
+      "question": "13,580원을 지급 대상으로 잡고 보류액도 더해야 할까요?",
+      "right": "보류액은 별도 조사 대상으로 남긴다",
+      "wrong": "합산해 26,580원을 지급한다",
+      "why": "보류는 조사해야 할 금액을 분리한 상태입니다. 마감에 성공했다고 보류 사유가 해결된 것은 아닙니다."
+    },
+    "58": {
+      "goal": "배달만 거절됐는데 결제부터 되돌리는 이유는요?",
+      "parts": [
+        {
+          "explanation": "성공한 단계는 스택에 보관합니다. 거절된 단계에서 더 진행하지 않고 마지막으로 성공한 단계부터 꺼내 의존 관계를 역순으로 정리합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/runtime/StreamLab.java",
+          "start": 236,
+          "code": "                var accepted=new ArrayDeque<String>();\n                for(String step:List.of(\"seat\",\"coffee\",\"pay\",\"delivery\")){\n                    if(mode.equals(step)){\n                        db.recordStep(id,step,\"declined\",seat,cups);\n                        while(!accepted.isEmpty()){\n                            Workflow.sleep(Duration.ofMillis(1100));\n                            db.recordStep(id,accepted.pop(),\"undo\",seat,cups);\n                        }\n                        db.recordStep(id,\"finish\",\"compensated\",seat,cups);\n                        return;\n                    }"
+        },
+        {
+          "explanation": "보상은 해당 실행과 단계에 남은 수량을 0으로 바꿉니다. 예상한 한 행을 바꾸지 못하면 예외가 나므로 존재하지 않는 예약을 복구했다고 기록하지 않습니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/runtime/StreamLab.java",
+          "start": 270,
+          "code": "                    if(outcome.equals(\"ok\")){\n                        entry.setLong(1,id);entry.setString(2,step);\n                        entry.setInt(3,step.equals(\"pay\")?45000+3500*cups:step.equals(\"coffee\")?cups:1);\n                        entry.executeUpdate();\n                    }else if(outcome.equals(\"undo\")){\n                        undo.setLong(1,id);undo.setString(2,step);\n                        if(undo.executeUpdate()!=1)throw new SQLException(\"missing reservation\");\n                    }\n                }"
+        }
+      ],
+      "question": "좌석, 커피, 결제 성공 뒤 배달이 거절됐습니다. 첫 보상은요?",
+      "right": "모의 결제 취소",
+      "wrong": "좌석 해제",
+      "why": "결제, 커피, 좌석 순입니다. 배달은 성립하지 않았고 별도 연습 장부만 변경합니다."
+    },
+    "59": {
+      "goal": "서버 기동 직전 시각으로 표시된 CPU 표본을 버려야 할까요?",
+      "parts": [
+        {
+          "explanation": "서버 ID별로 이전 상태와 새 상태를 비교하고 최근 변화만 보관합니다. 조회가 실패하면 현재 상태를 비워 오래된 관측과 섞이지 않게 합니다.",
+          "repo": "ryucho7.github.io",
+          "path": "together/ops.js",
+          "start": 65,
+          "code": " async function watch(){\n   if(watchBusy||document.hidden||!active())return;\n   watchBusy=true;lastWatch=performance.now();\n   try{\n     const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:'{\"op\":\"view\"}',signal:AbortSignal.timeout(11500)});\n     if(!r.ok)throw Error();\n     const x=await r.json();\n     if(fleet)for(const n of x.nodes){\n       const prev=fleet.nodes.find(a=>a.id===n.id);\n       if(prev&&prev.state!==n.state)changes.unshift(time(x.now)+' · '+names[n.id]+' '+status[n.state]);\n     }\n     changes=changes.slice(0,8);fleet=x;\n   }catch{fleet=null}finally{watchBusy=false;render();paint()}"
+        },
+        {
+          "explanation": "CPU의 표시 시각은 5분 관측 구간의 시작입니다. 시작에 300,000밀리초를 더한 시각이 부팅보다 늦다면 일부 시간이 이번 기동과 겹칩니다.",
+          "repo": "ryucho7.github.io",
+          "path": "together/ops.js",
+          "start": 232,
+          "code": "     // CloudWatch의 시각은 5분 집계의 시작점이다. 기동과 겹친 첫 구간도 관측값으로 보존한다.\n     const cpu=n.id==='stream'?s.cpu:from.cpuAt+300000>n.start?from.cpu:null;\n     const mem=n.id==='stream'?s.mem:n.id==='square'?m?.memory:from.mem;\n     out+=line(names[n.id]+' · '+status[n.state],live?'CPU '+(cpu==null?'—':cpu+'%')+' · RAM '+(mem==null?'—':mem+'%'):'—');\n   }\n   out+='<h3>API Gateway · 5분 집계</h3>'+note(recent?'수집 '+time(recent.at)+' KST · HTTP 4xx와 5xx 합산 · 집계 지연 가능':'수집 대기 · 최대 5분 간격');\n   for(const [id,row] of Object.entries(recent?.api||{})){\n     const n=row.Count;\n     out+=line(names[id]||id,n?n+'건 · '+ms(row.Latency)+' · 오류 '+(((row['4xx']||0)+(row['5xx']||0))*100/n).toFixed(1)+'%':'표본 없음');"
+        }
+      ],
+      "question": "14시 03분에 기동했습니다. 14시 00분부터 5분간 집계한 표본은요?",
+      "right": "기동 구간과 일부 겹친다",
+      "wrong": "모두 이전 실행 데이터다",
+      "why": "14시 05분까지 이어진 구간입니다. 표본을 사용해도 14시 03분 순간의 CPU 값이라고 읽어서는 안 됩니다."
+    },
+    "60": {
+      "goal": "상자는 여덟 개인데 화면에는 적체 24건이라고 표시됩니다. 왜 그럴까요?",
+      "parts": [
+        {
+          "explanation": "발행과 소비 차이로 적체를 구하고 음수는 0으로 제한합니다. 3D 화면에 그리는 개수에는 별도로 최대 8개라는 한도가 있습니다.",
+          "repo": "ryucho7.github.io",
+          "path": "together/ops.js",
+          "start": 277,
+          "code": "   const fault=topic==='fault'&&doc?.fault?.mode===action;\n   const missionNo=missions[round][7],answer=doc?.book.rows.find(r=>r.no===missionNo);\n   const lag=event?.step==='kafka'?event.lag:Math.max(0,(s.published||0)-(s.consumed||0));\n   const bad=topic==='mission'?!answer?.history.length:['failed','declined','paused'].includes(event?.outcome)||lag>0;\n   const fix=topic==='mission'?!!answer?.history.length:['recovered','undo','compensated','drained'].includes(event?.outcome)||!!fault;\n   const paid=archived|| (topic==='match'?doc?.book.closed:topic==='mission'?answer?.state==='ok':event?event.outcome==='done'&&!['kafka','retry'].includes(latestRun()?.mode)&&!play:o?.stage==='done'&&!bad);\n   const msg=archived?'#104 · 저장 기록':topic==='mission'?'#'+missionNo+' · '+(answer?bill[answer.state]:'조회 중'):lag?'적체 '+lag+'건':event?outcomes[event.outcome]:topic==='match'&&doc?'대사 '+doc.book.open+'건 남음':o?'#'+o.no+' · '+stage[o.stage]:'주문 대기';\n   const colors={ready:'#70ffd9',starting:'#ffce5b',delay:'#ff6d40',stopped:'#8899a3',stopping:'#edb484'};\n   cafe.liveFloor(msg,null,fleet?.nodes.map(n=>colors[n.state]||'#8899a3'));\n   cafe.operations({key:[topic,o?.no,o?.stage,doc?.rev,s.published,lag,event?.id,event?.step,event?.outcome].join('/'),\n     count:Math.min(8,lag||(o||event||answer?1:0)),paid:!!paid,bad,fix});"
+        },
+        {
+          "explanation": "재생 중에는 기록의 위치를 한 칸씩 전진시키고 다시 그립니다. 같은 그림이라도 저장된 사건을 재생하는 중인지 현재 값을 보는 중인지 구분해야 합니다.",
+          "repo": "ryucho7.github.io",
+          "path": "together/ops.js",
+          "start": 350,
+          "code": "     link.download='모의정산_마감_'+doc.book.day+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);\n   }\n   render();paint();\n };\n setInterval(()=>{\n   if(!active()||document.hidden||!current().me)return;\n   if(play&&play.n<replay[play.mode].length){play.n++;paint();render()}\n   if(performance.now()-lastWatch>20000)watch();"
+        }
+      ],
+      "question": "적체가 20건에서 12건으로 줄면 상자 수도 반드시 줄어드나요?",
+      "right": "둘 다 상한인 8개로 보일 수 있다",
+      "wrong": "항상 8개가 줄어든다",
+      "why": "시각화 상한을 넘은 구간은 숫자나 사건 이력에서 변화량을 확인합니다."
+    },
+    "61": {
+      "goal": "복구 미션에서 가장 먼저 고를 행동은 무엇일까요?",
+      "parts": [
+        {
+          "explanation": "세 미션은 각각 결과 미확정, 중복 승인, 금액 불일치를 보여 줍니다. 같은 결제 문의처럼 보여도 상태에 따라 허용되는 다음 행동이 달라집니다.",
+          "repo": "ryucho7.github.io",
+          "path": "together/ops.js",
+          "start": 247,
+          "code": " const missions=[\n   ['결제했는데 주문이 없어요','102번 주문은 6,000원입니다. 승인 요청 이후 응답이 끊겼습니다.',['새 번호로 다시 승인','원거래부터 조회','매출을 수동으로 추가'],1,'응답 유실과 승인 거절은 다릅니다. 원승인 번호로 대조한 뒤 장부를 확정합니다.','미확정 결제의 재시도 기준을 어떻게 정할까요?','lookup',102],\n   ['한 주문에 승인이 두 건이에요','103번 주문은 3,500원입니다. 모의 PG에는 같은 금액의 승인 두 건이 있습니다.',['두 번째 원승인만 취소','승인 두 건 모두 삭제','첫 번째 주문도 재전송'],0,'취소 대상과 원거래를 연결하면 취소 이력을 보존하면서 중복 환불을 막을 수 있습니다.','취소 응답이 유실되면 어떤 순서로 확인하나요?','void',103],\n   ['마감 금액이 맞지 않아요','105번의 주문은 5,000원, 승인은 4,500원입니다.',['차액을 자동 결제','승인액을 덮어쓰기','정산을 보류하고 근거 확인'],2,'불일치 거래를 분리하면 나머지 매출을 마감하고 원본을 다시 대조할 수 있습니다.','승인일과 정산일이 다르면 어떤 키로 대조할까요?','hold',105]\n ];"
+        },
+        {
+          "explanation": "102번은 승인 내역이 안 보이는 상태입니다. 취소, 보류, 마감을 거절한 뒤 원거래를 조회했을 때 6,000원이 확인되는지 봅니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/test_operations.py",
+          "start": 12,
+          "code": "    def test_unknown_never_resubmits(self):\n        # 미확정 거래는 재승인하거나 취소하지 않고 원 PG 조회만 가능하다.\n        b=lab.fixtures(NOW)\n        self.assertEqual(lab.report(b)['rows'][1]['pg'],[])\n        for action in ('void','hold','close'):\n            with self.assertRaises(Refused):\n                lab.reconcile(b,102,action,NOW)\n        lab.reconcile(b,102,'lookup',NOW)\n        self.assertEqual(lab.report(b)['rows'][1]['paid'],6000)"
+        }
+      ],
+      "question": "102번 승인 응답이 끊겼습니다. 지금 할 일은요?",
+      "right": "원거래 조회",
+      "wrong": "새 번호로 재승인",
+      "why": "조회로 기존 승인이 확인되면 다시 승인할 필요가 없습니다. 103번의 중복 취소와 105번의 금액 차이 보류는 다른 문제입니다."
+    },
+    "62": {
+      "goal": "웹훅을 두 번 받으면 결제도 두 번일까요?",
+      "parts": [
+        {
+          "explanation": "이벤트 번호로 수신 기록을 찾습니다. 발행할 때 정한 값과 일치하는 알림만 처리하고, 처음 도착한 경우에만 수신 시각을 기록합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/payflow.py",
+          "start": 266,
+          "code": "def hook(db,p,now):\n    \"\"\"발행 시 고정한 비밀과 이벤트 번호로 수신자를 검증한다. 중복 수신은 기존 확인을 반환한다.\"\"\"\n    key='pay:notify:'+str(p.get('event'))\n    msg=meter.read(db,TABLE,key)\n    require(msg and secrets.compare_digest(msg['secret'],str(p.get('secret',''))),'수신 확인 불가',403)\n    if not msg.get('received'):\n        commit(db,[meter.put(TABLE,key,msg,dict(msg,received=now))])\n    return dict(ack=p['event'],duplicate=bool(msg.get('received')))"
+        },
+        {
+          "explanation": "테스트는 같은 이벤트를 이어서 두 번 보냅니다. 최초 응답의 duplicate는 거짓이고 다음은 참입니다. 두 응답 모두 같은 사건을 확인합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/test_payflow.py",
+          "start": 171,
+          "code": "    def test_notification(self):\n        self.call('charge',amount=7000)\n        ref=self.bill(7000)\n        event=self.view()['bills'][ref]['event']\n        msg=pay.meter.read(self.db,pay.TABLE,'pay:notify:'+event)\n        with self.assertRaises(pay.Refused):\n            pay.hook(self.db,dict(event=event,secret='x'),1)\n        data=dict(event=event,secret=msg['secret'])\n        self.assertFalse(pay.hook(self.db,data,1)['duplicate'])\n        self.assertTrue(pay.hook(self.db,data,2)['duplicate'])"
+        }
+      ],
+      "question": "웹훅 응답을 잃은 발신자가 다시 확인할 단위는요?",
+      "right": "기존 알림 이벤트",
+      "wrong": "새 결제 승인",
+      "why": "알림을 받았다는 사실과 결제가 성립했다는 사실은 따로 기록됩니다. 받은 알림을 다시 확인해도 새 승인을 만들 필요가 없습니다."
+    },
+    "63": {
+      "goal": "부분 환불을 여러 번 하면 왜 1원 차이가 생길까요?",
+      "parts": [
+        {
+          "explanation": "각 회차마다 비율을 곱해 버리면 소수점 아래 금액이 반복해서 사라집니다. part는 새 누적액의 몫에서 직전 누적액의 몫을 빼 이번에 돌려줄 값만 계산합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/payflow.py",
+          "start": 140,
+          "code": "    price=b['price']\n    amount(value,price-b['refund'])\n    prev=b['refund']\n    total=prev+value\n    part=lambda n:n*total//price-n*prev//price\n    fee,points,earned=map(part,(b['fee'],b['points'],b['earned']))\n    post(w,'refund',b['id'],now,[('due_'+b['shop'],value-fee),('fee',fee),\n                                    (b['method'],points-value),('promo',-points)])\n    w['points']+=points-earned\n    b['refunds'].append(dict(id=token(),at=now,day=business(w,now),amount=value,fee=fee,points=points))\n    b.update(refund=total,state='void' if total==price else 'partial')"
+        },
+        {
+          "explanation": "테스트는 쿠폰과 포인트를 함께 쓴 거래를 1원, 3,011원, 1,987원으로 나눠 환불합니다. 현금, 쿠폰, 포인트와 다시 계산한 잔액을 결제 전과 비교합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/test_payflow.py",
+          "start": 79,
+          "code": "    def test_reverse_rounding(self):\n        # 소수점이 남는 수수료와 포인트를 분할 환불해도 원상 복원한다.\n        self.call('charge',amount=30000)\n        self.bill(7000)\n        before=self.view()\n        ref=self.bill(5999,points=67,coupon=True)\n        for n in (1,3011,1987):\n            self.call('refund',ref=ref,amount=n)\n        after=self.view()\n        for k in ('cash','coupon','points'):\n            self.assertEqual(before[k],after[k])\n        self.assertEqual(pay.owed(after['bills'][ref]),0)\n        self.assertEqual(pay.rebuild(after,2),before['balances'])\n        with self.assertRaises(pay.Refused):\n            self.call('refund',ref=ref,amount=1)"
+        }
+      ],
+      "question": "수수료 2원을 세 등분합니다. 누적 몫이 0, 1, 2원이라면 마지막에 돌려줄 몫은요?",
+      "right": "1원",
+      "wrong": "2원",
+      "why": "마지막 누적 몫 2원에서 이미 반영한 1원을 뺍니다. 회차별 0원, 1원, 1원의 합은 정확히 2원입니다."
+    },
+    "64": {
+      "goal": "QR을 만든 지갑과 실제 비용을 낸 지갑은 어떻게 다를까요?",
+      "parts": [
+        {
+          "explanation": "승인할 때 청구서의 유효 상태와 결제 수단, 포인트, 쿠폰 조건을 검사합니다. 결제 수단이 지갑이면 할인과 사용 포인트를 반영한 금액을 지불할 수 있어야 합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/payflow.py",
+          "start": 105,
+          "code": "def approve(w,b,params,now):\n    \"\"\"할인·포인트·수수료는 서버에서 계산한다. 승인 후 정책이 바뀌어도 원거래 조건은 유지한다.\"\"\"\n    require(b['state']=='ready' and b['expires']>now,'준비된 결제가 아니거나 만료됐습니다.')\n    method=params.get('method')\n    points=params.get('points',0)\n    require(method in METHODS and type(points) is int and 0<=points<=max(0,w['points']),'수단 또는 포인트 확인 필요',400)\n    use=params.get('coupon',False)\n    require(type(use) is bool and (not use or w['coupon'] and b['gross']>=5000),'쿠폰 조건을 확인하세요.')\n    discount=1000 if use else 0\n    price=b['gross']-discount\n    require(price>points,'포인트는 결제 금액 미만으로 사용하세요.')\n    failed=params.get('decline') is True or method=='wallet' and price-points>w['cash']"
+        },
+        {
+          "explanation": "한 사람이 만든 3,500원 청구서를 다른 사람이 4,000원 잔액으로 결제합니다. 두 번째 결제를 거절하고 지불한 사람에게 500원이 남았는지 확인합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/test_payflow.py",
+          "start": 111,
+          "code": "    def test_qr(self):\n        # 청구자와 지불자를 구분하고 한 장의 청구서를 두 번 쓰지 못하게 한다.\n        ref=self.call('prepare',shop='show',amount=3500)['ref']\n        self.call('charge',self.b,amount=4000)\n        self.call('approve',self.b,ref=ref,issuer=self.code,method='wallet')\n        with self.assertRaises(pay.Refused):\n            self.call('approve',ref=ref,method='card')\n        self.assertEqual(self.view(self.b)['cash'],500)"
+        }
+      ],
+      "question": "QR을 만든 사람이 같은 청구서를 다시 결제할 수 있을까요?",
+      "right": "이미 처리된 청구서라서 거절된다",
+      "wrong": "다른 지갑이면 다시 결제된다",
+      "why": "청구서는 한 번만 사용할 수 있습니다. 누가 발행했고 누가 결제했는지와 청구서가 이미 처리됐는지는 별개입니다."
+    },
+    "65": {
+      "goal": "출금 성공이 열 번인데 잔액이 7천 원이면 무엇이 잘못됐을까요?",
+      "parts": [
+        {
+          "explanation": "unsafe에서는 같은 잔액을 읽은 작업을 한꺼번에 진행시킵니다. 여러 작업이 각자 계산한 7천 원을 덮어쓸 수 있습니다. 조건부 방식은 DB가 가진 잔액에서 바로 차감합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/runtime/PayPipe.java",
+          "start": 135,
+          "code": "                            if(mode.equals(\"unsafe\"))gate.await(6,TimeUnit.SECONDS);\n                            if(before<3000){c.rollback();break;}\n                            String set=\"balance=\"+(before-3000);\n                            String condition=\"\";\n                            if(mode.equals(\"optimistic\"))condition=\" AND balance=\"+before;\n                            if(List.of(\"conditional\",\"redis\",\"idem\").contains(mode)){\n                                set=\"balance=balance-3000\";condition=\" AND balance>=3000\";\n                            }\n                            long locked=System.nanoTime();\n                            int updated=sql.executeUpdate(\"UPDATE pay_test SET \"+set+\" WHERE id=\"+id+condition);\n                            if(cache==null&&System.nanoTime()-locked>1000000)locks.incrementAndGet();"
+        },
+        {
+          "explanation": "gap은 저장 잔액에서 성공 횟수로 계산한 기대 잔액을 뺀 값입니다. 처리 속도가 높아도 이 차이가 남으면 금액이 맞지 않습니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/runtime/PayPipe.java",
+          "start": 161,
+          "code": "        int balance;\n        try(var c=db();var stmt=c.createStatement();var row=stmt.executeQuery(\"DELETE FROM pay_test WHERE id=\"+id+\" RETURNING balance\")){\n            row.next();balance=row.getInt(1);\n        }\n        var latency=times.stream().sorted().toList();\n        return JSON.createObjectNode().put(\"id\",id).put(\"mode\",mode).put(\"wins\",wins.get()).put(\"balance\",balance)\n            .put(\"gap\",balance-(10000-wins.get()*3000)).put(\"tps\",Math.round(1e10/total))\n            .put(\"p95\",latency.get(9)/1000000.0).put(\"p99\",latency.get(9)/1000000.0).put(\"locks\",locks.get()).put(\"retries\",retries.get());"
+        }
+      ],
+      "question": "1만 원에서 3천 원씩 잔액 범위 내로 출금할 때 가능한 최대 성공 횟수는요?",
+      "right": "3회",
+      "wrong": "4회",
+      "why": "3회 뒤 잔액은 1천 원입니다. 서로 다른 출금의 경쟁 실험과 같은 요청 번호를 반복하는 멱등성 실험을 구분합니다."
+    },
+    "66": {
+      "goal": "지급이 끝난 뒤 일부를 환불하면 다음 정산은 어떻게 될까요?",
+      "parts": [
+        {
+          "explanation": "owed에서 이미 지급한 돈을 뺍니다. 결과가 음수인 거래는 돌려받을 몫이 있으므로 다음 정산 계산에 포함합니다. 양수인 거래에는 보류와 지급일 조건을 적용합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/payflow.py",
+          "start": 157,
+          "code": "def owed(b):\n    return b['net']-b['refund']+b['fee']*b['refund']//b['price']-b['paid']\n\n\ndef settlement(w,shop,now):\n    \"\"\"기지급 거래의 사후 환불은 다음 지급에서 상계하고 음수 잔액은 이월한다.\"\"\"\n    require(shop in SHOPS,'가맹점 확인 필요',400)\n    values={b['id']:owed(b) for b in w['bills'].values() if b['shop']==shop and b.get('auth')\n            and owed(b) and (owed(b)<0 or not b['hold'] and b['due']<=business(w,now))}\n    return dict(shop=shop,items=values,total=sum(values.values()))"
+        },
+        {
+          "explanation": "5만 원 거래에서 수수료를 제외한 48,500원을 지급했습니다. 2천 원 환불 후 기존 지급액은 보존되고 다음에 반영할 차액은 음수로 남습니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/test_payflow.py",
+          "start": 139,
+          "code": "        # 고액 원승인에서 소액으로 나누어도 반드시 결재를 거친다.\n        with self.assertRaises(pay.Refused):\n            self.call('refund',amount=2000,ref=ref)\n        self.decide(self.call('propose',what='refund',amount=2000,ref=ref)['ref'])\n        book=self.view()\n        self.assertEqual(book['settlements'][0]['total'],-1940)\n        self.assertEqual(book['batches'][0]['amount'],48500)\n        self.assertEqual(sum(book['balances'].values()),0)"
+        }
+      ],
+      "question": "수수료 3%인 이 거래의 다음 정산 차액은요?",
+      "right": "−1,940원",
+      "wrong": "−2,000원",
+      "why": "환불액에 해당하는 수수료 60원도 함께 되돌립니다. 지급 이력을 수정하지 않고 남은 차이를 다음 정산에 반영합니다."
+    },
+    "67": {
+      "goal": "잔액 부족으로 거절된 시도도 위험 점수에 영향을 줄까요?",
+      "parts": [
+        {
+          "explanation": "최근 시도 횟수, 환불된 승인 비율, 금액, 이용 매장 수, 실패 횟수를 각각 계산합니다. 기준을 넘긴 항목의 가중치를 더하고 최대 100점으로 제한합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/payflow.py",
+          "start": 82,
+          "code": "def risk(w,shop,gross,now):\n    \"\"\"최근 60초의 시도·매장, 최근 승인 10건의 취소율과 직전 5분의 실패를 함께 평가한다.\"\"\"\n    attempts=[x for x in w['attempts'] if now-x[0]<60000]\n    w['attempts']=(attempts+[[now,shop]])[-16:]\n    approved=[b for b in w['bills'].values() if b.get('auth')][-10:]\n    ratio=100*sum(bool(b['refund']) for b in approved)//len(approved) if len(approved)>=2 else 0\n    w['failures']=[t for t in w['failures'] if now-t<300000][-10:]\n    signals=[len(w['attempts']),ratio,gross,len({m for _,m in w['attempts']}),len(w['failures'])]\n    weights=(35,30,55,30,45)\n    flags=[i for i,(v,t) in enumerate(zip(signals,(4,50,50000,3,3))) if v>=t]\n    return dict(signals=signals,score=min(100,sum(weights[i] for i in flags)),flags=flags)"
+        },
+        {
+          "explanation": "여러 매장에서 결제를 시도한 시험은 점수가 75점인 상태와 분개가 비어 있는 상태를 함께 검사합니다. 거래 시도는 남아도 출금이 생기지 않을 수 있습니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/test_payflow.py",
+          "start": 163,
+          "code": "    def test_decline_and_signals(self):\n        for shop in pay.SHOPS:\n            ref=self.call('prepare',shop=shop,amount=7000)['ref']\n            self.call('approve',ref=ref,method='wallet')\n        self.assertEqual(self.view()['bills'][ref]['score'],75)\n        self.assertFalse(self.view()['journal'])\n        self.assertEqual(pay.due('2026-12-31','week'),'2027-01-04')"
+        }
+      ],
+      "question": "위험 점수가 올라갔다는 사실만으로 지갑에서 돈이 빠졌다고 판단할까요?",
+      "right": "원장과 승인 결과를 따로 본다",
+      "wrong": "높은 점수는 출금 성공을 뜻한다",
+      "why": "시도 기록과 금액 이동 기록의 쓰임이 다릅니다. 점수는 이 실습에서 정한 규칙의 결과로 해석합니다."
+    },
+    "68": {
+      "goal": "승인 권한이 있어도 자기 기안을 직접 처리할 수 없는 이유는요?",
+      "parts": [
+        {
+          "explanation": "요청이 대기 중인지, 처리자가 기안자와 다른지, 검토 권한이 있는지를 모두 확인합니다. 정산 결재는 지금 다시 계산한 대상과 원래 기안 내용도 대조합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/payflow.py",
+          "start": 196,
+          "code": "def decide(w,p,actor,now):\n    r=next((r for r in w['requests'] if r['id']==p.get('ref')),None)\n    require(r and r['state']=='waiting','대기 중인 요청이 아닙니다.')\n    require(actor!=r['by'] and w['staff'].get(actor)=='review','다른 승인자만 처리할 수 있습니다.',403)\n    require(type(p.get('yes')) is bool,'결정 값을 확인하세요.',400)\n    kind,d=r['what'],r['detail']\n    if not p['yes']:\n        r.update(state='rejected',atDecision=now)\n        return 'reject',r['id']\n    if kind=='policy':\n        require(w['policies'][d['shop']]==d['old'],'정책이 변경됐습니다.')\n        w['policies'][d['shop']]=d['new']\n    elif kind=='settle':\n        require(settlement(w,d['shop'],now)==d,'정산 대상이 바뀌었습니다. 거절 후 다시 요청하세요.')"
+        },
+        {
+          "explanation": "읽기 전용 사용자가 장부를 볼 수 있어도 송금, 초대, 승인 등 변경 요청은 거절됩니다. 원승인 번호 전체가 응답에 노출되지 않는지도 확인합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/test_payflow.py",
+          "start": 148,
+          "code": "    def test_read_only(self):\n        self.call('charge',amount=50000)\n        ref=self.bill(5000)\n        self.invite('read')\n        view=self.call('state',self.b,self.code,rev=-1)['book']\n        self.assertNotIn(self.view()['bills'][ref]['auth'],json.dumps(view))\n        self.assertNotIn('owner',view)\n        for task in ('charge','invite','send','decide','approve'):\n            with self.assertRaises(pay.Refused) as ex:\n                self.call(task,self.b,self.code)\n            self.assertEqual(ex.exception.status,403)"
+        }
+      ],
+      "question": "결재 대기 중 환불이 생겨 정산 대상이 바뀌었습니다. 어떻게 할까요?",
+      "right": "현재 대상을 다시 확인하고 새로 기안한다",
+      "wrong": "처음 목록으로 계속 지급한다",
+      "why": "검토자는 자신이 확인한 금액만 승인해야 합니다. 실습의 계정 구분은 지갑 키 단위이며 실제 사람의 신원까지 증명하지는 않습니다."
+    },
+    "69": {
+      "goal": "두 브라우저의 거래 목록이 잠깐 다른 이유는요?",
+      "parts": [
+        {
+          "explanation": "홈은 최근 네 건을, 네트워크 화면은 열두 건을 보여 줍니다. 같은 원장을 읽어도 각 화면이 표시하는 범위가 다릅니다.",
+          "repo": "ryucho7.github.io",
+          "path": "payflow/pay.js",
+          "start": 131,
+          "code": "function updateLive(){\n if(tab==='home'){finance();html('feed',feed(4))}\n if(tab==='net'||tab==='fds')html('network',network());\n if(tab==='net')html('fullFeed',feed(12));\n if(tab==='race')html('raceLive',raceLive())\n}"
+        },
+        {
+          "explanation": "브라우저는 일정 간격으로 상태를 다시 읽고 탭이 보이게 됐을 때도 동기화합니다. 두 화면의 조회 시각이 같다는 보장은 없습니다.",
+          "repo": "ryucho7.github.io",
+          "path": "payflow/pay.js",
+          "start": 325,
+          "code": " await sync(true);setup();note(target?'위임 장부입니다. 승인자와 조회자의 권한은 서로 다릅니다.':'가상 거래 전용 · 개인 잔액과 익명 공동 거래를 확인하세요.')\n}\nboot().catch(disconnected);\nsetInterval(()=>{if(!invite||w)sync().catch(disconnected)},7000);\ndocument.addEventListener('visibilitychange',()=>{if(!document.hidden&&w)sync().catch(disconnected)});"
+        }
+      ],
+      "question": "방금 거래했는데 다른 화면에 바로 보이지 않습니다. 첫 확인은요?",
+      "right": "마지막 동기화 시각과 거래 순번 비교",
+      "wrong": "거래를 새 번호로 다시 실행",
+      "why": "기본 갱신 간격은 7초입니다. 거래가 성립했는지는 원장으로 확인하고 화면 반영 지연과 구분합니다."
+    },
+    "70": {
+      "goal": "배달 주문과 키오스크 주문을 같은 가격 규칙으로 계산하려면요?",
+      "parts": [
+        {
+          "explanation": "배달과 외부 주문의 lines에는 이름 붙은 필드가 있습니다. 이를 상품 코드, 수량, 옵션 순서의 배열로 바꾸면 기존 단말과 같은 유효 범위를 검사할 수 있습니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/city.py",
+          "start": 85,
+          "code": "def adapt(p):\n    \"\"\"채널별 수량과 코드 표현을 통합한다. 클라이언트가 보낸 가격은 승인에 사용하지 않는다.\"\"\"\n    ch=p.get('channel')\n    require(ch in CHANNELS and type(p.get('table')) is int and 1<=p['table']<=20,'주문 채널 또는 테이블을 확인하세요.',400)\n    if ch in ('delivery','market'):\n        raw=p.get('lines')\n        require(type(raw) is list and len(raw)<=10 and all(isinstance(x,dict) for x in raw))\n        rows=[[r.get('sku'),r.get('count'),r.get('extra')] for r in raw]\n    else:\n        rows=p.get('items')\n    require(type(rows) is list and 1<=len(rows)<=10,'상품을 선택하세요.',400)\n    for r in rows:\n        require(type(r) is list and len(r)==3 and all(type(x) is int for x in r) and 0<=r[0]<len(CATALOG)\n                and 1<=r[1]<=6 and r[2] in (0,1,2),'메뉴와 옵션을 확인하세요.',400)\n    require(len(set(i for i,n,m in rows))==len(rows) and sum(n for i,n,m in rows)<=6,'주문은 최대 6개입니다.')\n    return rows"
+        },
+        {
+          "explanation": "서버는 가격표 버전을 확인한 뒤 카탈로그 단가와 옵션 금액을 더하고 수량을 곱합니다. 입력 형식을 맞추는 단계와 가격 계산을 분리했습니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/city.py",
+          "start": 174,
+          "code": "    if task in ('order','reserve'):\n        rows=adapt(p)\n        require(type(p.get('confirm',False)) is bool and type(p.get('coupon',False)) is bool,'할인과 확인 값을 확인하세요.',400)\n        require(p.get('catalog')==BASE,'가격표가 변경됐습니다. 다시 담아 주세요.')\n        require(sum(r['state'] in ('reserved','paid','cooking','ready') for r in w['orders'])<50,'처리 중인 주문이 많습니다.')\n        require(sum(r['actor']==actor and r['state']=='reserved' for r in w['orders'])<5,'대기 주문을 먼저 처리하세요.')\n        gross=sum((CATALOG[i][1]+[0,500,2500][x])*n for i,n,x in rows)\n        require(gross<50000,'도시 체험은 한 주문 5만 원 미만입니다.')"
+        }
+      ],
+      "question": "단가 3,500원인 상품에 500원 옵션을 붙여 두 개 담으면요?",
+      "right": "8,000원",
+      "wrong": "7,500원",
+      "why": "옵션을 적용한 한 개의 가격은 4천 원입니다. 500원을 주문 전체에 한 번만 더하는 방식과 차이가 생깁니다."
+    },
+    "71": {
+      "goal": "주방이 준비를 마친 배달 주문은 언제 완료될까요?",
+      "parts": [
+        {
+          "explanation": "ready에서 다음 상태를 고를 때 배달 채널이면 road로 보냅니다. 배달 도착 명령은 이동 중인 주문에서만 처리됩니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/city.py",
+          "start": 204,
+          "code": "        state=o['state']\n        if task=='next':\n            require(state in NEXT,'이미 완료됐습니다.')\n            nxt='road' if state=='ready' and o['channel']=='delivery' else NEXT[state]\n            o.update(state=nxt,updated=now)\n        elif task=='arrive':\n            require(state=='road')\n            o.update(state='done',updated=now)"
+        },
+        {
+          "explanation": "준비 시간은 ready에 도달했을 때 이미 기록합니다. 이후 이동 시간은 여기에 포함되지 않습니다. 완료한 주문은 진행 중인 목록과 분리해 최근 이력을 유지합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/city.py",
+          "start": 224,
+          "code": "        if o['state']=='ready':\n            w['durations']=([now-o['paidAt']]+w['durations'])[:60]\n    if o['history'][-1][0]!=o['state']:\n        o['history'].append([o['state'],now])\n    active=[r for r in w['orders'] if r['state'] not in ('done','cancel','expired')]\n    closed=[r for r in w['orders'] if r['state'] in ('done','cancel','expired')][:24]\n    w['orders']=sorted(active+closed,key=lambda r:-r['no'])"
+        }
+      ],
+      "question": "준비가 끝나 배달을 출발한 상태의 주문은 어느 목록에 있을까요?",
+      "right": "진행 중 주문",
+      "wrong": "완료된 주문",
+      "why": "road는 종료 상태 목록에 없습니다. 도착을 확인해 done으로 바뀐 뒤 완료 내역으로 넘어갑니다."
+    },
+    "72": {
+      "goal": "오프라인 주문을 다시 연결할 때 왜 영수증부터 읽을까요?",
+      "parts": [
+        {
+          "explanation": "첫 전송 전에 시도 횟수와 원래 토큰을 단말에 저장합니다. 재연결했을 때 시도 이력이 있고 서버 영수증이 확인되면 대기열에서 지우고 다음 항목으로 넘어갑니다.",
+          "repo": "ryucho7.github.io",
+          "path": "june-city/city.js",
+          "start": 92,
+          "code": "async function flush(lose=false){\n let result;\n for(const rec of [...queue]){\n  const cmd=rec.cmd;\n  if(rec.session!==key.slice(-12))throw Error('원래 지갑으로 다시 연결하세요.');\n  if(rec.error)throw Error(rec.error);\n  if(rec.attempt>0){\n   const receipt=await call({task:'receipt',lookup:cmd.token});\n   if(receipt.result){result=receipt.result;await erase(rec);continue}\n  }\n  rec.attempt++;await store('put',rec,cmd.token);\n  try{\n   result=await call({...cmd,...(cmd.coupon||cmd.task==='claim'?{access}:{})});\n   if(lose)throw Error('ACK 유실 실습')"
+        },
+        {
+          "explanation": "서버 회귀 테스트는 같은 요청을 보내 기존 결과를 받는지 확인합니다. 같은 토큰에 테이블 번호만 바꾸는 경우에는 새 주문처럼 처리하지 않습니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/test_city.py",
+          "start": 23,
+          "code": "    def test_channels_and_replay(self):\n        for c in city.CHANNELS:\n            result=self.call('order',**dict(self.params,channel=c,lines=[dict(sku=0,count=1,extra=0)],confirm=True))\n            self.assertTrue(city.handle(self.db,self.last)['replay'])\n            with self.assertRaises(pay.Refused):\n                city.handle(self.db,dict(self.last,table=4))"
+        }
+      ],
+      "question": "서버가 이미 접수했는데 단말만 응답을 잃었습니다. 영수증을 찾았다면요?",
+      "right": "기존 결과를 사용하고 대기열을 정리한다",
+      "wrong": "영수증과 별개로 다시 주문한다",
+      "why": "연결이 끊긴 시점만으로 서버의 커밋 여부를 판단할 수 없습니다. 같은 토큰의 결과가 있는지가 판단 근거입니다."
+    },
+    "73": {
+      "goal": "전표를 바로 고치지 않고 먼저 조회하는 이유는요?",
+      "parts": [
+        {
+          "explanation": "대조 대상 번호를 조회 목록에 남깁니다. 복구할 때 그 번호를 확인했는지, 장부가 열려 있는지, 네 값이 실제로 다른지를 다시 검사합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/citylab.py",
+          "start": 30,
+          "code": "    if op=='check':\n        i=p.get('i')\n        require(type(i) is int and 0<=i<5)\n        if i not in lab['checks']:\n            lab['checks'].append(i)\n    elif op in ('repair','allow'):\n        i=p.get('i')\n        require(type(i) is int and i in lab['checks'] and not lab['closed'],'원거래를 먼저 조회하세요.')\n        row=lab['recon'][i]\n        require(len(set(row))>1,'이미 일치합니다.')\n        if i in (2,4):\n            if op=='repair':\n                require(i not in lab['pending'],'이미 요청했습니다.')"
+        },
+        {
+          "explanation": "검토가 필요한 예제에서는 확인과 복구 요청 뒤 다른 주체가 승인합니다. POS, PG, 주문, 회계 네 값이 8천 원으로 맞고 같은 승인이 다시 실행되지 않아야 합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/test_city.py",
+          "start": 93,
+          "code": "    def test_review(self):\n        for i,action in enumerate(['check','repair','request']):\n            result=self.call('practice',action=action,i=2,labRev=i)\n        args=dict(action='allow',i=2,labRev=3,target=result['target'],proof=result['proof'])\n        with self.assertRaises(pay.Refused):\n            self.call('practice',**args)\n        self.call('practice',self.kitchen,**args)\n        self.assertEqual(self.call('lab')['lab']['recon'][2],[8000]*4)\n        with self.assertRaises(pay.Refused):\n            self.call('practice',self.kitchen,**args)"
+        }
+      ],
+      "question": "처리자가 자기 요청을 곧바로 승인하려 하면요?",
+      "right": "검토 권한 검사에서 거절된다",
+      "wrong": "원거래를 조회했으니 허용된다",
+      "why": "조회는 근거를 확인하는 단계입니다. 검토자의 역할이나 승인할 권한까지 생기지는 않습니다."
+    },
+    "74": {
+      "goal": "시험 적용 중 오류가 늘면 언제 정책을 되돌릴까요?",
+      "parts": [
+        {
+          "explanation": "직전 적용 수보다 큰 다음 규모를 골라 후보를 확대합니다. 합성 장애를 선택하면 오류 건수를 만든 뒤 전체 적용 수에서 차지하는 비율이 2%를 초과하는지 계산합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/citylab.py",
+          "start": 54,
+          "code": "    elif op=='pilot':\n        h=lab['hq']\n        if h['state']!='running':\n            require(all(type(p.get(k)) is int and low<=p[k]<=high for k,low,high in (\n                ('price',1000,9000),('promo',0,900),('region',0,4),('stock',0,100))))\n            h.update(count=0,state='running',candidate={k:p[k] for k in ('price','region','promo','stock')})\n        count=next(v for v in STEPS if v>h['count'])\n        errors=math.ceil(count*.08) if p.get('fault') is True else 0\n        h.update(count=count,errors=errors)\n        if errors/count>.02:\n            h.update(state='rollback',count=0,failedAt=count)"
+        },
+        {
+          "explanation": "마지막 1,000곳까지 통과한 경우에만 선택한 지역의 정책과 버전을 바꿉니다. 앞선 실패는 실패한 규모를 남기고 적용 수를 0으로 돌립니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/citylab.py",
+          "start": 65,
+          "code": "        elif count==1000:\n            h.setdefault('areas',{})\n            new=h['candidate']\n            for region in range(1,5):\n                if new['region'] in (region,0):\n                    h['areas'][str(region)]=dict(new,version=h['version']+1)\n            h.update(state='stable',version=h['version']+1)"
+        }
+      ],
+      "question": "비교식만 보면 100곳 중 정확히 2곳이 실패한 경우는요?",
+      "right": "2% 초과 조건에 걸리지 않는다",
+      "wrong": "2% 이상이라 되돌린다",
+      "why": "코드가 사용하는 연산자는 초과입니다. 경계값을 설명하기 위한 계산이며 실제 가맹점 정책을 변경하는 동작은 없습니다."
+    },
+    "75": {
+      "goal": "순매출과 취소율은 왜 같은 방향으로 움직이지 않을까요?",
+      "parts": [
+        {
+          "explanation": "금액과 수량 변화에는 거래 방향이 반영됩니다. 전체 장부와 지역, 채널 집계에 같은 거래가 어떤 부호로 들어가는지 살펴봅니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/city.py",
+          "start": 160,
+          "code": "    delta=-1 if refund else 1\n    w['net']+=delta*n\n    hour=str((now//3600000+9)%24)\n    hours=w.setdefault('hours',{})\n    hours[hour]=hours.get(hour,0)+delta*n\n    for k,label in [('channels',o['channel']),('stores',str(o['region']))]:\n        w[k][label]=w[k].get(label,0)+delta*n\n    for i,q,x in o['items']:\n        w['sold'][i]+=q*delta"
+        },
+        {
+          "explanation": "화면의 취소율 경고는 취소 건수를 승인 건수로 나눕니다. 고액 주문과 소액 주문이 건수 기준에서는 같은 무게입니다.",
+          "repo": "ryucho7.github.io",
+          "path": "june-city/desk.js",
+          "start": 57,
+          "code": " return panel('오늘 매출 · '+w.day,metrics([['순매출',won(w.net)],['평균 준비',avg.toFixed(1)+'초'],['취소율',(100*w.void/Math.max(1,w.count)).toFixed(1)+'%']])+\n `<div class=\"pair\"><div>${table(['채널','순매출'],Object.entries(channels).map(([k,v])=>[v,won(w.channels[k]||0)]))}</div><div>${table(['지역','순매출'],Object.entries(regions).map(([k,v])=>[v,won(w.stores[k]||0)]))}</div></div>\n <details><summary>시간대 매출과 지역 편중</summary>${table(['한국시간','순매출'],Object.entries(w.hours||{}).map(([h,v])=>[h+'시',won(v)]))}\n ${Object.entries(w.stores).filter(([k,v])=>w.count>=5&&w.net>0&&v>w.net*.7).map(([k])=>'<b class=\"warn\">'+regions[k]+' 지역 매출이 전체의 70%를 넘었습니다.</b>').join('')||'편중 경보 없음'}</details>\n <h3>판매 순위 · 재고 위험</h3>${table(['순위','메뉴','순수량','남은 재고','예상 소진'],menu.map(([name],i)=>[name,w.sold[i],w.stock[i]]).sort((a,b)=>b[1]-a[1]).map(([name,n,q],i)=>[i+1,name,n,q,n>0?Math.ceil(q/n)+'일':'표본 부족']))}\n <small>예상 일수는 오늘 현재까지의 판매량이 매일 반복된다는 가정입니다. 취소율이 20% 이상이면 경보를 표시합니다.</small>\n ${w.count&&w.void/w.count>=.2?'<b class=\"warn\">취소율 주의 · 원거래 대사를 확인하세요.</b>':''}`)+\n panel('수요 예측과 동반 구매 추천',`<p>합성 이력 35일 중 28일로 학습하고 7일로 검증합니다. 오늘 판매량을 반영한 수요 이틀분과 안전 재고 3개를 기준으로 발주합니다.</p><div class=\"row\">${select('seed',menu.map(x=>x[0]),seed,'기준 상품')}<label><input type=\"checkbox\" id=\"rain\" ${rain?'checked':''}>비 예보</label>${primary('predict','예측 실행')}</div><div id=\"forecast\">${forecast()}</div>`)+\n panel('실시간 이벤트 분석','<div id=\"stream\"></div>')"
+        }
+      ],
+      "question": "승인 10건 중 소액 2건이 취소됐다면 20% 경고가 뜰까요?",
+      "right": "경고가 표시된다",
+      "wrong": "금액 비율이 작으니 표시되지 않는다",
+      "why": "건수 비율은 2 나누기 10으로 정확히 20%입니다. 매출 감소 폭은 별도의 금액 지표로 봅니다."
+    },
+    "76": {
+      "goal": "장애 게임은 왜 정답을 눌러도 단서가 없으면 진행되지 않을까요?",
+      "parts": [
+        {
+          "explanation": "새 문제마다 시작 시각, 오답 수와 단서 목록을 초기화합니다. 로그나 SQL, 추적에서 확인한 단서가 같은 종류라면 한 번만 기록합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/citylab.py",
+          "start": 72,
+          "code": "    elif op=='start':\n        i=p.get('i')\n        require(type(i) is int and 0<=i<len(CASES))\n        lab['mission']=dict(i=i,start=now,wrong=0,clues=[],choices=secrets.SystemRandom().sample([x[3] for x in CASES],8))\n    elif op in ('clue','answer'):\n        m=lab['mission']\n        require(m and not m.get('done'),'미션을 시작하세요.')\n        idx=m['i']\n        if op=='clue':\n            require(p.get('clue') in ('trace','sql','log'))\n            if p['clue'] not in m['clues']:\n                m['clues'].append(p['clue'])"
+        },
+        {
+          "explanation": "답안을 제출할 때 확인한 단서가 하나라도 있어야 합니다. 오답은 누적하고 정답이면 걸린 시간과 시도 내역을 반영합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/citylab.py",
+          "start": 84,
+          "code": "        else:\n            require(m['clues'] and p.get('answer') in m['choices'],'로그나 추적 정보를 먼저 확인하세요.')\n            if p['answer']!=CASES[idx][3]:\n                m['wrong']+=1\n            else:\n                secs=max(1,(now-m['start'])//1000)\n                m.update(done=now,seconds=secs,solution=CASES[idx][3],score=max(0,100-15*m['wrong']-secs//15))\n                lab['scores']=[dict(i=idx,seconds=secs,score=m['score'],at=now)]+lab['scores'][:14]"
+        }
+      ],
+      "question": "문제를 읽자마자 맞는 조치를 골랐지만 단서를 열지 않았다면요?",
+      "right": "먼저 진단 자료를 확인해야 한다",
+      "wrong": "정답이면 바로 완료된다",
+      "why": "실습의 목적은 관찰한 증거로 복구 순서를 선택하는 것입니다. 정답 추측만으로는 완료 조건을 충족하지 못합니다."
+    },
+    "77": {
+      "goal": "지도에 상자가 세 개라는 말은 재고가 세 개라는 뜻일까요?",
+      "parts": [
+        {
+          "explanation": "표시 여부를 정할 때 첫 상품의 수량을 0, 4, 8 같은 경곗값과 비교합니다. 이동 중 주문이 하나라도 있는지, 주방 업무가 있는지도 장부에서 계산합니다.",
+          "repo": "ryucho7.github.io",
+          "path": "june-city/map.js",
+          "start": 99,
+          "code": " return {rotate(){angle+=Math.PI/2;draw()},show(w,live){\n   moving=w.orders.some(o=>o.state==='road');until=performance.now()+2100;\n   stock.forEach((s,i)=>s.visible=w.stock[0]>i*4);\n   lamps[1].material=colors.get(live?green:red);\n   pins[7].pin.classList.toggle('hot',w.orders.some(o=>['paid','cooking'].includes(o.state)));\n   if(!frame)move(performance.now());draw()"
+        },
+        {
+          "explanation": "렌더링은 움직임이 필요하고 화면이 보일 때 이어집니다. 브라우저가 그리기를 멈췄다고 주문 상태까지 정지한 것은 아닙니다.",
+          "repo": "ryucho7.github.io",
+          "path": "june-city/map.js",
+          "start": 91,
+          "code": " function move(now){\n  frame=0;const n=low?0:now/1000;\n  van.position.set(moving?7*Math.sin(n*.64):4.8,0,-3.42);van.rotation.y=moving&&Math.cos(n*.64)<0?Math.PI:0;\n  walker.position.set(-2.56,.12,Math.sin(n*.6)*6);walker.rotation.y=n;\n  if(host.clientWidth)renderer.render(scene,camera);\n  if(!low&&!document.hidden&&host.clientWidth&&(moving||now<until))frame=requestAnimationFrame(move)\n }"
+        }
+      ],
+      "question": "첫 상품 재고가 9개일 때 0, 4, 8, 12, 16의 다섯 경계 중 몇 개를 넘나요?",
+      "right": "세 개",
+      "wrong": "아홉 개",
+      "why": "9는 처음 세 경계보다 큽니다. 아이콘은 수량의 구간을 나타내며 정확한 값은 장부를 봅니다."
+    },
+    "78": {
+      "goal": "예측이 맞아도 발주량이 0일 수 있을까요?",
+      "parts": [
+        {
+          "explanation": "35일의 합성 표본을 시간 순서로 나눕니다. 앞 28일로 가중치를 갱신하고 마지막 7일의 절대 오차를 평균내 미래 구간에 대한 예측을 살펴봅니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/citylab.py",
+          "start": 154,
+          "code": "def model(board,index,rain):\n    \"\"\"35일 합성 데이터에 추세·주말·강수 특징을 넣어 선형 회귀를 적합한다. 마지막 7일은 검증 전용이다.\"\"\"\n    def x(i):\n        return [1,i/35,int(i%7>=5),int((i*5)%11<3)]\n    rows=[(x(i),max(1,round(7+index%5+2*x(i)[1]+4*x(i)[2]+(2-index%6)*x(i)[3]+(i*13+index)%5-2))) for i in range(35)]\n    weight=[0.]*4\n    pred=lambda f:sum(v*w for v,w in zip(f,weight))\n    for _ in range(220):\n        for features,y in rows[:28]:\n            e=y-pred(features)\n            weight=[w+.017*e*v for w,v in zip(weight,features)]\n    mae=sum(abs(y-pred(f)) for f,y in rows[28:])/7"
+        },
+        {
+          "explanation": "이틀치 예상 수요와 안전 재고 3개를 더한 뒤 현재 재고를 뺍니다. 결과가 음수면 0으로, 지나치게 크면 80으로 제한합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/citylab.py",
+          "start": 166,
+          "code": "    vol=board['sold'][index]\n    demand=max(1,round(pred([1,1,0,int(rain)])+.2*vol))\n    return dict(mae=round(mae,2),demand=demand,reorder=max(0,min(80,2*demand+3-board['stock'][index])),\n                values=[v for f,v in rows],stock=board['stock'][index],sales=vol)"
+        }
+      ],
+      "question": "예상 하루 수요가 8개이고 지금 23개가 남았습니다. 권장 발주량은요?",
+      "right": "0개",
+      "wrong": "19개",
+      "why": "필요량 19개에서 현재 23개를 빼면 −4개입니다. 수요 예측과 실제 발주 의사결정 사이에 재고 조건이 들어갑니다."
+    },
+    "79": {
+      "goal": "많이 팔리는 메뉴가 언제나 최고의 추천일까요?",
+      "parts": [
+        {
+          "explanation": "예약, 취소, 만료를 제외한 주문을 바구니에 더합니다. 한 바구니에 특정 상품이 들어 있는지로 등장 횟수를 세기 때문에 같은 품목의 수량과 다릅니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/citylab.py",
+          "start": 172,
+          "code": "def recommend(board,seed,actor):\n    \"\"\"공개 구매 바구니와 초기 합성 표본의 품목 간 코사인 유사도.\"\"\"\n    baskets=[[0,2],[1,2,5],[0,4],[3,4],[5,6],[6,7],[1,7],[2,8],[4,9],[0,8],[8,9]]\n    mine=[]\n    for r in board['orders']:\n        if r['state'] not in ('reserved','cancel','expired'):\n            items=[v[0] for v in r['items']]\n            baskets.append(items)\n            if r['actor']==actor:\n                mine.extend(items)\n    recent=set(mine[:6]+[seed])\n    count=Counter(k for row in baskets for k in set(row))"
+        },
+        {
+          "explanation": "함께 등장한 횟수를 두 상품 등장 횟수 곱의 제곱근으로 나눕니다. 사용자가 보고 있는 기준 상품은 후보에서 제외하고 점수 순으로 세 개를 고릅니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/citylab.py",
+          "start": 184,
+          "code": "    def score(i):\n        return sum(sum(i in b and k in b for b in baskets)/math.sqrt(max(1,count[i]*count[k])) for k in recent if i!=k)\n    return sorted([[i,round(score(i),3)] for i in range(len(board['sold'])) if i!=seed],key=lambda v:-v[1])[:3]"
+        }
+      ],
+      "question": "동반 구매 수가 같다면 다른 상품과도 자주 팔리는 후보의 점수는요?",
+      "right": "분모가 커져 더 낮아질 수 있다",
+      "wrong": "판매 횟수가 많아 반드시 더 높다",
+      "why": "기준 상품의 빈도가 같고 분자도 같다면 후보 등장 빈도가 높을수록 점수는 내려갑니다."
+    },
+    "80": {
+      "goal": "멤버십 동의가 끝난 뒤 서버가 인가 코드를 한 번 더 확인하는 이유는요?",
+      "parts": [
+        {
+          "explanation": "앱은 검증값을 준비하고 그에 대응하는 챌린지와 동의를 보냅니다. 다음 요청에서는 받은 코드와 보관하던 검증값을 같은 클라이언트 정보와 함께 제출합니다.",
+          "repo": "ryucho7.github.io",
+          "path": "june-city/desk.js",
+          "start": 168,
+          "code": "async function login(){\n const verifier=rng(32);\n const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));\n const challenge=btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');\n const app={client:channel==='mobile'?'mobile':'pos',redirect:base};\n const grant=await call({task:'authorize',...app,challenge,consent:true});\n const auth=await call({task:'token',...app,code:grant.code,verifier});\n access=localStorage.cityAccess=auth.access_token;member=await call({task:'member',access});"
+        },
+        {
+          "explanation": "서버는 코드의 유효 시간과 요청 주체, 클라이언트와 챌린지를 확인합니다. 조건에 맞으면 사용 기록을 저장하고 멤버십 범위가 담긴 토큰을 발행합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/city.py",
+          "start": 69,
+          "code": "        current=keydoc(db,name)\n        proof=base64.urlsafe_b64encode(hashlib.sha256(p['verifier'].encode()).digest()).decode().rstrip('=')\n        require(current.get('expires',0)>now and current.get('actor')==actor and current['client']==client and\n                secrets.compare_digest(proof,current['challenge']),'사용했거나 유효하지 않은 코드입니다.',403)\n        pay.commit(db,[put(name,current,{'spent':True},now+180000)])\n        payload=dict(sub=actor,iss=ISSUER,aud='june-city',scope='club',iat=now//1000,exp=now//1000+1800)\n        return dict(access_token=jwt.encode(payload,secret,algorithm='HS256'),token_type='Bearer',expires_in=1800)"
+        }
+      ],
+      "question": "이미 교환에 성공한 인가 코드가 다시 오면요?",
+      "right": "사용된 코드이므로 다시 교환하지 않는다",
+      "wrong": "코드의 최초 만료 시각까지만 반복 허용한다",
+      "why": "교환 성공으로 사용 상태가 바뀝니다. 이 예제의 주체는 체험용 가상 지갑이며 실제 신원 확인을 수행하지 않습니다."
+    },
+    "81": {
+      "goal": "한정 쿠폰에는 왜 전체 수량과 개인 기록이 둘 다 필요할까요?",
+      "parts": [
+        {
+          "explanation": "하루 발급 총량이 남아 있어도 같은 지갑이 그날 이미 받았으면 거절합니다. 통과한 경우 발급 순위와 사용 전 상태를 함께 남깁니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/city.py",
+          "start": 354,
+          "code": "    elif task=='claim':\n        idp(db,p,actor,now)\n        record=profile(db,actor)\n        require(record.get('day')!=day(now),'오늘 이미 받은 쿠폰입니다.')\n        require(w['claims']<1000,'오늘 준비한 1,000장이 소진됐습니다.')\n        w['claims']+=1\n        member_changes(db,actor,record,changes,day=day(now),rank=w['claims'],used=False)\n        result.update(rank=w['claims'])"
+        },
+        {
+          "explanation": "주문 시에는 오늘 받은 쿠폰인지, 아직 사용하지 않았는지 검사한 후 할인과 사용 처리를 묶습니다. 발행과 사용은 서로 다른 시점의 검증입니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/city.py",
+          "start": 183,
+          "code": "        if p.get('coupon') is True:\n            require(task=='order','쿠폰은 즉시 결제 시 사용할 수 있습니다.')\n            idp(db,p,actor,now)\n            member=profile(db,actor)\n            require(member.get('day')==day(now) and not member.get('used'),'사용할 쿠폰이 없습니다.')\n            coupon=1000\n            member_changes(db,actor,member,changes,used=True)"
+        }
+      ],
+      "question": "오늘 한 장을 받고 아직 안 썼습니다. 남은 발급량이 많으면 한 장 더 받을 수 있나요?",
+      "right": "같은 지갑이라면 받을 수 없다",
+      "wrong": "미사용 상태라 추가 발급된다",
+      "why": "발급 제한은 오늘 받았는지를 봅니다. 미사용 여부는 주문에 할인을 적용할 때 확인합니다."
+    },
+    "82": {
+      "goal": "초성과 분류를 함께 입력하면 어떻게 후보가 줄어드나요?",
+      "parts": [
+        {
+          "explanation": "상품명의 한글 음절에서 초성을 계산해 검색 가능한 표현을 늘립니다. 첫 검색 시 색인을 준비해 이후 입력에서 다시 사용할 수 있습니다.",
+          "repo": "ryucho7.github.io",
+          "path": "june-city/desk.js",
+          "start": 3,
+          "code": "let modelData,seed=0,rain=false,engine,answer='',queryText='',storePage=0,filterArea=0,aiBusy=false;\nconst initial=s=>[...s].map(ch=>'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'[Math.floor((ch.charCodeAt(0)-44032)/588)]||ch).join('');\nfunction searchItems(text){\n // 상품명·분류·초성의 부분 문자열을 역색인해 여러 검색어의 교집합을 구한다.\n if(!searchIndex){\n  searchIndex=new Map();"
+        },
+        {
+          "explanation": "검색 표현의 부분 문자열을 키로 두고 해당 메뉴 번호를 집합으로 보관합니다. 공백으로 나눈 검색어를 하나씩 적용하면서 공통으로 남는 후보만 유지합니다.",
+          "repo": "ryucho7.github.io",
+          "path": "june-city/desk.js",
+          "start": 9,
+          "code": "  menu.forEach(([name,price,desc],i)=>{\n   for(const value of [name,desc,initial(name)].map(s=>s.replaceAll(' ',''))){\n    for(let n=0;n<value.length;n++)for(let m=n+1;m<=value.length;m++){\n     const k=value.slice(n,m);if(!searchIndex.has(k))searchIndex.set(k,new Set());searchIndex.get(k).add(i)\n    }\n   }\n  })\n }\n return text.trim().split(/\\s+/).reduce((xs,k)=>!k?xs:xs.filter(i=>searchIndex.get(k)?.has(i)),menu.map((_,i)=>i))\n}"
+        }
+      ],
+      "question": "첫 검색어의 결과가 1·2번, 다음 검색어의 결과가 2·3번이면요?",
+      "right": "2번만 남는다",
+      "wrong": "1·2·3번 모두 남는다",
+      "why": "reduce 안의 필터는 이전 단계에서 남은 목록만 검사합니다. 여러 검색어의 교집합입니다."
+    },
+    "83": {
+      "goal": "예약만 한 주문과 결제한 주문의 취소는 무엇이 다를까요?",
+      "parts": [
+        {
+          "explanation": "예약만 한 건은 잡아 둔 재고를 돌려줍니다. 이미 결제된 건은 결제 기록까지 되돌리는 경로를 탑니다. 두 경우 모두 본인 주문이며 허용된 상태여야 합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/city.py",
+          "start": 212,
+          "code": "        elif task=='confirm':\n            require(state=='reserved' and o['until']>now,'예약이 만료됐습니다.')\n            payment(db,p,w,o,actor,now,changes)\n        elif task=='cancel':\n            require(o['actor']==actor and state in ('reserved','paid'),'접수 전 본인 주문만 취소할 수 있습니다.')\n            if state=='reserved':\n                replenish(w,o)\n                o.update(state='cancel',updated=now)\n            else:\n                payment(db,p,w,o,actor,now,changes,True)"
+        },
+        {
+          "explanation": "시험에서는 예약 후 시간을 310초 전진시키고 늦은 승인을 시도합니다. 거절된 뒤 재고가 원래의 18개로 복원됐는지 확인합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/test_city.py",
+          "start": 50,
+          "code": "    def test_expired(self):\n        r=self.call('reserve',**self.params)\n        with patch.object(city,'clock',return_value=city.clock()+310000):\n            with self.assertRaises(pay.Refused):\n                self.call('confirm',id=r['id'],stage='reserved',method='card')\n            self.assertEqual(self.call('state')['board']['stock'][0],18)"
+        }
+      ],
+      "question": "만료 시각과 승인 검사 시각이 정확히 같으면 승인되나요?",
+      "right": "기한이 남지 않아 거절된다",
+      "wrong": "같은 시각까지는 승인된다",
+      "why": "기한이 현재보다 커야 한다는 조건을 사용합니다. 화면의 초 단위 카운트다운만으로 승인 여부를 판단할 수 없습니다."
+    },
+    "84": {
+      "goal": "스냅숏을 복사하고도 조회 전환이 막히는 이유는요?",
+      "parts": [
+        {
+          "explanation": "cursor 이후 로그를 새 형식에 반영하고 처리 위치를 옮깁니다. 전환할 때는 남은 로그가 없고 두 버전에서 추출한 금액이 같아야 합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/citylab.py",
+          "start": 110,
+          "code": "        elif step=='sync':\n            require(d['dst'],'스냅숏이 필요합니다.')\n            for k,v in d['log'][d['cursor']:]:\n                d['dst'][k]=dict(won=v,unit='KRW')\n            d['cursor']=len(d['log'])\n        elif step in ('switch','rollback'):\n            require(d['src'] and d['lag']==0 and d['src']=={k:r['won'] for k,r in d['dst'].items()},'변경분을 반영하고 금액을 대조하세요.')\n            d['active']='v2' if step=='switch' else 'v1'\n        else:\n            require(False)\n        d['lag']=len(d['log'])-d['cursor']"
+        },
+        {
+          "explanation": "테스트는 스냅숏 후에 판매를 추가해 첫 전환을 실패시킵니다. 동기화 이후 같은 전환이 성공하고 다른 참여자의 실습에는 영향이 없는지 대조합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/test_city.py",
+          "start": 83,
+          "code": "    def test_migrate(self):\n        for i,step in enumerate(['init','snapshot','write']):\n            self.call('practice',action='migrate',step=step,labRev=i)\n        with self.assertRaises(pay.Refused):\n            self.call('practice',action='migrate',step='switch',labRev=3)\n        self.call('practice',action='migrate',step='sync',labRev=3)\n        self.call('practice',action='migrate',step='switch',labRev=4)\n        self.assertEqual(self.call('lab')['lab']['move']['active'],'v2')\n        self.assertEqual(self.call('lab',self.kitchen)['lab']['move']['active'],'v1')"
+        }
+      ],
+      "question": "남은 로그가 0이지만 한 주문의 원 단위 금액이 다릅니다. 전환할까요?",
+      "right": "금액 대조가 실패하므로 중단한다",
+      "wrong": "로그만 모두 처리하면 된다",
+      "why": "처리 위치와 데이터 일치는 각각 확인합니다. 화면은 CDC 과정을 재현한 격리 모형입니다."
+    },
+    "85": {
+      "goal": "준비된 Pod 수가 목표와 같으면 새 버전 배포도 성공했을까요?",
+      "parts": [
+        {
+          "explanation": "모형은 원하는 개수 desired와 준비된 개수 ready를 구분합니다. 장애로 수가 줄면 조정 단계에서 다시 맞추지만 버전 전환은 별도 조건입니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/citylab.py",
+          "start": 121,
+          "code": "    elif op=='cluster':\n        d=lab['pods']\n        step=p.get('step')\n        if step=='scale':\n            d['desired']=5 if d['desired']==3 else 3\n        elif step=='kill':\n            d['ready']=max(0,d['ready']-1)\n        elif step=='reconcile':\n            d['ready']=d['desired']\n            if d['candidate'] and not d['failed']:\n                d.update(version=d['candidate'],candidate=0)"
+        },
+        {
+          "explanation": "후보의 준비 실패는 failed에 남습니다. 복귀는 후보와 실패 표시를 정리하고 기존 버전을 유지합니다. 변경 이력에는 당시 준비 수와 버전이 기록됩니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/citylab.py",
+          "start": 132,
+          "code": "        elif step in ('upgrade','bad'):\n            d.update(candidate=d['version']+1,failed=int(step=='bad'))\n        elif step=='rollback':\n            d.update(candidate=0,failed=0)\n        else:\n            require(False)\n        d['history']=([dict(step=step,at=now,ready=d['ready'],version=d['version'])]+d['history'])[:8]"
+        }
+      ],
+      "question": "기존 버전 3개가 정상이고 후보 준비가 실패했습니다. 조정 후 버전은요?",
+      "right": "기존 버전 유지",
+      "wrong": "준비 수가 맞으므로 후보로 교체",
+      "why": "후보가 있으면서 실패하지 않았을 때만 버전을 갱신합니다. 이 화면에서 실제 클러스터가 변경되지는 않습니다."
+    },
+    "86": {
+      "goal": "브라우저에서 잰 시간과 서버가 기록한 시간이 왜 다를까요?",
+      "parts": [
+        {
+          "explanation": "브라우저는 요청을 보내기 직전부터 JSON을 읽은 뒤까지의 경과 시간을 측정합니다. 호출 종류와 응답 코드도 같은 표본에 남깁니다.",
+          "repo": "ryucho7.github.io",
+          "path": "june-city/city.js",
+          "start": 44,
+          "code": "async function call(data){\n const t=performance.now(),r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12500),body:JSON.stringify({op:'city',key,...data})});\n const body=await r.json();\n measured=measured.concat({task:data.task,ms:Math.round(performance.now()-t),at:now(),status:r.status}).slice(-60);\n if(!r.ok)throw Object.assign(Error(body.reason||'서버 응답을 확인하세요.'),{status:r.status});\n return body"
+        },
+        {
+          "explanation": "서버 기록에는 처리 시간 외에 사건 순번, 주문 번호, 이전 상태와 이후 상태가 있습니다. 같은 주문과 단계를 찾은 후 두 시간을 비교합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/city.py",
+          "start": 294,
+          "code": "def trace_row(w,before,o,event,task,now,elapsed):\n    \"\"\"공개 주문의 트랜잭션 전후만 보관한다. 지갑 키와 결제 식별값은 노출하지 않는다.\"\"\"\n    source=before or fresh(now)\n    prev=next((r['state'] for r in source['orders'] if r['no']==event['order']),'')\n    return dict(id=secrets.token_hex(16),seq=w['rev'],at=now,task=task,compute=round(elapsed,2),\n                order=event['order'],stage=event['state'],prev=prev,amount=event['amount'],channel=event['channel'],\n                net=[source['net'],w['net']],stock=w['stock'][:],prior=source['stock'][:],\n                active=sum(x['state'] not in ('done','cancel','expired') for x in w['orders']))"
+        }
+      ],
+      "question": "브라우저 240ms에서 서버 90ms를 뺀 150ms는 무엇일까요?",
+      "right": "측정 구간 차이로 아직 분리되지 않은 시간",
+      "wrong": "정확히 DB 잠금 대기 시간",
+      "why": "추적 번호로 구간을 더 나눠야 전송, 대기, 본문 처리 비용을 설명할 수 있습니다."
+    },
+    "87": {
+      "goal": "모델을 설치하지 않아도 운영 도우미를 쓸 수 있을까요?",
+      "parts": [
+        {
+          "explanation": "질문과 문서의 글자 조합이 얼마나 겹치는지 비교해 관련 절차를 고릅니다. 원장 정보와 최근 기록을 합쳐 생성 요청보다 먼저 근거를 표시합니다.",
+          "repo": "ryucho7.github.io",
+          "path": "june-city/desk.js",
+          "start": 148,
+          "code": " const grams=s=>new Set(s.toLowerCase().replace(/\\s/g,'').split('').map((c,i,x)=>c+(x[i+1]||'')));\n const q=grams(queryText);\n const refs=guide.map(([title,body],i)=>({body,i,score:[...grams(title+body)].filter(s=>q.has(s)).length})).sort((a,b)=>b.score-a.score).slice(0,2);\n const info='원장 '+w.rev+' · 발행 '+(pipe.sent??'미확인')+' · 단말 대기 '+queue.length+' · 현재 주문 '+w.orders.length+'건';\n const logs=w.events.slice(0,4).map(e=>'#'+e.seq+' '+stages[e.state]+' '+time(e.at)).join(' / ');\n const text=context+info+'\\n'+logs+'\\n'+refs.map(r=>'['+(r.i+1)+'] '+r.body).join('\\n');\n function show(s){answer=s;if($('opsAnswer'))$('opsAnswer').textContent=s}\n show(text);if(!generate)return;"
+        },
+        {
+          "explanation": "생성을 선택한 경우에만 기기 지원 여부를 확인하고 모델을 불러옵니다. 사용할 수 없으면 앞서 찾은 근거를 다시 보여 줍니다.",
+          "repo": "ryucho7.github.io",
+          "path": "june-city/desk.js",
+          "start": 156,
+          "code": " aiBusy=true;\n try{\n  if(!navigator.gpu||!await navigator.gpu.requestAdapter())throw Error();\n  if(!engine){\n   const ml=await import('./engine.js');\n   engine=await ml.CreateMLCEngine('Qwen2.5-0.5B-Instruct-q4f16_1-MLC',{initProgressCallback:x=>show('모델 준비 '+Math.floor(x.progress*100)+'%\\n'+text)})\n  }\n  const r=await engine.chat.completions.create({messages:[{role:'system',content:'한국어로, 제공된 근거 번호를 인용하고 읽기 전용 확인 절차만 두 문장으로 설명하세요. 미확정 거래 실행을 권하지 마세요.'},{role:'user',content:queryText+'\\n근거\\n'+text}],temperature:.1,max_tokens:180});\n  show('기기 내 AI 답변 · 원문과 대조하세요.\\n'+r.choices[0].message.content+'\\n\\n'+text)\n }catch{show('모델 또는 WebGPU를 사용할 수 없어 검색 근거만 표시합니다.\\n'+text)}"
+        }
+      ],
+      "question": "기기가 WebGPU를 지원하지 않으면 어떤 정보가 남나요?",
+      "right": "검색한 매뉴얼과 가상 로그",
+      "wrong": "생성 모델이 없으니 아무 내용도 없다",
+      "why": "검색 결과는 모델이 준비되기 전에도 만들어집니다. 이 학습 페이지 자체는 모델을 내려받지 않습니다."
+    },
+    "88": {
+      "goal": "문법이 다른 세 주문을 어떻게 같은 상품으로 읽을까요?",
+      "parts": [
+        {
+          "explanation": "XML에서는 버전에 맞는 두 태그를 찾고 고정 길이 전문은 앞 세 자리와 뒤 두 자리로 나눕니다. 두 경로는 상품 번호와 수량 범위를 검사하는 줄에서 합쳐집니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/partner.py",
+          "start": 27,
+          "code": "        elif fmt=='xml':\n            require('<!' not in text and '<?' not in text and '&' not in text,'단순 주문 요소만 입력하세요.',400)\n            root=xml.fromstring(text)\n            require(root.tag=='order' and sorted(x.tag for x in root)==sorted([a,b]),'주문 요소가 다릅니다.',400)\n            sku,qty=int(root.findtext(a)),int(root.findtext(b))\n        else:\n            require(re.fullmatch('[0-9]{5}',text) and version=='v1','고정 길이는 V1의 숫자 다섯 자리입니다.',400)\n            sku,qty=int(text[:3]),int(text[3:])\n        require(0<=sku<len(city.CATALOG) and 1<=qty<=6,'상품은 0~9, 수량은 1~6입니다.',400)\n    except (ValueError,TypeError,KeyError,xml.ParseError):\n        raise Refused('업체 본문 또는 필드 매핑이 일치하지 않습니다.',400)\n    return [sku,qty,0]"
+        },
+        {
+          "explanation": "테스트는 JSON까지 포함한 세 입력이 모두 [2, 1, 0]이 되는지 확인합니다. 같은 키가 두 번 들어와 어느 상품인지 모호한 JSON은 거절하는지도 봅니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/test_evolve.py",
+          "start": 35,
+          "code": "    def test_adapter(self):\n        \"\"\"세 문법은 같은 SKU로 변환되며 중복 필드와 XML 선언은 거부한다.\"\"\"\n        for fmt,v,p in [('json','v1','{\"sku\":2,\"qty\":1}'),('xml','v2','<order><product>2</product><count>1</count></order>'),('fixed','v1','00201')]:\n            self.assertEqual(partner.normalize(fmt,v,p),[2,1,0])\n        for fmt,p in [('json','{\"sku\":0,\"sku\":1,\"qty\":1}'),('xml','<!DOCTYPE order><order/>'),('fixed','00199')]:\n            with self.assertRaises(e.Refused):\n                partner.normalize(fmt,'v1',p)"
+        }
+      ],
+      "question": "V1 고정 길이 주문 00201을 변환하면요?",
+      "right": "상품 2를 1개 주문",
+      "wrong": "상품 0을 201개 주문",
+      "why": "앞 세 자리 002와 뒤 두 자리 01을 각각 정수로 바꿉니다. 맨 끝의 0은 추가 옵션이 없다는 뜻입니다."
+    },
+    "89": {
+      "goal": "필드 이름이 그대로인데 왜 20개 호출이 달라졌을까요?",
+      "parts": [
+        {
+          "explanation": "앱 10개와 업체 20개 중 세 번째마다 한 번씩만 store를 넣습니다. 이전 가격과 매장 기본값을 기대 결과로 고정해야 새 구현이 잘못 바뀌어도 테스트가 알아챕니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/partner.py",
+          "start": 44,
+          "code": "    rows=[]\n    for i in range(30):\n        client=('앱 '+str(i+1)) if i<10 else '업체 '+str(i-9)\n        request=dict(sku=i%10,qty=1)\n        if i%3==0:\n            request['store']=1\n        # V1 기대값은 고정해 가격·기본값이 바뀌어도 실제 응답과 동시에 바뀌지 않게 한다.\n        golden=[3500,4800,3200,11500,4300,7900,9500,4000,2800,6200]\n        expected=dict(amount=golden[i%10],state='paid',store=1)\n        rows_in=city.adapt(dict(channel='market',table=request.get('store',1),\n                         lines=[dict(sku=request['sku'],count=request['qty'],extra=0)]))\n        actual=dict(amount=sum(city.CATALOG[k][1]*n for k,n,_ in rows_in),state='paid',store=request.get('store',1))"
+        },
+        {
+          "explanation": "매장 기본값을 바꾸면 store를 생략한 20개 호출이 영향을 받습니다. 테스트는 이 상태에서 새 조회로 전환하는 요청도 거절되는지 확인합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/test_evolve.py",
+          "start": 70,
+          "code": "    def test_rollback(self):\n        \"\"\"기본값 변경은 과거 호출을 차단하고 신구 금액 차이는 즉시 0%로 복구한다.\"\"\"\n        self.call('schema',mode='default')\n        self.assertEqual(self.call()['contract']['blocked'],20)\n        with self.assertRaises(e.Refused):\n            self.call('shift')\n        self.call('schema',mode='v2')"
+        }
+      ],
+      "question": "새 가격표로 기대 금액까지 매번 계산한다면 무엇을 놓칠까요?",
+      "right": "의도하지 않은 가격 변경",
+      "wrong": "store를 생략한 요청 수",
+      "why": "예상값과 실제값이 같은 가격표를 읽으면 가격이 바뀌어도 함께 움직입니다. 기준값은 이전 계약에서 별도로 보관합니다."
+    },
+    "90": {
+      "goal": "조회 전환이 100%까지 갔어도 되돌릴 수 있을까요?",
+      "parts": [
+        {
+          "explanation": "같은 주문의 저장 금액과 할인 전 금액에서 할인을 뺀 값을 비교합니다. 주문별로 차이를 기록하고 한 건이라도 다르면 후보 응답 비율을 0으로 바꿉니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/partner.py",
+          "start": 88,
+          "code": "    diffs=[]\n    candidate=[]\n    for r in source:\n        old=r['amount'] if r['state'] not in ('expired','reserved','cancel') else 0\n        new=r['gross']-r['discount'] if r['state'] not in ('expired','reserved','cancel') else 0\n        if drift and not candidate:\n            new+=100\n        if new!=old:\n            diffs.append([r['no'],old,new])\n        candidate.append([r['no'],old,new])\n    pct=0 if diffs else percent\n    # 100개의 가상 조회를 분할하고 응답에 사용한 구현을 기록한다.\n    replies=[candidate[i%len(candidate)][2 if i<pct else 1] for i in range(100)]"
+        },
+        {
+          "explanation": "호환되는 버전으로 5%, 20%, 50%, 100%를 차례로 통과한 뒤 오류를 주입합니다. 마지막 검증은 후보 응답 비율이 다시 0인지 확인합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/test_evolve.py",
+          "start": 76,
+          "code": "        self.call('schema',mode='v2')\n        for expected in (5,20,50,100):\n            self.call('shift')\n            self.assertEqual(self.call()['phase'],expected)\n        self.call('shift',fault=True)\n        self.assertEqual(self.call()['phase'],0)"
+        }
+      ],
+      "question": "한 주문은 100원 많고 다른 주문은 100원 적다면요?",
+      "right": "전환 비율을 0으로 돌린다",
+      "wrong": "총액이 같으니 유지한다",
+      "why": "합계를 내기 전에 각 행의 old와 new를 비교합니다. 두 오차가 상쇄돼도 diffs에는 두 건이 남습니다."
+    },
+    "91": {
+      "goal": "인덱스를 바꿔 빨라졌다는 결론을 어디까지 내릴 수 있을까요?",
+      "parts": [
+        {
+          "explanation": "첫 결과를 기준으로 매 실행 결과를 확인한 후 밀리초 단위로 시간을 저장합니다. 정렬한 표본에서 백분위수를 뽑으므로 평균이 비슷해도 느린 실행이 보입니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/cityops/database.py",
+          "start": 55,
+          "code": "def perf(name,fn,n=30):\n    result=fn()\n    runs=[]\n    for i in range(n):\n        t=time.perf_counter()\n        assert fn()==result\n        runs.append((time.perf_counter()-t)*1000)\n    return dict(name=name,n=n,ms=[round(sorted(runs)[math.ceil(n*k)-1],4) for k in (.5,.95,.99)],\n                tps=round(1000/statistics.mean(runs),1),value=str(result))"
+        },
+        {
+          "explanation": "같은 합계 쿼리에서 매장 일치 조건을 먼저, 번호 범위 조건을 다음으로 두는 인덱스를 실험합니다. 가격 포함, 추가 인덱스, VACUUM ANALYZE, 반복 횟수도 함께 바뀝니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/cityops/database.py",
+          "start": 78,
+          "code": "        q='select sum(price) from june_bench where shop=23 and id>'+str(size//2)\n        run('조건 인덱스 없음',q,10)\n        c.execute('create index june_idx on june_bench(id,shop)')\n        run('번호 → 매장',q,10)\n        c.execute('drop index june_idx')\n        c.execute('create index june_idx on june_bench(shop,id) include(price)')\n        c.execute('create unique index june_no on june_bench(id)')\n        c.execute('vacuum analyze june_bench')\n        run('매장 → 번호',q,30)"
+        }
+      ],
+      "question": "이 결과만으로 열 순서 하나의 성능 효과를 알 수 있나요?",
+      "right": "다른 조건을 고정해 다시 비교해야 한다",
+      "wrong": "같은 SQL이므로 열 순서만의 효과다",
+      "why": "각 설정에서 결과가 같은지 서로 대조하고 데이터와 캐시 상태, 반복 수를 맞춥니다. 열 순서를 제외한 조건도 같아야 원인을 좁힐 수 있습니다."
+    },
+    "92": {
+      "goal": "조회 요청이 몰릴 때 가상 결제의 자리를 어떻게 남겨 둘까요?",
+      "parts": [
+        {
+          "explanation": "브라우저 모형에서 다섯 건마다 한 건을 우선 처리 대상으로 만듭니다. 보호를 켜면 일반 요청의 진입을 먼저 제한하고 대기열 앞쪽에 우선 요청을 둡니다.",
+          "repo": "ryucho7.github.io",
+          "path": "june-city/opsviews.js",
+          "start": 47,
+          "code": "   for(let j=0;j<(t<100?rate/10:0);j++){\n    const priority=j%5===0;\n    if(guard&&(!tokens||window.length>=130||q.length>=80)&&!priority){drop++;continue}\n    if(guard&&!priority){tokens--;window.push(t)}\n    if(q.length>=(guard?100:500)){drop++;continue}\n    q.push({priority,t})\n   }\n   if(guard)q.sort((a,b)=>b.priority-a.priority);"
+        },
+        {
+          "explanation": "한 번에 쓸 수 있는 12칸 중 일반 조회는 8칸까지만 씁니다. 조회 실패가 누적되면 잠시 캐시 응답을 사용합니다. 여기서 paid는 모형이 처리한 건수입니다.",
+          "repo": "ryucho7.github.io",
+          "path": "june-city/opsviews.js",
+          "start": 56,
+          "code": "   // 결제에 독립 슬롯을 배정하고 조회 의존성이 실패하면 일정 시간 캐시 결과를 사용한다.\n   let slots=guard?12:bad?4:12;\n   let browse=guard?8:slots;\n   for(let k=0;k<slots&&q.length;k++){\n    if(!q[0].priority&&!browse)break;\n    const job=q.shift();\n    if(!job.priority)browse--;\n    if(job.priority)paid++;\n    else if(guard&&t<until)cache++;\n    else if(bad){fail++;if(guard&&fail%3===0){until=t+10;breaks++}}\n    latency.push((t-job.t+1)*100)"
+        }
+      ],
+      "question": "보호 중 대기열이 100건으로 가득 차면 새 우선 요청은요?",
+      "right": "최종 한도에서 거절된다",
+      "wrong": "항상 맨 앞에 들어간다",
+      "why": "일반 요청에만 적용되는 조건을 통과한 뒤에도 공통 길이 검사가 남아 있습니다. 우선순위에도 대기열의 물리적 한도가 적용됩니다."
+    },
+    "93": {
+      "goal": "백업 이후에 추가한 두 행은 어떻게 복구를 확인할까요?",
+      "parts": [
+        {
+          "explanation": "기본 백업을 검증한 다음 두 행을 더 넣습니다. 정렬한 조회 결과를 before에 담고 복구 지점에 june93이라는 이름을 붙입니다. 백업 시점과 목표 시점이 다릅니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/cityops/database.py",
+          "start": 21,
+          "code": "    query='select id,amount from june_dr order by id'\n    c.execute('create table june_dr(id int primary key, amount int);insert into june_dr values(1,3500)')\n    container('pg_basebackup','-D','/var/lib/postgresql/restore','-U','postgres','-X','stream','-c','fast')\n    container('pg_verifybackup','/var/lib/postgresql/restore')\n    c.execute('insert into june_dr values (2,6500),(3,4000)')\n    before=c.execute(query).fetchall()\n    c.execute(\"select pg_create_restore_point('june93')\")"
+        },
+        {
+          "explanation": "별도 복구 인스턴스에서 같은 쿼리를 실행해 전체 행을 비교합니다. 손상 상태에는 한 행만 남았다는 실험 조건까지 확인한 후에 검증 결과를 반환합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/cityops/database.py",
+          "start": 48,
+          "code": "    with connect(28432) as r:\n        data=r.execute(query).fetchall()\n    assert data==before and len(lost)==1\n    return dict(before=before,lost=lost,recovered=data,rto=round(time.perf_counter()-start,3),\n                diff=0,verified=True,digest=hashlib.sha256(json.dumps(data).encode()).hexdigest())"
+        }
+      ],
+      "question": "기본 백업만 복원해 첫 행만 보이면 성공일까요?",
+      "right": "목표 지점까지 WAL 재생이 더 필요하다",
+      "wrong": "백업 검증을 통과했으므로 성공이다",
+      "why": "기본 백업 이후 추가된 두 행은 변경 기록인 WAL을 따라가야 복원됩니다. 세 행의 번호와 금액을 모두 비교합니다."
+    },
+    "94": {
+      "goal": "주문 한 건이 바꾼 재고만 어떻게 찾을까요?",
+      "parts": [
+        {
+          "explanation": "이전 장부에서 같은 주문 번호의 상태를 찾고, 순매출 두 값과 상품별 재고 사본을 순번과 함께 남깁니다. prior와 stock에서 같은 상품 칸을 비교해 변화를 읽습니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/city.py",
+          "start": 294,
+          "code": "def trace_row(w,before,o,event,task,now,elapsed):\n    \"\"\"공개 주문의 트랜잭션 전후만 보관한다. 지갑 키와 결제 식별값은 노출하지 않는다.\"\"\"\n    source=before or fresh(now)\n    prev=next((r['state'] for r in source['orders'] if r['no']==event['order']),'')\n    return dict(id=secrets.token_hex(16),seq=w['rev'],at=now,task=task,compute=round(elapsed,2),\n                order=event['order'],stage=event['state'],prev=prev,amount=event['amount'],channel=event['channel'],\n                net=[source['net'],w['net']],stock=w['stock'][:],prior=source['stock'][:],\n                active=sum(x['state'] not in ('done','cancel','expired') for x in w['orders']))"
+        },
+        {
+          "explanation": "테스트는 공개 보드에서 합계와 재고를 확인하면서 비공개 식별 필드가 빠졌는지도 확인합니다. 공개 보드와 추적 기록은 각각 살펴봐야 합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/test_city.py",
+          "start": 33,
+          "code": "        board=self.call('state')['board']\n        self.assertEqual(board['net'],21000)\n        self.assertEqual(board['stock'][0],12)\n        self.assertEqual(len(self.call('lab')['actual']),6)\n        self.assertNotIn('bill',board['orders'][0])\n        self.assertNotIn('actor',board['orders'][0])"
+        }
+      ],
+      "question": "기록에 커밋 전 계산 시간이 있으면 외부 전달까지 끝났을까요?",
+      "right": "외부 수신 기록을 추가로 확인해야 한다",
+      "wrong": "계산 시간에 수신 확인도 포함된다",
+      "why": "compute는 장부 변경을 계산한 시간입니다. 처리 순번을 이용해 후속 소비 단계의 기록과 연결해야 전달 여부를 판단할 수 있습니다."
+    },
+    "95": {
+      "goal": "장애 기록에서 검토 요청까지 어떤 근거가 전달될까요?",
+      "parts": [
+        {
+          "explanation": "선택한 주문, 최근 경보, 분산 처리 연결 상태를 따로 적습니다. 연결을 확인하지 못한 경우에는 미확인으로 표시하고 마지막 처리 순번을 덧붙입니다.",
+          "repo": "ryucho7.github.io",
+          "path": "june-city/opsviews.js",
+          "start": 139,
+          "code": " function evidence(d,s){\n  const t=picked(s),alert=d.logs.find(l=>l.alert);\n  return ['[A] '+(t?'기록 '+t.seq+' · 주문 '+(t.order||'없음')+' · '+(stages[t.stage]||t.stage)+' · 매출 증감 '+won(t.amount):'최근 상세 기록 없음'),\n   '[B] '+(alert?'운영 주의 · '+time(alert.at)+' '+status(alert.outcome):'최근 내 운영 경보 없음'),\n   '[C] '+(live?'분산 처리 연결됨':'분산 처리 실시간 상태 미확인')+' · 마지막 처리 순번 '+(pipe.processed??'미확인'),\n   '[D] 원장과 수신 확인을 대조하고, 미확정 거래는 실행 전 담당자 검토가 필요합니다.'].join('\\n')+'\\n'\n }"
+        },
+        {
+          "explanation": "상담에는 근거를 전달하고 인계 버튼은 앞 132자만 초안에 담아 협업 화면을 엽니다. 긴 기록은 잘릴 수 있어 제출 전에 원문과 대조해야 합니다.",
+          "repo": "ryucho7.github.io",
+          "path": "june-city/evolve.js",
+          "start": 175,
+          "code": "  if(a==='code')return popup('배포 코드 · '+id,'<pre>'+esc((await read('source'))[id])+'</pre>');\n  if(a==='event')return popup('커밋 이벤트',obj(w.events.find(r=>r.seq===V.picked(s).seq)));\n  if(a==='guide'||a==='ai')return consult(a==='ai',V.evidence(d,s));\n  if(a==='pdf')return report();\n  if(a==='handoff'){s.draft=V.evidence(d,s).slice(0,132)+' 검토 요청';return go('ops-team')}"
+        }
+      ],
+      "question": "인계 버튼을 누른 직후 서버 변경이 실행됐을까요?",
+      "right": "검토용 초안이 만들어진 상태다",
+      "wrong": "자동으로 복구 명령을 보낸 상태다",
+      "why": "handoff 분기는 draft에 값을 넣고 화면을 전환합니다. 검토 요청을 제출하거나 실제 조치를 취하는 동작은 별개입니다."
+    },
+    "96": {
+      "goal": "같은 두 곳을 방문해도 순서에 따라 거리가 달라질까요?",
+      "parts": [
+        {
+          "explanation": "일방통행이 있는 가상의 도로에서는 같은 구간도 방향마다 길이가 다를 수 있습니다. 출발지 S로 돌아오는 마지막 구간을 합산합니다.",
+          "code": "// 출발지에서 두 지점을 거쳐 돌아오는 거리(km)\nconst km = {S: {A: 3, B: 6}, A: {B: 2, S: 4}, B: {A: 3, S: 5}};\nfunction distance([a, b]) {\n  return km.S[a] + km[a][b] + km[b].S;\n}"
+        },
+        {
+          "explanation": "방문 순서별 합계와 두 값 중 작은 값을 배열에 담습니다. 여기서는 두 곳만 방문하므로 두 순서를 모두 비교할 수 있습니다.",
+          "code": "// 방문 순서가 두 가지일 때 두 합계를 비교한다.\nconst ab = distance([\"A\", \"B\"]);\nconst ba = distance([\"B\", \"A\"]);\nconst result = [ab, ba, Math.min(ab, ba)];"
+        }
+      ],
+      "result": [
+        10,
+        13,
+        10
+      ],
+      "question": "S에서 출발해 A, B를 거쳐 S로 돌아오면 몇 km일까요?",
+      "right": "10km",
+      "wrong": "5km",
+      "why": "3 + 2 + 5 = 10입니다. 5km는 출발지로 돌아오는 구간을 빠뜨린 거리입니다."
+    },
+    "97": {
+      "goal": "선반에 8개가 보이면 8개를 전부 약속해도 될까요?",
+      "parts": [
+        {
+          "explanation": "실물 수량과 이미 다른 주문에 배정한 수량을 나눠 적습니다. 추가 주문을 받을 때는 실물에서 예약 수량을 제외합니다.",
+          "code": "// 예약 상품은 출고 전까지 선반에 남아 있다.\nconst shelf = {onHand: 8, reserved: 3};\nfunction available(item) {\n  return item.onHand - item.reserved;\n}"
+        },
+        {
+          "explanation": "예약된 상품을 출고하면 실물과 예약이 같은 수만큼 줄어듭니다. 차이가 유지되는지 확인합니다. 두 값은 이 예제 안에서만 바뀝니다.",
+          "code": "// 기존 예약 중 2개를 출고한 뒤 가용 수량을 비교한다.\nconst shipped = {onHand: shelf.onHand - 2,\n                 reserved: shelf.reserved - 2};\nconst result = [available(shelf), available(shipped)];"
+        }
+      ],
+      "result": [
+        5,
+        5
+      ],
+      "question": "이미 예약된 2개를 출고한 직후 추가로 받을 수 있는 수량은요?",
+      "right": "5개",
+      "wrong": "3개",
+      "why": "실물은 6개, 남은 예약은 1개입니다. 실물만 줄이면 예약된 상품을 두 번 빼게 됩니다."
+    },
+    "98": {
+      "goal": "해지한 다음에 예약 메시지가 도착하면 출금될까요?",
+      "parts": [
+        {
+          "explanation": "도착한 예약 번호를 현재 구독의 ticket과 대조합니다. 번호가 다르거나 해지 상태면 지갑을 열기 전에 돌아갑니다. 예약보다 이르거나 너무 늦은 경우도 따로 처리합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/evolve.py",
+          "start": 69,
+          "code": "    old=city.keydoc(db,key)\n    d=deepcopy(old)\n    sub=d.get('sub',{})\n    if ticket!=sub.get('ticket') or not sub.get('active'):\n        return\n    if now<sub['due']:\n        raise RuntimeError('아직 결제 시각 전입니다.')\n    previous,w=wallet(db,actor,now)\n    changes=[]\n    sub.update(ticket='',due=0)\n    if now>old['sub']['due']+300000:\n        outcome='지연 만료'\n        sub.update(active=False)\n    elif w['cash']<sub['price'] or (sub['fault'] and not sub['retry']):\n        outcome='첫 승인 거절' if sub['fault'] and not sub['retry'] else '잔액 부족'\n        sub.update(active=not sub['retry'],retry=True)"
+        },
+        {
+          "explanation": "같은 메시지를 두 번씩 전달하면서 첫 실패 후 5,000원, 재시도 후 4,000원을 확인합니다. 해지 뒤 남은 메시지까지 처리한 후 잔액을 한 번 더 봅니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/test_evolve.py",
+          "start": 98,
+          "code": "    def test_renew(self):\n        \"\"\"첫 회 실패 후 재시도, 중복 SQS, 해지 후 늦은 도착에도 한 번만 출금된다.\"\"\"\n        self.call('link',account=0,consent=True)\n        self.call('transfer',src=0,dst=2,amount=5000)\n        self.call('subscribe',fault=True)\n        for value in (5000,4000):\n            self.now+=60000\n            msg=self.timers.pop(0)\n            e.renew(self.db,msg)\n            e.renew(self.db,msg)\n            self.assertEqual(self.call()['cash'],value)\n        self.call('unsubscribe')\n        self.now+=60000\n        e.renew(self.db,self.timers.pop(0))\n        self.assertEqual(self.call()['cash'],4000)"
+        }
+      ],
+      "question": "마지막 예약 메시지까지 처리하고 남는 가상 잔액은요?",
+      "right": "4,000원",
+      "wrong": "3,000원",
+      "why": "성공한 한 회차에만 1,000원이 반영됩니다. 큐에서 메시지를 꺼낸 횟수와 실제 출금 횟수를 분리해 검증합니다."
+    },
+    "99": {
+      "goal": "같은 가격의 가상 주문은 어떤 순서로 정렬할까요?",
+      "parts": [
+        {
+          "explanation": "세 주문의 도착 순서와 가격을 분리합니다. 실제 거래와 연결되지 않은 정렬 연습입니다.",
+          "code": "// 가상 매수 대기열의 입력 순번을 함께 기록한다.\nconst orders = [\n  {id: \"A\", price: 10, seq: 1},\n  {id: \"B\", price: 12, seq: 2},\n  {id: \"C\", price: 12, seq: 3}\n];"
+        },
+        {
+          "explanation": "가격 차이가 0이면 두 번째 비교식이 쓰입니다. 배열을 복사하고 정렬해서 원래 도착 순서와 나란히 대조할 수 있습니다.",
+          "code": "// 높은 가격을 우선하고 동점이면 작은 순번을 우선한다.\nconst queue = [...orders].sort((a, b) =>\n  b.price - a.price || a.seq - b.seq\n);\nconst result = queue.map(order => order.id);"
+        }
+      ],
+      "result": [
+        "B",
+        "C",
+        "A"
+      ],
+      "question": "가격이 같은 B와 C 중 먼저 오는 주문은요?",
+      "right": "B",
+      "wrong": "C",
+      "why": "B의 순번 2가 C의 순번 3보다 작습니다. 가장 일찍 들어온 A는 가격이 낮아 두 주문 뒤에 옵니다."
+    },
+    "100": {
+      "goal": "가상 계좌에서 지갑으로 옮긴 금액을 어떻게 검산할까요?",
+      "parts": [
+        {
+          "explanation": "두 계좌와 지갑을 합친 배열을 복사해 한쪽에서 빼고 다른 쪽에 더합니다. 이체 전후 총합과 실제 지갑 분개 결과가 모두 맞아야 계좌 잔액을 갱신합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/evolve.py",
+          "start": 116,
+          "code": "    a,b=p.get('src'),p.get('dst')\n    require(type(a) is int and type(b) is int and a!=b and all(i==2 or i in (0,1) and d['linked'][i] for i in (a,b)),'연결에 동의한 다른 계좌를 선택하세요.')\n    n=pay.amount(p.get('amount'),50000)\n    prev,w=wallet(db,actor,now)\n    before=d['accounts']+[w['cash']]\n    after=before[:]\n    require(before[a]>=n,'출금 가능 금액이 부족합니다.')\n    after[a]-=n\n    after[b]+=n\n    if 2 in (a,b):\n        post(actor,prev,w,changes,'bankin' if b==2 else 'bankout',p['token'],now,after[2]-before[2])\n    require(sum(before)==sum(after) and w['cash']==after[2],'이체 대사 실패',500)\n    d['accounts']=after[:2]"
+        },
+        {
+          "explanation": "동일한 요청을 재전송한 경우, 같은 번호로 금액을 바꾼 경우, 계좌 연결 동의를 철회한 경우를 차례로 검사합니다. 세 상황은 결과가 서로 다릅니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/test_evolve.py",
+          "start": 83,
+          "code": "    def test_bank(self):\n        \"\"\"같은 이체는 재전송해도 한 번만 기록하며 동의 철회는 즉시 적용한다.\"\"\"\n        self.call('link',account=0,consent=True)\n        kw=dict(src=0,dst=2,amount=5000,token='c'*32,rev=1)\n        self.call('transfer',**kw)\n        self.assertTrue(self.call('transfer',**kw)['replay'])\n        with self.assertRaises(e.Refused):\n            self.call('transfer',**dict(kw,amount=9000))\n        self.assertEqual(self.call()['cash'],5000)\n        self.call('transfer',src=2,dst=0,amount=5000)\n        self.call('link',account=0,consent=False)\n        with self.assertRaises(e.Refused):\n            self.call('transfer',src=0,dst=2,amount=100)\n        self.assertEqual(self.call()['accounts'],[30000,50000])"
+        }
+      ],
+      "question": "같은 요청 번호로 5,000원을 보낸 뒤 9,000원으로 바꾸면요?",
+      "right": "다른 내용이므로 거절한다",
+      "wrong": "차액 4,000원만 더 보낸다",
+      "why": "재전송으로 인정하려면 원래 이체 내용까지 같아야 합니다. 테스트는 거절 뒤에도 지갑에 5,000원만 남았는지 확인합니다."
+    },
+    "101": {
+      "goal": "상담 내용 대신 변경 순번만 알리는 이유는 무엇일까요?",
+      "parts": [
+        {
+          "explanation": "현재 상담방이 만료되지 않았고 요청자가 참여자 목록에 있는지 확인합니다. 연결을 등록할 때뿐 아니라 상담을 다시 열 때도 현재 상태를 확인할 수 있습니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/evolve.py",
+          "start": 132,
+          "code": "def current(db,d,actor,now):\n    if d['room']:\n        room=city.keydoc(db,'thread:'+d['room'])\n        if room.get('until',0)>now and actor in room.get('members',[]):\n            return room\n    return {}\n\n\ndef watch(db,p,cid):\n    \"\"\"WS 알림에는 내용이나 초대 키를 싣지 않는다. 읽기는 다시 구성원 검증을 거친다.\"\"\"\n    actor=identity(p)\n    now=city.clock()\n    d=city.keydoc(db,'ops:'+actor) or fresh()\n    require(current(db,d,actor,now),'상담 참여 후 연결하세요.',403)"
+        },
+        {
+          "explanation": "상대방에게 유효한 연결이 있으면 notice에 순번만 담아 보냅니다. 알림을 받은 화면은 새 내용을 읽기 위해 현재 권한으로 다시 조회합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/evolve.py",
+          "start": 277,
+          "code": "    for peer in peers:\n        conn=city.keydoc(db,'socket:'+peer)\n        if conn.get('until',0)>now:\n            send(conn['cid'],dict(notice=seq))"
+        }
+      ],
+      "question": "알림을 받고 조회하기 전에 방이 만료됐다면요?",
+      "right": "현재 방 조회 결과가 비어 있다",
+      "wrong": "알림을 받았으니 내용을 계속 읽는다",
+      "why": "current는 until과 구성원 여부를 함께 검사합니다. 과거에 받은 순번으로 방의 유효 기간을 연장할 수 없습니다."
+    },
+    "102": {
+      "goal": "반려 전 열어 둔 화면에서 수정본을 승인할 수 있을까요?",
+      "parts": [
+        {
+          "explanation": "요청에 담긴 버전과 저장된 버전을 먼저 비교합니다. 기안하면 버전이 올라가고, 검토자는 대기 중인 문서에만 승인 또는 반려 결정을 남깁니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/evolve.py",
+          "start": 189,
+          "code": "    if task in ('request','decide'):\n        doc=r['doc']\n        require(p.get('version')==doc.get('version',0),'최신 문서를 다시 확인하세요.')\n        if task=='request':\n            require(owner and doc.get('state')!='대기','기안 권한 또는 처리 상태를 확인하세요.',403)\n            r['doc']=dict(version=doc.get('version',0)+1,text=clean(p.get('text')),state='대기',at=now)\n        else:\n            require(not owner and doc.get('state')=='대기' and type(p.get('approve')) is bool,'다른 검토자만 처리할 수 있습니다.',403)\n            doc.update(state='승인' if p['approve'] else '반려',decision=now)\n        r['history']=([dict(r['doc'],role=role,time=now)]+r['history'])[:12]"
+        },
+        {
+          "explanation": "작성자의 자기 승인과 검토자의 오래된 버전 승인을 각각 거절하는지 확인합니다. 마지막에는 검토자가 수정된 2판을 승인해 상태가 바뀌는지 봅니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/test_evolve.py",
+          "start": 125,
+          "code": "        self.call('request',room=room,text='대사',version=0)\n        with self.assertRaises(e.Refused):\n            self.call('decide',room=room,version=1,approve=True)\n        self.call('decide','b',room=room,version=1,approve=False)\n        self.call('request',room=room,text='수정',version=1)\n        with self.assertRaises(e.Refused):\n            self.call('decide','b',room=room,version=1,approve=True)\n        self.call('decide','b',room=room,version=2,approve=True)\n        self.assertEqual(self.call()['thread']['doc']['state'],'승인')"
+        }
+      ],
+      "question": "검토자가 1판을 반려한 뒤 작성자가 다시 기안했습니다. 어떤 버전으로 승인하나요?",
+      "right": "수정된 2판을 다시 읽고 승인",
+      "wrong": "기존 1판 화면에서 그대로 승인",
+      "why": "역할이 맞아도 검토했던 내용이 바뀌었습니다. 버전 비교로 검토자가 보지 못한 변경을 실수로 승인하는 일을 막습니다."
+    },
+    "103": {
+      "goal": "예산 정책이 일치한다는 표시는 어디까지 보장할까요?",
+      "parts": [
+        {
+          "explanation": "이 실습의 검사는 자원 변경이 있는 계획을 중단합니다. 출력된 정책을 기동 제어 코드와 비교하고 공개용 파일도 같은 값인지 확인합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/cityops/policy.py",
+          "start": 9,
+          "code": "plan=json.load(sys.stdin)\nif plan.get('resource_changes'):\n    raise SystemExit('자원 변경은 이 계획에 허용되지 않습니다.')\nobj=plan['planned_values']['outputs']['policy']['value']\nif obj!=dict(nodes=sorted(meter.RATE),limit=meter.LIMIT,fx=meter.KRW,extra=meter.EXTRA,\n             storage=meter.FIXED//96000,guarded=True):\n    raise SystemExit('기동 정책과 Terraform 계획이 다릅니다.')\ntarget=Path(__file__).with_name('policy.json')\nif '--write' in sys.argv:\n    target.write_text(json.dumps(obj,indent=2,sort_keys=True)+'\\n',encoding='utf-8',newline='\\n')\nif obj!=json.loads(target.read_text(encoding='utf-8')):\n    raise SystemExit('공개 정책을 다시 생성하세요.')"
+        },
+        {
+          "explanation": "화면에서는 조회한 서버 목록과 예산 설정을 공개 정책과 대조합니다. 예약 추정액과 남은 예산은 그 시점의 관측값으로 표시됩니다.",
+          "repo": "ryucho7.github.io",
+          "path": "june-city/opsviews.js",
+          "start": 124,
+          "code": " function cloud(d,f,policy){\n  const alerts=d.logs.filter(l=>l.alert),b=f?.budget;\n  const match=b&&policy.limit===b.limit&&f.guarded===policy.guarded&&b.enabled&&f.nodes.map(n=>n.id).sort().join()===policy.nodes.join();\n  return pair(panel('AWS 공동 예산',b?`<div class=\"bar\">${tag(b.month+' KST')}${tag(match?'Terraform 계획 일치':'구성 확인 필요')}</div><p>모든 체험 서버의 고정비와 기동 예약 추정치입니다. AWS 실제 청구액과 다를 수 있습니다.</p>\n   ${metrics([['월 목표',won(b.limit)],['예약 추정',won(b.reserved)],['남은 예산',won(b.left)]])}\n   <progress value=\"${b.reserved}\" max=\"${b.limit}\" aria-label=\"월 예산 사용 추정\"></progress>"
+        }
+      ],
+      "question": "계획 검사가 통과되면 실제 서버가 새로 만들어지나요?",
+      "right": "설정 사이의 일치만 확인한다",
+      "wrong": "계획대로 서버를 자동 생성한다",
+      "why": "검사 스크립트에는 자원 적용 단계가 없습니다. 실제 기동 상태와 최종 청구액을 판단하려면 각각 별도 근거가 필요합니다."
+    },
+    "104": {
+      "goal": "최근 경고가 없으면 이전 장애도 없었다고 볼 수 있을까요?",
+      "parts": [
+        {
+          "explanation": "기록할 때마다 순번을 올리고 최신 사건을 맨 앞에 넣습니다. 마지막 슬라이스가 보관 범위를 최근 36건으로 제한합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/evolve.py",
+          "start": 31,
+          "code": "def record(d,now,task,outcome,role='본인',alert=False):\n    d['rev']+=1\n    d['logs']=([dict(at=now,task=task,outcome=outcome,role=role,alert=alert,seq=d['rev'])]+d['logs'])[:36]"
+        },
+        {
+          "explanation": "업체 지연, 격리, 자동 복귀, 호환 중단 같은 결과에 경고 표시를 붙입니다. 경고를 해석할 때는 작업 이름과 처리 결과를 함께 읽어야 합니다.",
+          "repo": "orderflow",
+          "path": "street/SharedFlow/evolve.py",
+          "start": 266,
+          "code": "    record(d,now,task,out['outcome'],role,out['outcome'] in ('invalid','timeout','isolated','자동 복귀','호환 중단'))\n    changes.extend([city.put(name,old,d),city.put(key,{},dict(sig=sig,result={k:v for k,v in out.items() if k!='invite'}),now+DAY)])"
+        }
+      ],
+      "question": "경고 한 건 뒤에 정상 사건이 36건 쌓이면 그 경고는요?",
+      "right": "최근 목록에서 밀려난다",
+      "wrong": "경고이므로 영구 보존된다",
+      "why": "전체 사건을 합쳐 36건만 남깁니다. 경고가 보이지 않더라도 보관 범위 이전의 사건 유무까지 알 수는 없습니다."
+    },
+    "105": {
+      "goal": "3D 지도를 과거로 돌리면 장부도 바뀔까요?",
+      "parts": [
+        {
+          "explanation": "선택한 기록의 재고와 주문 상태를 지도에 넘깁니다. 물류 핀에는 재고 합계, 진행 핀에는 그 시점의 진행 건수, 카페 핀에는 첫 상품 재고를 표시합니다.",
+          "repo": "ryucho7.github.io",
+          "path": "june-city/evolve.js",
+          "start": 88,
+          "code": "   const t=V.picked(s);\n   $('twinHost').hidden=false;\n   twin??=window.juneTown('twinHost');\n   if(!twin){$('twinHost').textContent='WebGL 사용이 필요합니다.';return}\n   twin.show(t?{stock:t.stock,orders:[{state:t.stage}]}:w,live);\n   // 지도 핀에 선택 시점의 품목별 재고와 현재 선택한 이벤트를 표시한다.\n   const pins=$('twinHost').querySelectorAll('.pin');\n   if(t&&pins.length===9){\n    pins[2].textContent='물류 '+t.stock.reduce((a,b)=>a+b,0);\n    pins[4].textContent='진행 '+t.active;\n    pins[6].textContent='카페 '+t.stock[0];\n    pins[8].textContent=t.adapter?'마트 #'+t.order:'마트';"
+        },
+        {
+          "explanation": "최신순 기록을 뒤집어 오래된 순번부터 선택합니다. 타이머는 선택 순번을 바꾸고 화면을 다시 그립니다. 기록 사이의 실제 시간 차이와 재생 간격은 다릅니다.",
+          "repo": "ryucho7.github.io",
+          "path": "june-city/evolve.js",
+          "start": 168,
+          "code": "  if(a==='play'){\n   if(s.play){stop();return paint()}\n   const list=V.traces().reverse();let i=0;\n   s.play=true;s.seq=list[0].seq;paint();\n   animation=setInterval(()=>{if(++i>=list.length){stop()}else s.seq=list[i].seq;paint()},1500);\n   return\n  }"
+        }
+      ],
+      "question": "원래 10분 간격으로 들어온 두 사건은 어떻게 보이나요?",
+      "right": "정해진 재생 간격으로 이어진다",
+      "wrong": "실제 10분을 기다린다",
+      "why": "타이머는 1.5초마다 다음 기록을 선택합니다. 이 과정에는 주문을 재실행하거나 과거 잔액을 원장에 쓰는 호출이 없습니다."
+    }
+  }
+}
