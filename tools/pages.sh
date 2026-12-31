@@ -56,6 +56,8 @@ publish_lesson 백엔드_전체_학습목차.html study.html
 node tools/build-lessons.cjs "$RUNNER_TEMP/site/lessons"
 publish_lesson 29단계_통합_기술면접_질문과_답변.html interview.html
 publish_lesson 30단계_배포_대기와_긴급_복구.html direct.html
+# 앞 단계의 학습 본문에 같은 질문 은행의 문항을 연결한다.
+node tools/early-interviews.cjs "$RUNNER_TEMP/site"
 # 기본 주소에는 포트폴리오를, /cafe-3d/에는 기존 3D 체험을 게시한다.
 node cafe-3d/publish.cjs "$RUNNER_TEMP/site/cafe-3d" --home
 # 개인 체험과 별도 경로로 배포하고 공통 3D 자산은 기존 파일을 참조한다.

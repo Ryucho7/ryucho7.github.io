@@ -63,7 +63,7 @@ for(const [name,slug] of Object.entries(names)){
       .replace('실제 소스 파일 링크까지 사용하려면 저장소를 같은 폴더 구조로 복제해 주세요.','GitHub 소스 링크는 인터넷에 연결해 열어 주세요.');
     if(!body.includes('class="interview"'))throw Error('상단 메뉴 확인 필요 '+name);
     if(slug==='index.html')body=body.replace('<section id="part0"',
-      '<div class="study-links"><a href="../interview.html#q81">백엔드 면접 255문제</a><a href="../study.html">전체 학습 목차 · 1~105단계</a><a href="../study.html#s15">15단계부터 이어 보기</a></div><section id="part0"');
+      '<div class="study-links"><a href="../interview.html#q81">백엔드 면접 270문제</a><a href="../study.html">전체 학습 목차 · 1~105단계</a><a href="../study.html#s15">15단계부터 이어 보기</a></div><section id="part0"');
   }
   if(slug==='study.css')body+='\n/* 게시본에서도 좁은 화면에서는 전체 목차와 인쇄를 함께 유지한다. */\n'+
     '.toolbar,.toolbar .right,.study-links{flex-wrap:wrap}.toolbar .interview,.study-links a{display:inline-flex;min-height:48px;align-items:center;color:var(--teal);font-weight:700}.study-links{display:flex;gap:0 24px;margin:16px 0}.toolbar .interview:hover{text-decoration:underline}'+
