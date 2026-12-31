@@ -94,6 +94,10 @@
    const stamp=[w.rev,me.n,me.shop,me.role].join('-');
    if($('orders').dataset.stamp===stamp)return;
    $('orders').dataset.stamp=stamp;
+   // 식당 카운터는 주문을 처리하는 자리에서 대기 손님도 바로 호출한다.
+   const first=w.line[0];
+   html('calls',me.shop===1&&first?`<div class="line row"><b>식당 대기 ${w.line.length}팀 · ${first.no}번 ${first.name}</b>
+     ${me.role==='cashier'?`<button data-action="call" data-no="${first.no}">호출하기</button>`:remaining(first.until)}</div>`:'');
    const open=all('#orders details[open]').map(e=>e.parentNode.id);
    const focus=document.activeElement,container=focus.closest('.order')?.id;
    html('orders',[...w.orders.filter(o=>o.due),...w.orders.filter(o=>!o.due)].map(order).join('')||

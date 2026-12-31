@@ -1,0 +1,6 @@
+<!-- 개인 매장과 공동 매장에 같은 고양이 탭 아이콘을 쓴다. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+ <rect width="24" height="24" rx="6" fill="#08614e"/>
+ <path fill="#ffcb83" d="M3 11V3l5 3q4-1 8 0l5-3v8C25 24-1 24 3 11Z"/>
+ <path d="M8 12v1m8-1v1m-5 2 1 .7 1-.7" stroke="#37261c" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+</svg>

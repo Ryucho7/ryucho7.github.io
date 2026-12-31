@@ -59,7 +59,8 @@ window.sharedVisitors=({scene,group,box,cyl,ball,shade,label,pack,camera,gap})=>
       do{
         const side=pos>1?-1:1;
         a.x=p.shop*gap+x+side*[0,1,-1,2,-2,3,-3][k%7]*1.91;
-        a.z=z+Math.floor(k/7)*1.87;
+        // 식당 앞 야외 테이블을 피해서 입구·테라스 방문자는 의자 앞 통로에 세운다.
+        a.z=(p.shop&&(pos===1||pos===2)?5.42:z)+Math.floor(k/7)*1.87;
         k++;
       }while(k<128&&others.some(o=>Math.abs(.946*(o.x-a.x)-.324*(o.z-a.z))<1.62&&Math.abs(o.z-a.z)<2.5));
       others.push(a);occupied.set(p.shop,others);
