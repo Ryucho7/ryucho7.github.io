@@ -1,5 +1,9 @@
 # Ryucho7 · 카페의 하루
 
+[3D 스마트 금융센터](https://ryucho7.github.io/?finance=live) · [금융 실습](https://ryucho7.github.io/finance/) · [학습 60단계](https://ryucho7.github.io/finance/guide.html) · [면접 문답 120개](https://ryucho7.github.io/finance/guide.html?view=qa)
+
+[금융센터 구현과 실행](https://github.com/Ryucho7/orderflow/tree/main/finance)에서 가상 입출금과 송금, 지갑 결제, 정산 대사, 위험 심사를 체험합니다. 카페와 식당의 주문, 주차·충전 요금, 모의 예매 및 입고·공장 비용을 별도 금융 장부로 읽습니다. 금융 실습의 환불은 원본 매장과 예매를 변경하지 않습니다.
+
 [3D 스마트시티](https://ryucho7.github.io/?city=live) · [도시 실습](https://ryucho7.github.io/smart-city/) · [학습 60단계](https://ryucho7.github.io/smart-city/guide.html) · [면접 문답 120개](https://ryucho7.github.io/smart-city/guide.html?view=qa)
 
 [스마트시티 구현과 실행](https://github.com/Ryucho7/orderflow/tree/main/smart-city)에서 매장 주문을 주차 할인에 반영하고 충전, 공연장 입장과 귀가를 체험합니다. 같은 브라우저의 본사에서 현황을 보고, 공연 전후의 발주 수요와 버스 증차 효과를 비교할 수 있습니다.

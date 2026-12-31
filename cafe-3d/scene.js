@@ -590,6 +590,119 @@ function createCafe(canvas) {
   // 서쪽 산업단지. 창고 앞에 트럭을 세우고 발주 공급처와 매장까지 이어진 도로를 놓는다.
   // 산업단지 안의 설비를 처음 입장할 때만 만든다. 원래 매장과 같은 빛과 정사영 카메라를 쓴다.
   // 도심은 광장에 입장할 때만 구성한다. 장식 건물과 도로는 정적으로 합치고 차량과 보행자만 움직인다.
+  // 독립된 금융센터에 금고와 다섯 창구를 둔다. 금액과 조명은 확정한 실습 장부에서만 바꾼다.
+  const bankX=179;
+  let banking=false,branch=null,deskIndex=0;
+  function buildBank(){
+    const room=group(scene,bankX,0,0),shell=group(room);
+    const ivy='#10594f',pine='#163e3d',brass='#e4ad54',shine='#ffd880',marble='#f7e4ba',
+      linen='#fff7df',oak='#ae6340',night='#233c49',clay='#cc6341',metal='#77969b',aqua='#7dd4bc';
+    const signs=['예금','송금','지갑','정산','심사'],lamps=[],bars=[],staff=[];
+    box(shell,'#82a67e',0,-.46,-4,60,.58,54);
+    for(let i=-6;i<=6;i++){
+      const h=5+(i*i+3)%7;
+      box(shell,i%2?'#87aeac':'#719a9b',i*3.1,h/2,-12,2.86,h,3,.09);
+      for(let k=0;k<6;k++)box(shell,'#bad5cc',i*3.1,h-.7-k*.92,-10.47,2.36,.46,.04);
+    }
+    box(shell,marble,0,0,.5,17.4,.44,11.7,.18);
+    for(let i=-7;i<=7;i++)for(let j=-2;j<=4;j++)
+      box(shell,(i+j)%2?'#ecd8b6':'#f8eace',i*1.1,.22,j*1.2,1.08,.06,1.18);
+    // 후면의 아치형 금고와 금괴 선반
+    box(shell,ivy,0,3.33,-3.9,16.5,6.55,.6,.15);
+    for(const x of [-7.7,-2.73,2.73,7.7]){
+      cyl(shell,linen,x,3.28,-3.26,.25,5.85,.31);
+      for(const y of [.56,5.97])cyl(shell,brass,x,y,-3.26,.39,.34);
+    }
+    box(shell,pine,0,6.26,-3.4,17,.46,1.35,.12);
+    box(shell,brass,0,6,-3.4,16.8,.09,1.22);
+    label(shell,'FLOW    BANK',linen,0,6.32,-2.695,5.6,.44);
+    const disc=(p,x,y,z,r,d,c)=>{const o=cyl(p,c,x,y,z,r,d,r,48);o.rotation.x=Math.PI/2;return o};
+    disc(shell,0,3.15,-3.41,2.49,.38,brass);
+    disc(shell,0,3.15,-3.16,2.28,.36,night);
+    disc(shell,0,3.15,-2.95,2.04,.11,pine);
+    for(let j=0;j<3;j++){
+      box(shell,oak,0,1.8+j*.74,-2.64,2.85,.09,.47);
+      for(let k=-2;k<=2;k++)box(shell,k%2?shine:brass,k*.49,2.04+j*.74,-2.65,.45,.32,.32,.05);
+    }
+    const hinge=group(room,-2.14,3.15,-2.34),door=group(hinge,2.14,0,0);
+    disc(door,0,0,0,2.07,.34,metal);disc(door,0,0,.19,1.88,.15,pine);disc(door,0,0,.28,1.56,.14,ivy);
+    const wheel=group(door,0,0,.44);
+    for(let i=0;i<12;i++){
+      const a=i*Math.PI/6;
+      disc(door,1.73*cos(a),1.73*sin(a),.3,.068,.05,shine);
+      if(!(i%2)){
+        rod(wheel,brass,[0,0,0],[1.18*cos(a),1.18*sin(a),0],.065);
+        ball(wheel,shine,1.18*cos(a),1.18*sin(a),0,.11);
+      }
+    }
+    disc(wheel,0,0,.04,.43,.2,shine);label(wheel,'₩',pine,0,.01,.15,.57,.56);
+    // 뒤쪽의 두 전광판은 실제 잔액과 보류 수를 보여 준다.
+    function board(x,title){
+      box(shell,brass,x,3.83,-3.25,3.94,2,.4,.13);
+      box(shell,night,x,3.83,-3,3.71,1.78,.14,.08);
+      label(shell,title,aqua,x,4.24,-2.91,2.84,.35);
+      return label(room,'0',linen,x,3.58,-2.9,3.38,.62);
+    }
+    const walletBoard=board(-5.16,'가상 지갑'),pendingBoard=board(5.16,'심사 보류');
+    function write(obj,text){
+      const tex=obj.material.map,canvas=tex.image,ctx=canvas.getContext('2d'),{width:w,height:h}=canvas;
+      ctx.clearRect(0,0,w,h);ctx.fillStyle=linen;ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.font='bold '+Math.round(h*.8)+'px Arial, sans-serif';ctx.fillText(text,w/2,h*.54,w*.98);tex.needsUpdate=true;
+    }
+    for(const sign of [-1,1]){
+      for(let i=0;i<6;i++)box(shell,oak,sign*(3.24+i*.75),1.31,-3.29,.14,1.9,.15);
+      for(const z of [-.8,4.74]){
+        const x=7.52*sign;
+        cyl(shell,clay,x,.73,z,.54,.93,.36);
+        cyl(shell,oak,x,1.5,z,.086,.8);
+        for(let i=-1;i<=1;i++)ball(shell,i?'#66aa6f':'#46875a',x+i*.32,1.95-Math.abs(i)*.34,z,.51,.72,.55);
+      }
+    }
+    // 다섯 창구에 테두리 조명, 직원, 모니터, 금액 단말기를 놓는다.
+    for(let i=0;i<5;i++){
+      const x=(i-2)*2.71;
+      box(shell,pine,x,.86,1.98,2.59,1.24,1.19,.09);
+      box(shell,ivy,x,.9,2.59,2.25,.84,.07,.05);
+      box(shell,oak,x,1.53,1.98,2.69,.2,1.38,.055);
+      lamps.push(box(room,shine,x,1.38,2.63,2.43,.08,.06,.018));
+      label(shell,signs[i],linen,x,.92,2.645,1.1,.42);
+      const teller=group(room,x+.3,0,.98);
+      staff.push(teller);
+      cyl(teller,i%2?night:ivy,0,1.48,0,.27,.86,.44);
+      ball(teller,'#f7c194',0,2.15,0,.385,.405,.38);
+      ball(teller,i%2?oak:'#503830',0,2.33,-.063,.41,.29,.4);
+      for(let s of [-1,1]){
+        ball(teller,night,s*.144,2.12,.35,.036,.053,.04,8);
+        rod(teller,linen,[s*.29,1.77,0],[s*.34,1.63,.46],.104);
+      }
+      box(shell,night,x-.48,1.98,1.96,.84,.58,.11,.04);
+      box(shell,metal,x-.48,1.7,1.96,.12,.34,.14);
+      box(shell,brass,x+.48,1.67,2.22,.7,.09,.4,.03);
+      const pad=group(room,x,.28,3.75);
+      for(let j=0;j<5;j++)bars.push(box(pad,brass,(j-2)*.32,.04,0,.28,.13,.63,.04));
+    }
+    // 1층의 투명 이송로는 잔액을 바꾸지 않는 시각적 안내다.
+    for(let side of [-1,1])rod(shell,brass,[-5.5,.39,4.84+side*.22],[5.5,.39,4.84+side*.22],.04);
+    const carrier=group(room,0,.52,4.84);
+    for(let i=0;i<4;i++)cyl(carrier,shine,0,i*.072,0,.27,.063);
+    for(let i=0;i<3;i++)box(shell,marble,0,.13-i*.12,6.1+i*.4,7.5,.22,.6,.04);
+    pack(shell,false);
+    let clock=0,active=0,doorGoal=0,open=0,danger=false;
+    function show(index,s){
+      active=index;doorGoal=index===0||index===3 ? .83 : 0;
+      if(s){write(walletBoard,s.wallet.toLocaleString('ko-KR')+'원');write(pendingBoard,s.hold+'건');danger=s.hold>0}
+      lamps.forEach((o,i)=>o.material=mat(i===4&&danger?clay:i===active?shine:metal));
+      bars.forEach((o,j)=>o.material=mat(Math.floor(j/5)===active?brass:'#c5b799'));
+    }
+    function tick(dt){
+      clock+=dt;open+=(doorGoal-open)*(dt?1-Math.exp(-dt*3):1);
+      hinge.rotation.y=-open;wheel.rotation.z=open*2;
+      carrier.position.x=dt?5.36*sin(clock*.64):(active-2)*2.68;
+      staff.forEach((o,i)=>o.rotation.y=dt&&i===active?sin(clock*1.4)*.22:0);
+      bars.forEach((o,j)=>{o.position.y=Math.floor(j/5)===active ? .2+.08*sin(clock*3+j):.04});
+    }
+    return {room,show,tick};
+  }
   const metroX=118;
   let district=null,metro=false,districtTab=0;
   function buildDistrict(){
@@ -1152,6 +1265,13 @@ function createCafe(canvas) {
       const pane=document.getElementById('hqRoom').getBoundingClientRect();
       const bottom=pane.width>=width-1;
       const w=bottom?width:width-pane.width,free=bottom?height-pane.height:height;
+      if(banking){
+        const size=deskIndex===0?18.7:15.1,tilt=.39;
+        const scale=Math.max(size*.67/Math.max(1,free),size/Math.max(1,w)),offset=(height-free)*scale/2;
+        const cx=deskIndex===0?0:(deskIndex-2)*1.45;
+        target=[bankX+cx+(width-w)*scale/2,2.62-offset*cos(tilt),.33+offset*sin(tilt),height*scale,0,tilt];
+        dirty=true;return;
+      }
       if(metro){
         const [cx,z,size,tilt]=[[-4,1.55,17,.6],[-5,.05,14.7,.46],[0,-1,30,.92],[0,-1.65,14,.39],[1.5,.7,21,.77]][districtTab];
         const scale=Math.max(size*.67/Math.max(1,free),size/Math.max(1,w));
@@ -1329,6 +1449,7 @@ function createCafe(canvas) {
     }
     clouds.forEach((g,i)=>g.position.x=(i-5)*7+sin(t*.076)*1.6);
     verge.visible=v>.24&&h>13;
+    if(banking){branch.tick(still?0:dt);if(!still)dirty=true}
     if(metro){district.tick(still?0:dt);if(!still)dirty=true}
     if(inPlant&&factoryScene.tick(still?0:dt)&&!still)dirty=true;
     street.animate(ts,still);
@@ -1339,6 +1460,14 @@ function createCafe(canvas) {
     events(rows,now,seats){street.sync(shop,rows,now,seats);dirty=true},
     dataFloor(index){displays.forEach((s,i)=>s.visible=i===index);dirty=true},
     ride(m){if(courier&&room){setRide(m);lightPosition();compose()}},
+    finance(index,summary){
+      if(!industrial||!room)return;
+      const first=!banking;
+      if(!branch)branch=buildBank();
+      banking=true;deskIndex=index;focusX=bankX;branch.room.visible=true;
+      branch.show(index,summary);lightPosition();compose();
+      if(first)now=target.slice();
+    },
     district(index,snapshot){
       if(!industrial||!room)return;
       const first=!metro;
@@ -1355,6 +1484,8 @@ function createCafe(canvas) {
     },
     freight(x){if(industrial&&room){freight(x);lightPosition();compose()}},
     headquarters(active,inside=false,dc=false,delivery=false,industry=false){
+      if(banking)now[0]+=depot-bankX;
+      banking=false;if(branch)branch.room.visible=false;
       if(metro)now[0]+=depot-metroX;
       metro=false;if(district)district.block.visible=false;
       if(inPlant)now[0]+=depot-plantX;

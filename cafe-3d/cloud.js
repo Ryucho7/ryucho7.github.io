@@ -145,6 +145,37 @@ window.StreetCloud=(()=>{
       localStorage.setItem(cityKey,JSON.stringify(next));return true;
     });
   }
-  return {relay,read,bridge,festival,appendCity,journal,receive,production,advance,get expired(){return expired},event:event=>call('event',{event}),
+  // 결제 원장은 브라우저별 기존 방과 함께 만료한다. 기존 매장과 도시 저장 형식은 바꾸지 않는다.
+  const financeKey='finance.v1.'+owner.room;
+  function finance(){
+    try{
+      const data=JSON.parse(localStorage.getItem(financeKey)??'[]');
+      return Array.isArray(data)&&data.length<=1600&&data.every(r=>Array.isArray(r)&&r.length===3&&
+        typeof r[0]==='string'&&/^[a-z]{1,12}$/.test(r[0])&&r.slice(1).every(n=>Number.isSafeInteger(n)&&n>=0))?data:null;
+    }catch{return null}
+  }
+  async function appendFinance(before,after,current){
+    if(!navigator.locks||!Array.isArray(after)||after.length<=before.length||after.length>1600)return false;
+    return navigator.locks.request(financeKey,()=>{
+      if(expired||owner.until<=Date.now()||!current())return false;
+      const prefix=JSON.stringify(before);
+      if(JSON.stringify(finance())!==prefix||JSON.stringify(after.slice(0,before.length))!==prefix)return false;
+      localStorage.setItem(financeKey,JSON.stringify(after));return true;
+    });
+  }
+  async function ticketOrdinal(code){
+    // 하나의 방을 공유한 탭이 동시에 열려도 같은 예매에는 같은 익명 순번을 쓴다.
+    const key=financeKey+'.aliases';
+    return navigator.locks.request(key,()=>{
+      if(expired||owner.until<=Date.now())throw Error();
+      const items=JSON.parse(localStorage.getItem(key)??'[]');
+      if(!Array.isArray(items))throw Error();
+      const index=items.indexOf(code);
+      if(index>=0)return index+1;
+      if(items.length>=500)throw Error();
+      items.push(code);localStorage.setItem(key,JSON.stringify(items));return items.length;
+    });
+  }
+  return {relay,read,bridge,ticketOrdinal,finance,appendFinance,festival,appendCity,journal,receive,production,advance,get expired(){return expired},event:event=>call('event',{event}),
     trace:(shop,id)=>call('trace',{shop,id}),statement:()=>call('statement')};
 })();

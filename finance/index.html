@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>스마트 금융센터 · 가상 장부 실습</title>
+<link rel="stylesheet" href="style.css"><script defer src="/cafe-3d/qr.js"></script><script defer src="app.js"></script></head>
+<body>
+<!-- 공개 금융 실습에는 계좌 번호와 인증값을 입력하는 칸을 두지 않는다. -->
+<header><a href="/?finance=live" target="_top">← 3D 금융센터</a><strong>FLOW BANK</strong></header>
+<main>
+<nav id="floors" aria-label="금융 창구"></nav>
+<div class="source"><span id="source">가상 장부 연결 중</span><button id="sample" hidden>예제 사용</button><button id="reset" hidden>예제 초기화</button></div>
+<h1 id="title">금융센터</h1>
+<p id="notice" role="status"></p><button id="retry" hidden>장부 다시 조회</button>
+<section class="console" id="output" aria-label="장부 현황"></section>
+<div class="amount"><label for="won">실습 금액</label><input id="won" value="10000" type="text" inputmode="numeric" maxlength="6" autocomplete="off" aria-describedby="amountHint"><span>원</span></div>
+<p id="amountHint" class="note">1~500,000 사이의 정수만 입력하세요.</p>
+<div id="actions"></div>
+<p class="note" id="help"></p>
+<section id="records" aria-label="거래 이력"></section>
+<footer><a id="guide" target="_blank" rel="noopener">12단계 가이드 ↗</a><a id="qa" target="_blank" rel="noopener">면접 문답 24개 ↗</a><a id="git" target="_blank" rel="noopener">GitHub ↗</a></footer>
+<p class="note">가상 자금 전용입니다. 실제 송금이나 청구는 발생하지 않습니다. 실습 환불은 원래 주문·예매·재고에 영향을 주지 않습니다.</p>
+</main>
+</body></html>
