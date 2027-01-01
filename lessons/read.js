@@ -2,19 +2,6 @@
 'use strict';
 (()=>{
 const $=s=>document.querySelector(s);
-// 본문 URL을 바꾸지 않고 14단계와 15단계 사이의 디렉터리만 전환한다.
-$('#jump').onchange=e=>{
-  const n=e.target.value;
-  location.href=Number(n)<15?'../order-study/'+n.padStart(2,'0')+'.html':'../lessons/'+n+'.html';
-};
-for(const button of document.querySelectorAll('[data-answer]')){
-  button.onclick=()=>{
-    const right=button.dataset.answer==='true';
-    for(const b of document.querySelectorAll('[data-answer]'))b.setAttribute('aria-pressed',String(b===button));
-    $('#feedback').textContent=right?'정답입니다.':'다시 생각해 보세요.';
-    $('#reason').hidden=false;
-  };
-}
 // 각 구간을 따로 열어 보거나 해설만 이어 읽는다. 복습 문항의 열림 상태는 건드리지 않는다.
 const toggle=$('#toggleSteps');
 if(toggle){
@@ -31,6 +18,21 @@ if(toggle){
   sync();
 }
 
+// 세부 실습은 접기만 제공하며 본편 단계와 진도를 공유하지 않는다.
+if(!$('#jump'))return;
+// 본문 URL을 바꾸지 않고 14단계와 15단계 사이의 디렉터리만 전환한다.
+$('#jump').onchange=e=>{
+  const n=e.target.value;
+  location.href=Number(n)<15?'../order-study/'+n.padStart(2,'0')+'.html':'../lessons/'+n+'.html';
+};
+for(const button of document.querySelectorAll('[data-answer]')){
+  button.onclick=()=>{
+    const right=button.dataset.answer==='true';
+    for(const b of document.querySelectorAll('[data-answer]'))b.setAttribute('aria-pressed',String(b===button));
+    $('#feedback').textContent=right?'정답입니다.':'다시 생각해 보세요.';
+    $('#reason').hidden=false;
+  };
+}
 // 기존 진도 배열에서 현재 단계만 변경한다. 다른 탭과 뒤로 가기에서 저장된 최신 진도를 다시 읽는다.
 const done=$('#done'), key='ryucho7:study:steps:v1', step=document.body.dataset.step;
 function progress(){

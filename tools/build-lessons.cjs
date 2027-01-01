@@ -1,6 +1,7 @@
 // 15~105단계 학습서. 빌드 시 외부 저장소에 접속하지 않고 검토한 공개 발췌문만 쓴다.
 'use strict';
 const fs=require('node:fs'), path=require('node:path'), assert=require('node:assert/strict');
+const {sourceLines,walkthrough}=require('./walkthrough.cjs');
 const notes=require('./note-controls.cjs');
 const root=path.join(__dirname,'..');
 const read=file=>fs.readFileSync(path.join(root,file),'utf8').replaceAll('\r\n','\n');
@@ -58,47 +59,6 @@ for(const n of steps){
     }).join('');
 }
 
-// 원본 들여쓰기와 줄바꿈은 복사할 때도 유지하고, 긴 줄은 화면에서만 접는다.
-function highlight(line){
-  const tokens=/(#.*|\/\/.*|'[^']*'|"[^"]*"|\b(?:const|let|var|function|if|else|elif|return|for|in|of|new|def|try|except|raise|assert|with|class|public|static|void|private|async|await|from|import|and|or|not|None|True|False|true|false|null)\b)/g;
-  return line.split(tokens).map((s,i)=>i%2
-    ? `<span class="${/^(#|\/\/)/.test(s)?'comment':/^['"]/.test(s)?'literal':'keyword'}">${escape(s)}</span>` : escape(s)).join('');
-}
-// 실행 순서와 파일에 적힌 순서가 다른 장도 있다. 원고가 지정한 순서로
-// 발췌 안의 실제 행을 가져와 표시하고, 줄이 범위를 벗어나면 게시를 멈춘다.
-function sourceLines(lines, start){
-  return lines.map((l,k)=>`<span class="line" data-number="${start+k}">${highlight(l)}</span>`).join('\n');
-}
-function walkthrough(n,parts){
-  const {term,definition,reason,steps}=guides[n];
-  assert(term&&definition&&reason&&steps.length>=4,n+'단계 해설 확인 필요');
-  assert.deepEqual([...new Set(steps.map(s=>s.part))].sort(),[1,2]);
-  const rows=steps.map(({title,part,fromLine,toLine,text},i)=>{
-    const p=parts[part-1], lines=p.code.split('\n'), first=p.start||1;
-    const id=`step-${i+1}`;
-    assert(title&&text&&Number.isInteger(fromLine)&&Number.isInteger(toLine)&&
-      first<=fromLine&&fromLine<=toLine&&toLine<first+lines.length, n+'단계 '+id);
-    const chunk=lines.slice(fromLine-first,toLine-first+1);
-    assert(chunk.join('').trim(), n+'단계 빈 코드 '+id);
-    const label=p.path?path.basename(p.path):'보충 예제 '+part;
-    const range=fromLine===toLine?fromLine:`${fromLine}~${toLine}`;
-    return `<li id="${id}">
-<h3><span class="ordinal" aria-hidden="true">${i+1}.</span>${escape(title)}</h3>
-<p>${escape(text)}</p>
-<details open><summary>${escape(label)} · ${range}행</summary>
-<div class="code"><pre aria-label="${escape(title)} 관련 코드">${sourceLines(chunk,fromLine)}</pre></div>
-</details></li>`;
-  }).join('\n');
-  return `<section id="flow" aria-labelledby="flow-title">
-<h2 id="flow-title">왜 이렇게 구현했을까요?</h2>
-<p>${escape(reason)}</p>
-<dl class="term"><dt>${escape(term)}</dt><dd>${escape(definition)}</dd></dl>
-<div class="flow-title"><h2>실행 순서 따라가기</h2><button id="toggleSteps" hidden type="button" aria-controls="steps">코드 모두 접기</button></div>
-<ol id="steps">${rows}</ol>
-<a class="to-source" href="#part1">두 코드의 전체 발췌문 보기 ↓</a>
-</section>`;
-}
-
 function panel(p,i,extra,heading){
   assert(p.code && p.explanation);
   const lines=p.code.split('\n'),start=p.start||1,end=start+lines.length-1;
@@ -154,14 +114,14 @@ ${notes.picker(n)}
 <div class="crumb"><a href="../study.html#s${n}">백엔드 학습 노트</a>　/　${n}단계</div>
 <div class="right"><a class="interview" href="#interviews">면접 연습</a><a href="../study.html" class="mobile">전체 과정</a><button class="print">인쇄 · PDF</button></div></div>
 <header class="intro"><div class="chapter">${group[n]}　·　${n} / 105${result?' · 보충 예제':''}</div>
-<h1>${titles[n]}</h1><p>${escape(goal)}</p></header>
+<h1>${titles[n]}</h1><p>${escape(goal)}</p></header>${notes.flowJump}
 ${result?'<p class="evidence">이 장은 프로젝트 구현과 진도에서 제외한 보충 예제입니다. 예제 코드는 이 브라우저 안에서만 실행합니다.</p>':''}
 <div class="compare"><div><b>먼저 살펴볼 것</b><p>${practice[n]||escape(headings[0])}</p></div>
-<div><b>소스 따라가기</b><p><a href="#flow">구현 이유와 실행 순서</a><br><a href="#code1">1. ${escape(headings[0])}</a><br><a href="#code2">2. ${escape(headings[1])}</a></p></div></div>
+<div><b>소스 따라가기</b><p><a href="#code1">1. ${escape(headings[0])}</a><br><a href="#code2">2. ${escape(headings[1])}</a></p></div></div>
 <section id="part0"><div class="lab"><header><h2>${escape(title)}</h2>
 <p class="hint">상황을 골라 처리 순서와 결과를 비교하세요. 실제 서버에는 요청을 보내지 않습니다.</p></header>
 <div class="choices" role="group" aria-label="상황 선택">${buttons}</div><div aria-live="polite">${results}</div></div></section>
-${walkthrough(n,parts)}
+${walkthrough(n,parts,guides[n])}
 <section id="part1"><h2>소스 따라가기</h2>
 ${parts.map((p,i)=>panel(p,i,result,headings[i])).join('\n')}</section>
 <section id="practice"><h2>직접 따라 하기</h2><p>${escape(action)}</p>

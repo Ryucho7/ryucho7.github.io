@@ -34,7 +34,8 @@ for(const [file,page] of Object.entries(earlyPages)){
   }
   assert(links.length && links.length===page.ids.length && links.length===new Set(page.ids).size,file);
   const section=`<div class="interview-links" id="interviews" role="region" aria-label="관련 기술 면접"><h2>기술 면접 연습</h2>\n${links.join('\n')}\n</div>\n`;
-  const marker=order?'<footer':'</main>';
+  // 본편에서는 후속 과정처럼 면접 문항을 읽은 다음 학습 완료를 표시한다.
+  const marker=order?(text.includes('<div class="progress">')?'<div class="progress">':'<footer'):'</main>';
   assert(text.includes(marker)&&text.includes('</head>')&&!text.includes('id="interviews"'),file);
   text=text.replace('</head>',style+'</head>').replace(marker,()=>section+marker);
   if(order)text=text.replace('class="interview" href="../interview.html">면접 연습','class="interview" href="../interview.html#q'+page.ids[0]+'">면접 연습');

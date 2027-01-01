@@ -3,6 +3,41 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {chromium}=require('playwright-core');
 const root=path.resolve(process.argv[2]),guide=process.argv[3],base='https://ryucho7.github.io/';
+// 초기 과정은 편집된 예제 안의 줄 번호를 쓴다. 브라우저에 표시한 본문과 발췌를 직접 대조한다.
+const guides=require('../lessons/1~14단계_구현_이유와_실행_순서.json');
+async function checkGuide(page,key){
+  const guide=guides[key],$=s=>page.locator(s);
+  assert.equal(await $('.flow-jump').getAttribute('href'),'#flow',key);
+  assert.equal(await $('.toc a[href="#flow"]').count(),1,key);
+  assert.equal(await $('#flow>p').textContent(),guide.reason,key);
+  assert.equal(await $('#flow dt').textContent(),guide.term);
+  assert.equal(await $('#flow dd').textContent(),guide.definition);
+  const parts=await $('.code[id^="excerpt-"] code').allTextContents();
+  const rendered=await $('#steps li').evaluateAll(rows=>rows.map(row=>({
+    heading:row.querySelector('h3').lastChild.textContent,
+    text:row.querySelector('p').textContent,
+    link:row.querySelector('.source-link').hash,
+    lines:[...row.querySelectorAll('.line')].map(l=>[Number(l.dataset.number),l.textContent])
+  })));
+  assert.deepEqual(rendered,guide.steps.map(s=>({
+    heading:s.title,text:s.text,link:'#excerpt-'+s.part,
+    lines:parts[s.part-1].split('\n').slice(s.fromLine-1,s.toLine).map((line,i)=>[s.fromLine+i,line])
+  })),key+'단계 코드 발췌');
+  assert(await $('#flow a,.toc a').evaluateAll(links=>links.every(a=>document.getElementById(a.hash.slice(1)))),key);
+  assert.equal(await $('#steps details[open]').count(),guide.steps.length);
+  if(['01','14','aws','14-5'].includes(key)){
+    await $('#toggleSteps').press('Enter');
+    assert.equal(await $('#steps details[open]').count(),0);
+    await $('#steps summary').first().press('Enter');
+    const print=event=>page.evaluate(e=>window.dispatchEvent(new Event(e)),event);
+    await print('beforeprint');
+    assert.equal(await $('#steps details[open]').count(),guide.steps.length);
+    await print('afterprint');
+    assert.equal(await $('#steps details[open]').count(),1);
+    await $('#toggleSteps').click();
+  }
+}
+
 (async()=>{
  const browser=await chromium.launch({channel:'chrome'});
  try{
@@ -25,6 +60,7 @@ const root=path.resolve(process.argv[2]),guide=process.argv[3],base='https://ryu
   await page.waitForURL('**/interview.html?set=1-30#q270');
   assert.equal(await page.locator('#list button').count(),98);
   // 각 단계에서 선택한 질문이 해당 학습 페이지로 돌아갈 수 있어야 한다.
+  assert.deepEqual(Object.keys(data.earlyPages).filter(route=>route.startsWith('order-study/')).map(route=>path.basename(route,'.html')).sort(),Object.keys(guides).sort());
   const destinations=await page.evaluate(()=>{
     const dest={};
     for(const b of document.querySelectorAll('#list button')){
@@ -41,6 +77,8 @@ const root=path.resolve(process.argv[2]),guide=process.argv[3],base='https://ryu
     for(const id of ids)assert(destinations[id].includes(base+(self?'study.html#s29':route)),route+' Q'+id);
     if(self)continue;
     await open(route);
+    const order=route.startsWith('order-study/');
+    if(order)await checkGuide(page,path.basename(route,'.html'));
     const selector=(ticket?'#'+route.split('#')[1]+' ':'')+'.interview-links a';
     const links=page.locator(selector);
     const values=await links.evaluateAll(nodes=>nodes.map(a=>[a.href,a.textContent]));
@@ -53,6 +91,8 @@ const root=path.resolve(process.argv[2]),guide=process.argv[3],base='https://ryu
     }
     for(const width of [1280,390,320]){
       await page.setViewportSize({width,height:820});
+      if(order)assert(await page.locator('#steps pre').evaluateAll(blocks=>blocks.every(p=>
+        p.scrollWidth<=p.clientWidth+1&&p.getBoundingClientRect().right<=innerWidth+1)),route+' '+width);
       assert(await links.evaluateAll(as=>as.every(a=>{
         const r=a.getBoundingClientRect();return r.width>0&&r.height>=47&&r.left>=-1&&r.right<=innerWidth+1;
       })),route+' '+width);
@@ -75,7 +115,7 @@ const root=path.resolve(process.argv[2]),guide=process.argv[3],base='https://ryu
     }
   }
   assert.deepEqual(errors,[]);
-  console.log('1~30단계 98문항, 학습서 링크 '+total+'개, 난이도·왕복·화면 폭 검증 통과');
+  console.log('초반 29편 본문·실행 순서 대조, 1~30단계 98문항, 학습서 링크 '+total+'개, 난이도·왕복·화면 폭 검증 통과');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
 function locationFor(id){return base+'interview.html#q'+id}

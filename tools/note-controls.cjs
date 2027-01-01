@@ -14,4 +14,5 @@ function progress(n,extra=false){
 ${extra?'':`<label><input type="checkbox" id="done"> ${n}단계 학습 완료</label>`}</div>
 <p id="notice" role="status"></p>`;
 }
-module.exports={picker,progress,script:read('lessons/read.js'),style:read('lessons/controls.css')};
+const flowJump='<a class="flow-jump" href="#flow">구현 이유와 실행 순서 ↓</a>';
+module.exports={picker,progress,flowJump,script:read('lessons/read.js'),style:read('lessons/controls.css')+read('lessons/flow.css')};

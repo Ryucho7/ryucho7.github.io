@@ -52,6 +52,44 @@ function link(url){
   if(name==='../OrderFlow_면접_질문과_답변.html')return '../interview.html';
   throw Error('확인하지 않은 학습 링크 '+url);
 }
+// 초반 학습서에는 한 파일의 여러 버전과 실습용 의사 코드가 섞여 있다.
+// 게시 원문의 코드 블록을 그대로 사용하고, 줄 번호는 각 발췌 안에서만 센다.
+const {walkthrough}=require('./walkthrough.cjs');
+const guides=require('../lessons/1~14단계_구현_이유와_실행_순서.json');
+const assert=require('node:assert/strict');
+const pages=Object.values(names).filter(s=>s.endsWith('.html')&&s!=='index.html');
+assert.deepEqual(Object.keys(guides).sort(),pages.map(s=>s.slice(0,-5)).sort());
+function plain(html){
+  const entities={lt:'<',gt:'>',quot:'"',amp:'&','#x27':"'"};
+  return html.replace(/<[^>]+>/g,'').replace(/&(lt|gt|quot|amp|#x27);/g,(_,name)=>entities[name]);
+}
+function addGuide(body,slug){
+  const key=slug.slice(0,-5),parts=[];
+  const block=/<div class="code"><header>(.*?)<button[^>]*class="copy"[^>]*>.*?<\/button><\/header><pre[^>]*><code>(.*?)<\/code><\/pre>/gs;
+  body=body.replace(block,(all,heading,code)=>{
+    // 원본 링크의 절대 행 번호와 발췌문의 상대 행 번호를 섞지 않는다.
+    const caption=plain(heading).trim();
+    const label=caption.match(/([^ ·]+) \d+[–-]\d+행$/)?.[1]??caption.split(' · ')[0];
+    parts.push({code:plain(code).replaceAll('\r\n','\n'),label});
+    return all.replace('<div class="code">',`<div class="code" id="excerpt-${parts.length}">`);
+  });
+  assert.equal(parts.length,body.match(/<div class="code"/g).length,slug);
+  // 단일 섹션으로 작성된 실습은 첫 소제목을 진입점으로 삼아 기존 링크를 보존한다.
+  const back=key==='aws'?'source':key==='12-2'?'change':/^\d\d$/.test(key)?'part1':'examples';
+  const marker=back==='examples'?'<h2>':`<section id="${back}"`;
+  const jump='<a href="#flow">구현 이유와 실행 순서</a>';
+  assert(body.includes(marker),slug);
+  if(back==='examples'){
+    body=body.replace('</nav></aside>',`<a href="../study.html"><span>☰</span>전체 1~105단계</a></nav><div class="toc"><div class="label">이 페이지에서</div>${jump}<a href="#examples">소스 따라가기</a></div></aside>`);
+  }else{
+    body=body.replace(`<a href="#${back}">`,match=>jump+match);
+  }
+  return body.replace('</div></aside>','<a href="#interviews">기술 면접 연습</a></div></aside>')
+    .replace('</header>','</header>'+notes.flowJump)
+    .replace(marker,()=>walkthrough(key,parts,guides[key],back)+(back==='examples'?'<h2 id="examples">':marker))
+    .replace('</body>',()=>`<script>${notes.script}</script></body>`);
+}
+
 for(const [name,slug] of Object.entries(names)){
   const file=path.join(root,name);
   if(!fs.lstatSync(file).isFile())throw Error('학습 원본 확인 필요 '+name);
@@ -74,10 +112,10 @@ for(const [name,slug] of Object.entries(names)){
       body=body.replace('<body>',`<body data-step="${n}">`)
         .replace(' / 14</div>', ' / 105</div>')
         .replace('<div class="label navlabel">',()=>notes.picker(n)+'<div class="label navlabel">')
-        .replace('<footer>',()=>notes.progress(n)+'<footer>')
-        .replace('</body>',()=>`<script>${notes.script}</script></body>`);
+        .replace('<footer>',()=>notes.progress(n)+'<footer>');
       if(!body.includes('id="jump"'))throw Error('단계 선택 누락 '+slug);
     }
+    if(slug!=='index.html')body=addGuide(body,slug);
     if(slug==='index.html')body=body.replace('<section id="part0"',
       '<div class="study-links"><a href="../interview.html#q81">백엔드 면접 300문제</a><a href="../study.html">전체 학습 목차 · 1~105단계</a><a href="../lessons/15.html">15단계부터 이어 보기</a></div><section id="part0"');
   }

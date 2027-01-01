@@ -2,9 +2,6 @@
 #part0{margin-top:0}
 .compare a{display:inline-block;padding-block:4px}
 .code pre,.code pre code{white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal}
-.line{position:relative;display:inline-block;vertical-align:top;width:100%;padding-left:5ch;min-height:1.7em}
-.line:before{content:attr(data-number);color:#99b6ad;position:absolute;left:0;width:4ch;text-align:right;user-select:none}
-.keyword{color:#f7cc83}.literal{color:#98e2d5}
 #practice details{margin-top:18px}
 .answers,.sample{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0;align-items:center}
 .answers button,.sample button,.code button{min-height:48px}
@@ -17,23 +14,3 @@
 @media(max-width:820px){.compare a{display:inline-flex;min-height:48px;align-items:center}.interviews a{grid-template-columns:1fr}}
 @media(max-width:550px){.code pre{padding:12px 8px}.toolbar .right{gap:8px}.toolbar .interview,.toolbar .mobile,.toolbar .print{font-size:13px}.toolbar button{padding-inline:4px}}
 @media print{.progress,#notice,.answers,.quiz [role=status],.sample{display:none}.solution{display:block}.lab .result[hidden]{display:block!important}.result,.code,.code header{background:white;color:var(--ink)}.explain{break-inside:auto}.compare a{color:inherit}}
-
-/* 행별 해설은 긴 원문과 구분한다. 인쇄할 때는 접은 코드도 원래 줄 번호와 함께 읽는다. */
-#flow>p,#steps p,.term dd{max-width:70ch}
-.term{margin:20px 0 36px;padding:16px 20px;border-left:4px solid var(--teal);background:#edf6f3}
-.term dt{color:var(--teal);font-weight:750;margin-bottom:4px}
-.term dd{margin:0}
-.flow-title{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
-.flow-title h2{margin:0}
-#toggleSteps{min-height:48px;color:var(--teal)}
-#steps{list-style:none;margin:0;padding:0}
-#steps li{margin-top:24px;padding-top:24px;border-top:1px solid var(--line)}
-#steps h3{display:flex;gap:10px;align-items:baseline}
-#steps p{color:#354e52}
-#steps details{margin:8px 0 0;border:0}
-#steps summary{font-size:14px;min-height:48px;color:var(--teal);padding:8px 36px 8px 0;width:fit-content;max-width:100%}
-#steps summary:hover{background:none;text-decoration:underline;text-underline-offset:4px}
-#steps .code{margin:0;padding:0}
-.to-source{display:inline-flex;align-items:center;margin-top:16px;min-height:48px;font-weight:700}
-@media(max-width:600px){.term{margin:16px 0 24px;padding:12px 16px}.flow-title h2{font-size:22px}#steps li{margin-top:16px;padding-top:20px}#steps h3{font-size:19px}#toggleSteps{padding:6px 10px}}
-@media print{#steps summary:after,.to-source{display:none}#steps li{margin-top:12px;padding-top:12px}#steps summary{min-height:0;break-after:avoid}#steps .code pre{padding:4px 0}.term{break-inside:avoid}}

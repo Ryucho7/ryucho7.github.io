@@ -70,6 +70,7 @@ const root=path.resolve(process.argv[2]),base='https://preview.invalid';
       assert.equal(await $('#nav [aria-current]').getAttribute('href'),n+'.html');
       // 줄 번호, 실행 순서, 코드 본문을 모두 대조한다. 테스트가 앞서고 함수가 뒤에 오는 설명도 있다.
       const guide=guides[n];
+      assert.equal(await $('.flow-jump').getAttribute('href'),'#flow');
       assert.equal(await $('#flow>p').textContent(),guide.reason);
       assert.equal(await $('#flow dt').textContent(),guide.term);
       const chunks=await $('#steps li').evaluateAll(list=>list.map(li=>({
