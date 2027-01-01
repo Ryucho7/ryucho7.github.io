@@ -1,17 +1,18 @@
 <!doctype html>
-<!-- tools/blog.cjs가 생성한 공개 문서. 본문은 OrderFlow 원본에서 관리한다. -->
+<!-- tools/blog.cjs가 생성한 공개 문서. 기존 원문은 OrderFlow, 추가 원문은 tools/기술글에서 관리한다. -->
 <html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <title>결제는 승인됐는데, 매장에는 왜 주문이 없을까? · Ryucho7</title><meta name="description" content="권한이 만료된 브라우저는 계속 거절하면서, 이미 승인된 주문 한 건만 복구했다.">
 <link rel="canonical" href="https://ryucho7.github.io/blog/approval/">
 <link rel="stylesheet" href="../../font.css"><link rel="stylesheet" href="../read.css">
+<script defer src="../replay.js"></script>
 </head><body id="top">
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 <header><div class="wrap"><a class="brand" href="../../"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path fill="#f7ac50" stroke="#193c36" stroke-width="2.6" stroke-linejoin="round" d="M3 18 4 4l10 6q6-2 12 0L36 4l1 14q4 18-17 18T3 18Z"/><path d="M12 20v2m16-2v2m-12 5q3 2 4-1 1 3 4 1" fill="none" stroke="#193c36" stroke-linecap="round" stroke-width="2.6"/></svg>Ryucho7</a><nav aria-label="사이트"><a href="../../">포트폴리오</a><a href="../" >기술 블로그</a></nav></div></header>
-<main id="main" class="wrap"><article><div class="headline"><a href="../">전체 글</a><span>결제와 주문</span><h1>결제는 승인됐는데, 매장에는 왜 주문이 없을까?</h1></div>
-<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기"><a href="#part-1">승인 시각에서 거꾸로 12초를 따라갔다</a><a href="#part-2">왜 토큰 시간을 늘리는 것만으로는 부족할까?</a><a href="#part-3">OrderFlow에서 결제사 승인과 주문 승인을 따로 기록했다</a><a href="#part-4">결제 준비 후 6초와 12초를 비교했다</a><a href="#part-5">토큰은 만료된 채로 두고 주문을 복구했다</a><a href="#part-6">정상 경로보다 중요했던 두 가지 실패 시험</a><a href="#run">직접 재현하기</a><a href="#part-8">마지막으로, 같은 ‘주문 없음’에도 첫 조치는 달라진다</a><a href="https://github.com/Ryucho7/orderflow/blob/0cd6ed4351af3e4393c31118ae73894f10cc1c42/docs/%EA%B2%B0%EC%A0%9C%EB%8A%94_%EC%8A%B9%EC%9D%B8%EB%90%90%EB%8A%94%EB%8D%B0_%EC%A3%BC%EB%AC%B8%EC%9D%80_%EC%99%9C_%EC%97%86%EC%9D%84%EA%B9%8C.md">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong><a href="#part-1">승인 시각에서 거꾸로 12초를 따라갔다</a><a href="#part-2">왜 토큰 시간을 늘리는 것만으로는 부족할까?</a><a href="#part-3">OrderFlow에서 결제사 승인과 주문 승인을 따로 기록했다</a><a href="#part-4">결제 준비 후 6초와 12초를 비교했다</a><a href="#part-5">토큰은 만료된 채로 두고 주문을 복구했다</a><a href="#part-6">정상 경로보다 중요했던 두 가지 실패 시험</a><a href="#run">직접 재현하기</a><a href="#part-8">마지막으로, 같은 ‘주문 없음’에도 첫 조치는 달라진다</a><a class="source" href="https://github.com/Ryucho7/orderflow/blob/0cd6ed4351af3e4393c31118ae73894f10cc1c42/docs/%EA%B2%B0%EC%A0%9C%EB%8A%94_%EC%8A%B9%EC%9D%B8%EB%90%90%EB%8A%94%EB%8D%B0_%EC%A3%BC%EB%AC%B8%EC%9D%80_%EC%99%9C_%EC%97%86%EC%9D%84%EA%B9%8C.md">GitHub 원문 보기</a></nav></aside>
+<main id="main" class="wrap"><article><div class="headline"><a href="../">전체 글</a><span>결제와 주문</span><h1>결제는 승인됐는데, 매장에는 왜 주문이 없을까?</h1><a class="try" href="#practice">모의 실습으로 이동</a></div>
+<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기"><a href="#part-1">승인 시각에서 거꾸로 12초를 따라갔다</a><a href="#part-2">왜 토큰 시간을 늘리는 것만으로는 부족할까?</a><a href="#part-3">OrderFlow에서 결제사 승인과 주문 승인을 따로 기록했다</a><a href="#part-4">결제 준비 후 6초와 12초를 비교했다</a><a href="#part-5">토큰은 만료된 채로 두고 주문을 복구했다</a><a href="#part-6">정상 경로보다 중요했던 두 가지 실패 시험</a><a href="#run">직접 재현하기</a><a href="#part-8">마지막으로, 같은 ‘주문 없음’에도 첫 조치는 달라진다</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a href="https://github.com/Ryucho7/orderflow/blob/0cd6ed4351af3e4393c31118ae73894f10cc1c42/docs/%EA%B2%B0%EC%A0%9C%EB%8A%94_%EC%8A%B9%EC%9D%B8%EB%90%90%EB%8A%94%EB%8D%B0_%EC%A3%BC%EB%AC%B8%EC%9D%80_%EC%99%9C_%EC%97%86%EC%9D%84%EA%B9%8C.md">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong><a href="#part-1">승인 시각에서 거꾸로 12초를 따라갔다</a><a href="#part-2">왜 토큰 시간을 늘리는 것만으로는 부족할까?</a><a href="#part-3">OrderFlow에서 결제사 승인과 주문 승인을 따로 기록했다</a><a href="#part-4">결제 준비 후 6초와 12초를 비교했다</a><a href="#part-5">토큰은 만료된 채로 두고 주문을 복구했다</a><a href="#part-6">정상 경로보다 중요했던 두 가지 실패 시험</a><a href="#run">직접 재현하기</a><a href="#part-8">마지막으로, 같은 ‘주문 없음’에도 첫 조치는 달라진다</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a class="source" href="https://github.com/Ryucho7/orderflow/blob/0cd6ed4351af3e4393c31118ae73894f10cc1c42/docs/%EA%B2%B0%EC%A0%9C%EB%8A%94_%EC%8A%B9%EC%9D%B8%EB%90%90%EB%8A%94%EB%8D%B0_%EC%A3%BC%EB%AC%B8%EC%9D%80_%EC%99%9C_%EC%97%86%EC%9D%84%EA%B9%8C.md">GitHub 원문 보기</a></nav></aside>
 <div class="prose"><p><strong>승인 5초 전에 만료된 주문 권한을 추적하고, OrderFlow에서 같은 거래를 두 번 보내지 않고 복구하기</strong></p>
 <p>매장에 주문이 들어오지 않았다는 문의를 받았다. 결제사에는 승인 기록이 있었다. 여기서 매장에 주문을 한 번 더 보내면 어떻게 될까?</p>
 <p>답을 내려면 먼저 알아야 할 게 있다. <strong>첫 주문을 매장에 보낸 적이 있는가?</strong></p>
@@ -310,7 +311,17 @@ PAYLAB reconciled pg=1 State[paid=1, events=1, outbox=1, attempts=1, receipts=1,
 <h2 id="part-8">마지막으로, 같은 ‘주문 없음’에도 첫 조치는 달라진다</h2>
 <p>이번 건은 전송 전에 멈췄다. 그래서 확인된 승인을 원주문에 연결하고 누락된 전송 작업을 만들었다. 반면 <a href="https://github.com/Ryucho7/orderflow/blob/0cd6ed4351af3e4393c31118ae73894f10cc1c42/README.md#%ED%95%9C-%EC%A3%BC%EB%AC%B8%EC%9D%98-%EC%84%B8-%EA%B0%80%EC%A7%80-%EC%83%81%ED%83%9C">응답 유실 실험</a>에서는 주문이 POS에 이미 한 건 있다. 이때는 매장 접수와 중복 방지 조건부터 확인해야 한다.</p>
 <p>처음 질문으로 돌아가면, “한 번 더 보내도 될까?”에 답하기 위해 필요한 정보는 결제 성공 표시 하나가 아니다. <strong>어디까지 처리됐다는 기록이 남아 있고, 어느 단계부터 확인이 끊겼는가.</strong> 그 경계를 찾은 뒤에야 다시 실행해도 되는 작업을 고를 수 있다.</p>
-</div></div>
+<section class="practice"><h2 id="practice">조건을 바꿔 보기</h2>
+<div class="trial" data-trial="approval"><p>주문 권한은 7초 뒤 만료된다.</p><p class="note">본문을 바탕으로 한 모의 실습입니다. 실제 요청은 보내지 않습니다.</p>
+<div role="group" aria-label="실험 조건" hidden><button type="button" aria-pressed="true">6초에 승인</button><button type="button" aria-pressed="false">12초에 승인</button></div>
+<noscript>6초에 승인</noscript><ol aria-live="polite" aria-atomic="true"><li>결제사 승인 확인</li><li>유효한 권한으로 승인 처리</li><li>전송 1건 등록</li></ol></div>
+
+<nav class="more" aria-label="연습과 코드"><a href="https://ryucho7.github.io/orderflow/#order"><small>관련 실습</small>OrderFlow · 주문 재전송</a>
+<a href="../../interview.html#q61"><small>면접 Q61</small>결제사가 승인했는데 브라우저는 401을 받았습니다. 만료된 권한을 다시 열어야 할까요?</a>
+<a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/blog/replay.js#L6"><small>GitHub</small>이 글의 모의 실습 코드</a>
+
+<a href="https://github.com/Ryucho7/orderflow/blob/0cd6ed4351af3e4393c31118ae73894f10cc1c42/src/test/java/io/github/ryucho7/orderflow/adapter/web/PaymentExpiryTest.java"><small>관련 소스</small>PaymentExpiryTest.java</a></nav></section>
+<section class="further"><h2 id="related">함께 읽기</h2><nav class="more" aria-label="관련 글"><a href="../ack/"><small>주문 재전송</small>POS가 주문을 받았는데 응답만 사라졌다. 다시 보내도 될까?</a><a href="../hold/"><small>자동 복구</small>주문 장애를 자동으로 복구하지 않기로 한 이유</a></nav><div class="tags"><a href="../?tag=Spring%20Boot">#Spring Boot</a><a href="../?tag=JWT">#JWT</a><a href="../?tag=%EB%A9%B1%EB%93%B1%EC%84%B1">#멱등성</a></div></section></div></div>
 <nav class="jump" aria-label="글 이동"><a href="../">전체 글 보기</a><a href="../settings/"><small>다음 글</small>운영 DB 209개의 설정을 바꿀 때</a></nav></article></main>
 <footer class="wrap"><a href="../../#build">개발 이야기</a><a href="#top">맨 위로</a></footer>
 </body></html>

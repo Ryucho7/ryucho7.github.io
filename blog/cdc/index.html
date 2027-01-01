@@ -1,0 +1,66 @@
+<!doctype html>
+<!-- tools/blog.cjs가 생성한 공개 문서. 기존 원문은 OrderFlow, 추가 원문은 tools/기술글에서 관리한다. -->
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>매출 데이터를 실시간으로 옮기면서 한 건도 빠뜨리지 않으려면? · Ryucho7</title><meta name="description" content="42번 매출을 반영한 직후 프로세스가 멈췄다. 재시작 위치에 따라 합계가 달라진다.">
+<link rel="canonical" href="https://ryucho7.github.io/blog/cdc/">
+<link rel="stylesheet" href="../../font.css"><link rel="stylesheet" href="../read.css">
+<script defer src="../replay.js"></script>
+</head><body id="top">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><div class="wrap"><a class="brand" href="../../"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path fill="#f7ac50" stroke="#193c36" stroke-width="2.6" stroke-linejoin="round" d="M3 18 4 4l10 6q6-2 12 0L36 4l1 14q4 18-17 18T3 18Z"/><path d="M12 20v2m16-2v2m-12 5q3 2 4-1 1 3 4 1" fill="none" stroke="#193c36" stroke-linecap="round" stroke-width="2.6"/></svg>Ryucho7</a><nav aria-label="사이트"><a href="../../">포트폴리오</a><a href="../" >기술 블로그</a></nav></div></header>
+<main id="main" class="wrap"><article><div class="headline"><a href="../">전체 글</a><span>변경 데이터 캡처</span><h1>매출 데이터를 실시간으로 옮기면서 한 건도 빠뜨리지 않으려면?</h1><a class="try" href="#practice">모의 실습으로 이동</a></div>
+<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기"><a href="#part-1">복사 시각 대신 변경 위치를 기록한다</a><a href="#part-2">42번을 반영한 직후 전원을 끈다면</a><a href="#part-3">따라잡았다는 증거</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/22_CDC%EC%99%80_%EC%9E%AC%EC%8B%9C%EC%9E%91.md">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong><a href="#part-1">복사 시각 대신 변경 위치를 기록한다</a><a href="#part-2">42번을 반영한 직후 전원을 끈다면</a><a href="#part-3">따라잡았다는 증거</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a class="source" href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/22_CDC%EC%99%80_%EC%9E%AC%EC%8B%9C%EC%9E%91.md">GitHub 원문 보기</a></nav></aside>
+<div class="prose"><p>오전 매출을 복사하는 동안 오후 첫 주문이 들어왔다. 복사가 끝난 시각부터 변경 기록을 읽으면 그 주문은 어디에 들어갈까? 이미 읽은 테이블에 추가됐다면 사본에도, 이후 변경 목록에도 없을 수 있다.</p>
+<h2 id="part-1">복사 시각 대신 변경 위치를 기록한다</h2>
+<p>변경 데이터 캡처(CDC)는 원본의 변경 기록을 읽는다. 일관된 스냅샷과 그 스냅샷에 대응하는 변경 위치를 함께 확보해야 한다. 예시에서는 위치 40까지 반영된 사본을 만들고 41부터 재생한다. 실제 위치 표현과 스냅샷 경계는 사용하는 DB와 커넥터의 계약을 확인한다.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="비교 표"><table>
+<thead>
+<tr>
+<th>위치</th>
+<th>발생한 사건</th>
+<th align="right">기대 누계</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>40</td>
+<td>기초 사본</td>
+<td align="right">10,000원</td>
+</tr>
+<tr>
+<td>41</td>
+<td>주문 A 승인</td>
+<td align="right">13,000원</td>
+</tr>
+<tr>
+<td>42</td>
+<td>주문 B 승인</td>
+<td align="right">18,000원</td>
+</tr>
+<tr>
+<td>43</td>
+<td>주문 A 전액 환불</td>
+<td align="right">15,000원</td>
+</tr>
+</tbody></table></div>
+<h2 id="part-2">42번을 반영한 직후 전원을 끈다면</h2>
+<p>대상에 5,000원을 더한 뒤 읽은 위치를 적기 전에 멈추면 42가 다시 들어온다. 덧셈만 반복하면 최종 금액은 20,000원이다. 반대로 위치부터 저장하면 재시작 뒤 42를 건너뛰어 10,000원이 된다.</p>
+<p>대상 DB가 허용하면 사건 식별자 기록과 금액 변경을 같은 트랜잭션에 둔다. 성공한 뒤에만 읽은 위치를 전진시킨다. 같은 사건이 와도 금액은 한 번만 바뀐다. A의 승인과 환불은 주문 번호가 같아도 서로 다른 사건이다.</p>
+<h2 id="part-3">따라잡았다는 증거</h2>
+<p>읽기 지연이 0이어도 과거 누락은 남을 수 있다. 동일한 경계에서 원본과 사본의 승인 수, 환불 수, 순액을 비교하고 차이가 난 매장의 사건 목록을 좁힌다. 변경 로그 보관 기간을 넘겨 빈 구간이 생겼다면 마지막 위치만 갱신하지 말고 새 기준 사본을 확보해야 한다.</p>
+<section class="practice"><h2 id="practice">조건을 바꿔 보기</h2>
+<div class="trial" data-trial="cdc"><p>42번을 적용한 뒤 재시작해 같은 사건을 다시 읽었다.</p><p class="note">본문을 바탕으로 한 모의 실습입니다. 실제 요청은 보내지 않습니다.</p>
+<div role="group" aria-label="실험 조건" hidden><button type="button" aria-pressed="true">금액만 더하기</button><button type="button" aria-pressed="false">사건 ID 검사</button></div>
+<noscript>금액만 더하기</noscript><ol aria-live="polite" aria-atomic="true"><li>41·42 적용 후 18,000원</li><li>42 중복 가산</li><li>43 환불 반영 후 20,000원</li></ol></div>
+
+<nav class="more" aria-label="연습과 코드"><a href="../../june-city/#infra"><small>관련 실습</small>June City · 84단계 데이터 전환</a>
+<a href="../../interview.html#q298"><small>면접 Q298</small>이관 대상에 금액을 쓴 직후 처리 위치를 저장하기 전에 프로세스가 종료됐습니다. 재시작하면 금액이 두 배가 될까요?</a>
+<a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/blog/replay.js#L71"><small>GitHub</small>이 글의 모의 실습 코드</a>
+
+<a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/june-city/desk.js#L121"><small>관련 소스</small>desk.js</a></nav></section>
+<section class="further"><h2 id="related">함께 읽기</h2><nav class="more" aria-label="관련 글"><a href="../duplicates/"><small>중복 소비</small>Kafka가 같은 결제 내역을 세 번 보냈다. 매출도 세 배가 될까?</a><a href="../waves/"><small>단계별 이관</small>매장 1,970개의 DB를 한 번에 옮기지 않는 이유</a></nav><div class="tags"><a href="../?tag=CDC">#CDC</a><a href="../?tag=Kafka">#Kafka</a><a href="../?tag=%EB%A7%88%EC%9D%B4%EA%B7%B8%EB%A0%88%EC%9D%B4%EC%85%98">#마이그레이션</a></div></section></div></div>
+<nav class="jump" aria-label="글 이동"><a href="../traces/"><small>이전 글</small>주문 한 건이 여러 서버를 거쳐 사라졌다. 어디서 끊겼을까?</a><a href="../load/"><small>다음 글</small>하루에 몇 건을 처리할 수 있을까? k6로 좌석 조회를 밀어봤다</a></nav></article></main>
+<footer class="wrap"><a href="../../#build">개발 이야기</a><a href="#top">맨 위로</a></footer>
+</body></html>

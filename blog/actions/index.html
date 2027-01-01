@@ -1,17 +1,18 @@
 <!doctype html>
-<!-- tools/blog.cjs가 생성한 공개 문서. 본문은 OrderFlow 원본에서 관리한다. -->
+<!-- tools/blog.cjs가 생성한 공개 문서. 기존 원문은 OrderFlow, 추가 원문은 tools/기술글에서 관리한다. -->
 <html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <title>5시간을 기다린 배포가 28초 만에 끝났다 · Ryucho7</title><meta name="description" content="블로그 배포는 취소됐는데 글은 전부 공개됐다. 실행 기록을 따라가며 재시도와 복구를 멈출 조건을 실험했다.">
 <link rel="canonical" href="https://ryucho7.github.io/blog/actions/">
 <link rel="stylesheet" href="../../font.css"><link rel="stylesheet" href="../read.css">
+<script defer src="../replay.js"></script>
 </head><body id="top">
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 <header><div class="wrap"><a class="brand" href="../../"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path fill="#f7ac50" stroke="#193c36" stroke-width="2.6" stroke-linejoin="round" d="M3 18 4 4l10 6q6-2 12 0L36 4l1 14q4 18-17 18T3 18Z"/><path d="M12 20v2m16-2v2m-12 5q3 2 4-1 1 3 4 1" fill="none" stroke="#193c36" stroke-linecap="round" stroke-width="2.6"/></svg>Ryucho7</a><nav aria-label="사이트"><a href="../../">포트폴리오</a><a href="../" >기술 블로그</a></nav></div></header>
-<main id="main" class="wrap"><article><div class="headline"><a href="../">전체 글</a><span>GitHub Actions</span><h1>5시간을 기다린 배포가 28초 만에 끝났다</h1></div>
-<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기"><a href="#part-1">취소된 글은 어디로 갔을까?</a><a href="#part-2">5시간 중 작업이 실제로 실행된 시간은?</a><a href="#part-3">다음 배포가 긴급 패치라면?</a><a href="#part-4">복구 명령이 더 새 배포를 지울 수 있다</a><a href="#run">직접 재현하기</a><a href="https://github.com/Ryucho7/orderflow/blob/65844a7dfb9fa8565123f4b19b6149dc0b9a44c1/docs/%EC%9A%B4%EC%98%81%EC%97%90%EC%84%9C_%EB%B0%B0%EC%9A%B4_%EB%B0%B1%EC%97%94%EB%93%9C/09_GitHub_Actions_%EB%B0%B0%ED%8F%AC%EA%B0%80_5%EC%8B%9C%EA%B0%84_%EB%8C%80%EA%B8%B0%ED%95%9C_%EC%9D%B4%EC%9C%A0.md">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong><a href="#part-1">취소된 글은 어디로 갔을까?</a><a href="#part-2">5시간 중 작업이 실제로 실행된 시간은?</a><a href="#part-3">다음 배포가 긴급 패치라면?</a><a href="#part-4">복구 명령이 더 새 배포를 지울 수 있다</a><a href="#run">직접 재현하기</a><a class="source" href="https://github.com/Ryucho7/orderflow/blob/65844a7dfb9fa8565123f4b19b6149dc0b9a44c1/docs/%EC%9A%B4%EC%98%81%EC%97%90%EC%84%9C_%EB%B0%B0%EC%9A%B4_%EB%B0%B1%EC%97%94%EB%93%9C/09_GitHub_Actions_%EB%B0%B0%ED%8F%AC%EA%B0%80_5%EC%8B%9C%EA%B0%84_%EB%8C%80%EA%B8%B0%ED%95%9C_%EC%9D%B4%EC%9C%A0.md">GitHub 원문 보기</a></nav></aside>
+<main id="main" class="wrap"><article><div class="headline"><a href="../">전체 글</a><span>GitHub Actions</span><h1>5시간을 기다린 배포가 28초 만에 끝났다</h1><a class="try" href="#practice">모의 실습으로 이동</a></div>
+<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기"><a href="#part-1">취소된 글은 어디로 갔을까?</a><a href="#part-2">5시간 중 작업이 실제로 실행된 시간은?</a><a href="#part-3">다음 배포가 긴급 패치라면?</a><a href="#part-4">복구 명령이 더 새 배포를 지울 수 있다</a><a href="#run">직접 재현하기</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a href="https://github.com/Ryucho7/orderflow/blob/65844a7dfb9fa8565123f4b19b6149dc0b9a44c1/docs/%EC%9A%B4%EC%98%81%EC%97%90%EC%84%9C_%EB%B0%B0%EC%9A%B4_%EB%B0%B1%EC%97%94%EB%93%9C/09_GitHub_Actions_%EB%B0%B0%ED%8F%AC%EA%B0%80_5%EC%8B%9C%EA%B0%84_%EB%8C%80%EA%B8%B0%ED%95%9C_%EC%9D%B4%EC%9C%A0.md">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong><a href="#part-1">취소된 글은 어디로 갔을까?</a><a href="#part-2">5시간 중 작업이 실제로 실행된 시간은?</a><a href="#part-3">다음 배포가 긴급 패치라면?</a><a href="#part-4">복구 명령이 더 새 배포를 지울 수 있다</a><a href="#run">직접 재현하기</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a class="source" href="https://github.com/Ryucho7/orderflow/blob/65844a7dfb9fa8565123f4b19b6149dc0b9a44c1/docs/%EC%9A%B4%EC%98%81%EC%97%90%EC%84%9C_%EB%B0%B0%EC%9A%B4_%EB%B0%B1%EC%97%94%EB%93%9C/09_GitHub_Actions_%EB%B0%B0%ED%8F%AC%EA%B0%80_5%EC%8B%9C%EA%B0%84_%EB%8C%80%EA%B8%B0%ED%95%9C_%EC%9D%B4%EC%9C%A0.md">GitHub 원문 보기</a></nav></aside>
 <div class="prose"><p>기술 블로그에 글 일곱 편을 올렸다. GitHub에는 파일이 다 보였다. 그런데 홈페이지를 열면 어제 보던 화면이 나왔고, <code>/blog/</code>를 직접 열면 404가 떴다. 배포 기록에서 블로그를 올린 커밋을 찾았더니 상태가 <strong>cancelled</strong>였다.</p>
 <p>취소된 배포를 다시 실행해야 할까? 먼저 <strong>그다음에 올라온 커밋</strong>을 열어 봤다.</p>
 <h2 id="part-1">1. 취소된 글은 어디로 갔을까?</h2>
@@ -159,7 +160,17 @@ python -B -m unittest discover -s lab/direct -v
 </code></pre>
 <p>30단계를 공개할 때는 15개 테스트가 통과했다. 그중 <code>test_http_corruption_really_restores_previous_bytes</code>는 복구 뒤 실제 HTTP 응답을 다시 읽고, <code>test_concurrent_deploy_blocks_stale_rollback</code>은 다른 작업이 올린 버전 4가 남았는지 확인한다.</p>
 <p>처음에 봤던 404와 실험에서 만든 200을 나란히 놓고 보니 다음에 확인할 질문이 분명해졌다. <strong>지금 이 주소에서 사용자가 읽고 있는 파일은 어느 커밋의 것인가?</strong> 그 답을 확인해야 다시 실행할지, 기다릴지, 되돌릴지 정할 수 있다.</p>
-</div></div>
-<nav class="jump" aria-label="글 이동"><a href="../migration/"><small>이전 글</small>매장 DB를 옮긴 직후 응답이 끊겼다. 같은 복사를 다시 실행해도 될까?</a><a href="../">전체 글 보기</a></nav></article></main>
+<section class="practice"><h2 id="practice">조건을 바꿔 보기</h2>
+<div class="trial" data-trial="actions"><p>배포 작업 상태는 취소다.</p><p class="note">본문을 바탕으로 한 모의 실습입니다. 실제 요청은 보내지 않습니다.</p>
+<div role="group" aria-label="실험 조건" hidden><button type="button" aria-pressed="true">실행 이력만 확인</button><button type="button" aria-pressed="false">공개 주소 대조</button></div>
+<noscript>실행 이력만 확인</noscript><ol aria-live="polite" aria-atomic="true"><li>취소된 실행 발견</li><li>현재 공개 버전은 알 수 없음</li><li>먼저 실제 게시 여부를 확인</li></ol></div>
+
+<nav class="more" aria-label="연습과 코드"><a href="../../direct.html"><small>관련 실습</small>GitHub Actions · 복구 판단</a>
+<a href="../../interview.html#q56"><small>면접 Q56</small>취소된 블로그 배포를 왜 다시 실행하지 않았나요?</a>
+<a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/blog/replay.js#L21"><small>GitHub</small>이 글의 모의 실습 코드</a>
+
+<a href="https://github.com/Ryucho7/ryucho7.github.io/blob/1d17319b27165f518c78ee96b2098971dc2fac5d/tools/pages.sh"><small>관련 소스</small>pages.sh</a></nav></section>
+<section class="further"><h2 id="related">함께 읽기</h2><nav class="more" aria-label="관련 글"><a href="../deployment/"><small>Docker와 AWS</small>서버 13대에 배포하다 한 대가 멈췄다. Docker로 옮기면 무엇이 달라질까?</a><a href="../libraries/"><small>순차 배포</small>운영 서버 13대의 라이브러리를 어떻게 안전하게 교체할까?</a></nav><div class="tags"><a href="../?tag=GitHub%20Actions">#GitHub Actions</a><a href="../?tag=CI%2FCD">#CI/CD</a><a href="../?tag=AWS">#AWS</a></div></section></div></div>
+<nav class="jump" aria-label="글 이동"><a href="../migration/"><small>이전 글</small>매장 DB를 옮긴 직후 응답이 끊겼다. 같은 복사를 다시 실행해도 될까?</a><a href="../ack/"><small>다음 글</small>POS가 주문을 받았는데 응답만 사라졌다. 다시 보내도 될까?</a></nav></article></main>
 <footer class="wrap"><a href="../../#build">개발 이야기</a><a href="#top">맨 위로</a></footer>
 </body></html>

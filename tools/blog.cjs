@@ -1,4 +1,4 @@
-// 운영 사례를 검증한 OrderFlow 커밋에서만 읽어, 외부 스크립트 없이 읽히는 정적 문서를 생성한다.
+// 기존 발행 커밋과 사이트의 새 원문을 합쳐 정적 본문을 만든다. 본문 읽기에는 JS가 필요 없다.
 // 실행 예: node tools/blog.cjs ../JUNE_PROJECT (Node 24, marked 17.0.5)
 const {execFileSync} = require('node:child_process');
 const fs = require('node:fs');
@@ -25,7 +25,7 @@ const links = [
   ['migration','데이터 이전','매장 DB를 옮긴 직후 응답이 끊겼다. 같은 복사를 다시 실행해도 될까?', '포인트 1점 차이부터 불확실한 커밋, 전표 5만 건의 적재 비용까지 확인했다.'],
   ['actions','GitHub Actions','5시간을 기다린 배포가 28초 만에 끝났다','블로그 배포는 취소됐는데 글은 전부 공개됐다. 실행 기록을 따라가며 재시도와 복구를 멈출 조건을 실험했다.',revision]
 ];
-const posts = links.map(([slug,topic,headline,summary,ref=firstEdition],i)=>{
+const original = links.map(([slug,topic,headline,summary,ref=firstEdition],i)=>{
   const prefix = i ? folder+['','02','03','04','05','07','08','09'][i]+'_' : 'docs/결제는_승인';
   const matches = [...paths].filter(p=>p.startsWith(prefix)&&p.endsWith('.md'));
   if (matches.length!==1) throw Error(prefix);
@@ -33,6 +33,8 @@ const posts = links.map(([slug,topic,headline,summary,ref=firstEdition],i)=>{
   const [first,...rest]=raw.split('\n');
   return {slug,topic,headline,summary,file,ref,title:first.slice(2),raw:rest.join('\n').trim(),i};
 });
+const reader=require('./blog-reader.cjs');
+const posts=reader.collect(original,source);
 const brand="<svg width=\"36\" height=\"36\" viewBox=\"0 0 40 40\" aria-hidden=\"true\"><path fill=\"#f7ac50\" stroke=\"#193c36\" stroke-width=\"2.6\" stroke-linejoin=\"round\" d=\"M3 18 4 4l10 6q6-2 12 0L36 4l1 14q4 18-17 18T3 18Z\"/><path d=\"M12 20v2m16-2v2m-12 5q3 2 4-1 1 3 4 1\" fill=\"none\" stroke=\"#193c36\" stroke-linecap=\"round\" stroke-width=\"2.6\"/></svg>";
 const arrow='<svg class="arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>';
 // 원문에 있는 세 가지 도표를 모바일에서도 위에서 아래로 읽히는 순서도로 표시한다.
@@ -79,16 +81,17 @@ function page(post,inner){
   const base=post?'../':'./';
   const route=post?post.slug+'/':'';
   const title=post?post.title+' · Ryucho7':'운영에서 배운 백엔드 · Ryucho7 기술 블로그';
-  const desc=post?post.summary:'결제와 주문, 데이터베이스, 배포 장애에서 배운 내용을 직접 재현한 여덟 편의 기술 기록입니다.';
+  const desc=post?post.summary:'결제와 주문, 데이터베이스, 배포 장애에서 배운 내용을 다룬 기술 기록과 모의 실습 31편입니다.';
   const html=`<!doctype html>
-<!-- tools/blog.cjs가 생성한 공개 문서. 본문은 OrderFlow 원본에서 관리한다. -->
+<!-- tools/blog.cjs가 생성한 공개 문서. 기존 원문은 OrderFlow, 추가 원문은 tools/기술글에서 관리한다. -->
 <html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="https://ryucho7.github.io/blog/${route}">
 <link rel="stylesheet" href="${base}../font.css"><link rel="stylesheet" href="${base}read.css">
+<script defer src="${base}${post?'replay':'browse'}.js"></script>
 </head><body id="top">
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 <header><div class="wrap"><a class="brand" href="${base}../">${brand}Ryucho7</a><nav aria-label="사이트"><a href="${base}../">포트폴리오</a><a href="${base}" ${post?'':'aria-current="page"'}>기술 블로그</a></nav></div></header>
@@ -99,9 +102,8 @@ function page(post,inner){
   fs.mkdirSync(dir,{recursive:true});
   fs.writeFileSync(path.join(dir,'index.html'),html);
 }
-page(null,`<section class="intro"><h1>운영에서 배운 백엔드</h1>
-<p>결제는 끝났는데 주문이 보이지 않을 때, 무엇부터 확인해야 할까요? <br>현장에서 마주한 문제를 코드로 다시 실험한 여덟 편의 기록입니다.</p></section>
-<ul class="entries">${posts.map(p=>`<li><a href="./${p.slug}/"><span class="topic">${p.topic}</span><div><h2>${esc(p.headline)}</h2><p>${esc(p.summary)}</p></div>${arrow}</a></li>`).join('\n')}</ul>`);
+const {home,extra}=reader.features(posts,esc,arrow);
+page(null,home());
 for(const p of posts){
   const headings=[];
   const raw=p.raw.replace(/\n\[시리즈 목차\]\([^)]+\)$/,'').replace('<a id="run"></a>','');
@@ -113,11 +115,12 @@ for(const p of posts){
     .replace(/<pre><code class="language-mermaid">[\s\S]*?<\/code><\/pre>/g,()=>diagram(p.slug))
     .replaceAll('<table>','<div class="scroll" tabindex="0" role="region" aria-label="비교 표"><table>').replaceAll('</table>','</table></div>')
     .replaceAll('<pre>','<pre tabindex="0">');
+  headings.push('<a href="#practice">조건을 바꿔 보기</a>','<a href="#related">함께 읽기</a>');
   const next=posts[p.i+1], prev=posts[p.i-1];
   if(/language-mermaid|<script|^## /m.test(body)) throw Error(p.slug);
   const jump=(t,label)=>t?`<a href="../${t.slug}/"><small>${label}</small>${esc(t.headline)}</a>`:'<a href="../">전체 글 보기</a>';
-  page(p,`<article><div class="headline"><a href="../">전체 글</a><span>${p.topic}</span><h1>${esc(p.title)}</h1></div>
-<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기">${headings.join('')}<a href="${source(p.file,p.ref)}">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong>${headings.join('')}<a class="source" href="${source(p.file,p.ref)}">GitHub 원문 보기</a></nav></aside>
-<div class="prose">${body}</div></div>
+  page(p,`<article><div class="headline"><a href="../">전체 글</a><span>${p.topic}</span>${p.i>=23?'<span>가상 사례</span>':''}<h1>${esc(p.title)}</h1><a class="try" href="#practice">모의 실습으로 이동</a></div>
+<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기">${headings.join('')}<a href="${p.original}">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong>${headings.join('')}<a class="source" href="${p.original}">GitHub 원문 보기</a></nav></aside>
+<div class="prose">${body}${extra(p,body)}</div></div>
 <nav class="jump" aria-label="글 이동">${jump(prev,'이전 글')}${jump(next,'다음 글')}</nav></article>`);
 }

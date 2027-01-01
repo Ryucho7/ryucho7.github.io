@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- tools/blog.cjs가 생성한 공개 문서. 기존 원문은 OrderFlow, 추가 원문은 tools/기술글에서 관리한다. -->
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>주문 한 건이 여러 서버를 거쳐 사라졌다. 어디서 끊겼을까? · Ryucho7</title><meta name="description" content="화면에서 잰 900ms 중 주문 앱이 쓴 시간은 100ms다. 겹치는 두 호출과 비어 있는 시간을 찾는다.">
+<link rel="canonical" href="https://ryucho7.github.io/blog/traces/">
+<link rel="stylesheet" href="../../font.css"><link rel="stylesheet" href="../read.css">
+<script defer src="../replay.js"></script>
+</head><body id="top">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><div class="wrap"><a class="brand" href="../../"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path fill="#f7ac50" stroke="#193c36" stroke-width="2.6" stroke-linejoin="round" d="M3 18 4 4l10 6q6-2 12 0L36 4l1 14q4 18-17 18T3 18Z"/><path d="M12 20v2m16-2v2m-12 5q3 2 4-1 1 3 4 1" fill="none" stroke="#193c36" stroke-linecap="round" stroke-width="2.6"/></svg>Ryucho7</a><nav aria-label="사이트"><a href="../../">포트폴리오</a><a href="../" >기술 블로그</a></nav></div></header>
+<main id="main" class="wrap"><article><div class="headline"><a href="../">전체 글</a><span>분산 추적</span><h1>주문 한 건이 여러 서버를 거쳐 사라졌다. 어디서 끊겼을까?</h1><a class="try" href="#practice">모의 실습으로 이동</a></div>
+<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기"><a href="#part-1">한 번의 호출을 구간으로 나눈다</a><a href="#part-2">요청이 끝나도 주문은 계속 이동한다</a><a href="#part-3">마지막 스팬이 마지막 사건은 아니다</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/21_%EC%A3%BC%EB%AC%B8_%EB%B6%84%EC%82%B0_%EC%B6%94%EC%A0%81.md">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong><a href="#part-1">한 번의 호출을 구간으로 나눈다</a><a href="#part-2">요청이 끝나도 주문은 계속 이동한다</a><a href="#part-3">마지막 스팬이 마지막 사건은 아니다</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a class="source" href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/21_%EC%A3%BC%EB%AC%B8_%EB%B6%84%EC%82%B0_%EC%B6%94%EC%A0%81.md">GitHub 원문 보기</a></nav></aside>
+<div class="prose"><p>고객 화면에는 900ms가 찍혔다. 서버가 남긴 처리 시간은 100ms다. 나머지 800ms를 모두 네트워크 문제로 적기 전에 두 타이머가 어디서 시작하고 끝나는지부터 그려 본다.</p>
+<h2 id="part-1">한 번의 호출을 구간으로 나눈다</h2>
+<p>다음은 설명을 위해 한 시계 위에 배치한 가상 기록이다. 구간 하나를 스팬이라고 부른다. 부모 스팬 안에서 DB와 캐시 호출이 겹치는 상황을 넣었다.</p>
+<pre tabindex="0"><code class="language-text">화면       0 ├───────────────────────────────┤ 900
+게이트웨이      150 ├────────────────────┤ 800
+주문 앱               300 ├────────┤ 400
+DB 조회                310 ├──────┤ 390
+캐시 조회                320 ├──┤ 360     단위 ms
+</code></pre>
+<p>DB 80ms와 캐시 40ms를 더하면 부모의 100ms보다 길다. 둘은 40ms 동안 동시에 실행됐다. 게이트웨이 안에서 앱 호출 전후의 550ms가 비어 있고, 게이트웨이 밖에도 250ms가 남는다. 어느 쪽을 더 잘게 측정할지 결정할 수 있다.</p>
+<h2 id="part-2">요청이 끝나도 주문은 계속 이동한다</h2>
+<p>주문 API가 끝난 뒤 별도 작업자가 전송을 시작한다. 이 경계에서는 저장한 이벤트 ID와 추적 문맥으로 생산자와 소비자를 연결한다. 추적 ID는 실행 경로를 찾는 실마리다. 재시도마다 새 추적이 생겨도 동일 주문을 알아볼 업무 키는 유지한다.</p>
+<h2 id="part-3">마지막 스팬이 마지막 사건은 아니다</h2>
+<p>발행 스팬 뒤에 소비 기록이 없다면 먼저 발행 확인, 브로커 위치, 소비자의 처리 기록을 대조한다. 샘플링이나 문맥 전달 실패만으로도 그림이 끊길 수 있다. 실제 장애 판정에는 주문 상태와 수신 기록이 필요하다. 서로 다른 장비의 시계를 단순히 빼는 대신 구간별 경과 시간도 함께 남겨야 한다.</p>
+<section class="practice"><h2 id="practice">조건을 바꿔 보기</h2>
+<div class="trial" data-trial="traces"><p>DB 호출 중간에 캐시 호출이 40ms 겹친다.</p><p class="note">본문을 바탕으로 한 모의 실습입니다. 실제 요청은 보내지 않습니다.</p>
+<div role="group" aria-label="실험 조건" hidden><button type="button" aria-pressed="true">구간 단순 합산</button><button type="button" aria-pressed="false">중첩 시간 제외</button></div>
+<noscript>구간 단순 합산</noscript><ol aria-live="polite" aria-atomic="true"><li>DB 80ms + 캐시 40ms</li><li>중복 차감 0ms</li><li>계산한 소요 시간 120ms</li></ol></div>
+
+<nav class="more" aria-label="연습과 코드"><a href="../../data-center/#observe"><small>관련 실습</small>ObserveFlow · 지연 구간 진단</a>
+<a href="../../interview.html#q215"><small>면접 Q215</small>장애 문의용 추적 번호를 주문 재요청 키와 따로 발급한 이유는요?</a>
+<a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/blog/replay.js#L69"><small>GitHub</small>이 글의 모의 실습 코드</a>
+
+<a href="https://github.com/Ryucho7/observeflow/blob/fe28f6bf2c5d71c5a7b83f11ca2068c9933c4649/src/lab/java/flow/ObserveLab.java"><small>관련 소스</small>ObserveLab.java</a></nav></section>
+<section class="further"><h2 id="related">함께 읽기</h2><nav class="more" aria-label="관련 글"><a href="../health/"><small>업무 지표</small>서버는 정상인데 고객은 왜 주문할 수 없었을까?</a><a href="../evidence/"><small>장애 조사</small>개발자가 장애를 재현할 수 없을 때 처음 확인하는 것들</a></nav><div class="tags"><a href="../?tag=OpenTelemetry">#OpenTelemetry</a><a href="../?tag=Trace%20ID">#Trace ID</a><a href="../?tag=%EA%B4%80%EC%B8%A1%EC%84%B1">#관측성</a></div></section></div></div>
+<nav class="jump" aria-label="글 이동"><a href="../health/"><small>이전 글</small>서버는 정상인데 고객은 왜 주문할 수 없었을까?</a><a href="../cdc/"><small>다음 글</small>매출 데이터를 실시간으로 옮기면서 한 건도 빠뜨리지 않으려면?</a></nav></article></main>
+<footer class="wrap"><a href="../../#build">개발 이야기</a><a href="#top">맨 위로</a></footer>
+</body></html>

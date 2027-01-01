@@ -33,11 +33,13 @@ publish_lesson() {
   test -s "$1" && test ! -L "$1" || exit 1
   cp "$1" "$RUNNER_TEMP/site/$2"
 }
-# 공개 글과 공통 스타일만 고정 목록에서 가져오고 생성 도구와 원본은 제외한다.
+# 공개 글과 스타일, 읽기용 스크립트만 고정 목록에서 가져오고 생성 도구와 원본은 제외한다.
 mkdir "$RUNNER_TEMP/site/blog"
 publish_lesson blog/index.html blog/index.html
 publish_lesson blog/read.css blog/read.css
-for slug in approval settings pages receipts deployment redis migration actions; do
+publish_lesson blog/browse.js blog/browse.js
+publish_lesson blog/replay.js blog/replay.js
+for slug in approval settings pages receipts deployment redis migration actions ack seats duplicates outbox lease prices api-versions midnight index-plan compensation balance health traces cdc load waves exports latency bundles images hold libraries evidence; do
   test ! -L blog && test ! -L "blog/$slug" || exit 1
   mkdir "$RUNNER_TEMP/site/blog/$slug"
   publish_lesson "blog/$slug/index.html" "blog/$slug/index.html"

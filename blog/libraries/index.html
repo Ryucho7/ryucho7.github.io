@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- tools/blog.cjs가 생성한 공개 문서. 기존 원문은 OrderFlow, 추가 원문은 tools/기술글에서 관리한다. -->
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>운영 서버 13대의 라이브러리를 어떻게 안전하게 교체할까? · Ryucho7</title><meta name="description" content="두 번째 서버가 HTTP 200을 반환했지만 숫자가 문자열로 바뀌었다. 어느 지점에서 멈춰야 할까?">
+<link rel="canonical" href="https://ryucho7.github.io/blog/libraries/">
+<link rel="stylesheet" href="../../font.css"><link rel="stylesheet" href="../read.css">
+<script defer src="../replay.js"></script>
+</head><body id="top">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><div class="wrap"><a class="brand" href="../../"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path fill="#f7ac50" stroke="#193c36" stroke-width="2.6" stroke-linejoin="round" d="M3 18 4 4l10 6q6-2 12 0L36 4l1 14q4 18-17 18T3 18Z"/><path d="M12 20v2m16-2v2m-12 5q3 2 4-1 1 3 4 1" fill="none" stroke="#193c36" stroke-linecap="round" stroke-width="2.6"/></svg>Ryucho7</a><nav aria-label="사이트"><a href="../../">포트폴리오</a><a href="../" >기술 블로그</a></nav></div></header>
+<main id="main" class="wrap"><article><div class="headline"><a href="../">전체 글</a><span>순차 배포</span><span>가상 사례</span><h1>운영 서버 13대의 라이브러리를 어떻게 안전하게 교체할까?</h1><a class="try" href="#practice">모의 실습으로 이동</a></div>
+<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기"><a href="#part-1">교체 전에 남기는 세 가지 목록</a><a href="#part-2">두 번째 서버에서 멈추는 훈련</a><a href="#part-3">재개 기준을 서버별로 기록한다</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/30_%EC%84%9C%EB%B2%84_13%EB%8C%80%EC%99%80_%EB%9D%BC%EC%9D%B4%EB%B8%8C%EB%9F%AC%EB%A6%AC.md">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong><a href="#part-1">교체 전에 남기는 세 가지 목록</a><a href="#part-2">두 번째 서버에서 멈추는 훈련</a><a href="#part-3">재개 기준을 서버별로 기록한다</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a class="source" href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/30_%EC%84%9C%EB%B2%84_13%EB%8C%80%EC%99%80_%EB%9D%BC%EC%9D%B4%EB%B8%8C%EB%9F%AC%EB%A6%AC.md">GitHub 원문 보기</a></nav></aside>
+<div class="prose"><p>같은 버전의 라이브러리 파일을 13대에 복사했다. 그런데 한 대에서만 예전 메서드가 호출된다. 디스크에서 파일을 찾는 일과 실행 중인 프로세스가 어떤 클래스를 읽었는지 확인하는 일은 다르다. 이번 글은 가상의 교체 훈련이다.</p>
+<h2 id="part-1">교체 전에 남기는 세 가지 목록</h2>
+<p>배포 묶음에 포함된 파일과 검증값, 서버별로 보존할 설정, 기존 프로세스가 읽은 라이브러리 위치를 구별한다. 공통 경로와 애플리케이션 경로에 같은 클래스가 있으면 한쪽만 바꿔도 예전 코드가 선택될 수 있다. 실제 로딩 위치와 버전을 내부 진단에서 대조한다.</p>
+<pre tabindex="0"><code class="language-text">파일 검사     배포 목록 일치, 예전 사본의 중복 여부
+실행 검사     기동한 버전, 클래스 로딩 위치
+계약 검사     기존 요청의 상태 코드, 응답 필드와 의미
+</code></pre>
+<h2 id="part-2">두 번째 서버에서 멈추는 훈련</h2>
+<p>첫 서버는 정상이다. 두 번째 서버는 기동했지만 구버전 단말이 읽는 숫자 필드가 문자열로 바뀌었다고 가정한다. HTTP 200만 보면 그대로 나머지 11대까지 진행한다. 계약 검사가 있다면 두 번째 서버를 트래픽에 복귀시키기 전에 멈출 수 있다.</p>
+<p>먼저 구버전 요청을 첫 서버에도 다시 적용한다. 공통 패키지 결함이라면 첫 서버 역시 영향권이다. 개별 설정 차이라면 해당 서버의 설정과 로딩 순서를 비교한다. 원인이 다르면 되돌릴 범위도 달라진다.</p>
+<h2 id="part-3">재개 기준을 서버별로 기록한다</h2>
+<p>이전 묶음과 설정으로 복구한 뒤 같은 요청을 재검증한다. 이전 버전으로 읽을 수 없는 데이터 변경이 있었다면 파일 복원만으로 끝낼 수 없다. 서버별 마지막 확인 시점과 배포본 식별자를 기록하고 검증이 끝난 지점에서 이어 간다. 실제 순차 배포 중 기동이 멈춘 사례는 관련 글에서 따로 다뤘다.</p>
+<section class="practice"><h2 id="practice">조건을 바꿔 보기</h2>
+<div class="trial" data-trial="libraries"><p>두 번째 서버에서 숫자가 문자열로 바뀌었다.</p><p class="note">본문을 바탕으로 한 모의 실습입니다. 실제 요청은 보내지 않습니다.</p>
+<div role="group" aria-label="실험 조건" hidden><button type="button" aria-pressed="true">HTTP 상태만 확인</button><button type="button" aria-pressed="false">필드 타입까지 비교</button></div>
+<noscript>HTTP 상태만 확인</noscript><ol aria-live="polite" aria-atomic="true"><li>서버 1 정상</li><li>서버 2 응답 200</li><li>후속 11대에도 호환성 오류 위험</li></ol></div>
+
+<nav class="more" aria-label="연습과 코드"><a href="../../rollout.html"><small>관련 실습</small>배포 전환과 자동 롤백</a>
+<a href="../../interview.html#q276"><small>면접 Q276</small>제휴 API에서 금액 3500을 문자열 &quot;3500&quot;으로 보내도 화면에 똑같이 보입니다. 호환된다고 볼까요?</a>
+<a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/blog/replay.js#L101"><small>GitHub</small>이 글의 모의 실습 코드</a>
+<a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/blog-cases.cjs#L60"><small>검증 코드</small>Node.js로 가상 사례 재현하기</a>
+<a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/labs/fleetflow/release.py"><small>관련 소스</small>release.py</a></nav></section>
+<section class="further"><h2 id="related">함께 읽기</h2><nav class="more" aria-label="관련 글"><a href="../deployment/"><small>Docker와 AWS</small>서버 13대에 배포하다 한 대가 멈췄다. Docker로 옮기면 무엇이 달라질까?</a><a href="../api-versions/"><small>API 호환성</small>API를 V2로 바꿨는데 구버전 앱은 어떻게 살려둘까?</a></nav><div class="tags"><a href="../?tag=Java">#Java</a><a href="../?tag=CI%2FCD">#CI/CD</a><a href="../?tag=%EB%A1%A4%EB%B0%B1">#롤백</a></div></section></div></div>
+<nav class="jump" aria-label="글 이동"><a href="../hold/"><small>이전 글</small>주문 장애를 자동으로 복구하지 않기로 한 이유</a><a href="../evidence/"><small>다음 글</small>개발자가 장애를 재현할 수 없을 때 처음 확인하는 것들</a></nav></article></main>
+<footer class="wrap"><a href="../../#build">개발 이야기</a><a href="#top">맨 위로</a></footer>
+</body></html>

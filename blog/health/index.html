@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- tools/blog.cjs가 생성한 공개 문서. 기존 원문은 OrderFlow, 추가 원문은 tools/기술글에서 관리한다. -->
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>서버는 정상인데 고객은 왜 주문할 수 없었을까? · Ryucho7</title><meta name="description" content="상태 점검 100회가 모두 성공한 동안 손님 열 명 중 두 명은 접수 응답을 받지 못했다.">
+<link rel="canonical" href="https://ryucho7.github.io/blog/health/">
+<link rel="stylesheet" href="../../font.css"><link rel="stylesheet" href="../read.css">
+<script defer src="../replay.js"></script>
+</head><body id="top">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><div class="wrap"><a class="brand" href="../../"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path fill="#f7ac50" stroke="#193c36" stroke-width="2.6" stroke-linejoin="round" d="M3 18 4 4l10 6q6-2 12 0L36 4l1 14q4 18-17 18T3 18Z"/><path d="M12 20v2m16-2v2m-12 5q3 2 4-1 1 3 4 1" fill="none" stroke="#193c36" stroke-linecap="round" stroke-width="2.6"/></svg>Ryucho7</a><nav aria-label="사이트"><a href="../../">포트폴리오</a><a href="../" >기술 블로그</a></nav></div></header>
+<main id="main" class="wrap"><article><div class="headline"><a href="../">전체 글</a><span>업무 지표</span><h1>서버는 정상인데 고객은 왜 주문할 수 없었을까?</h1><a class="try" href="#practice">모의 실습으로 이동</a></div>
+<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기"><a href="#part-1">분모를 다시 쓴다</a><a href="#part-2">업무의 마지막 지점에 계측을 둔다</a><a href="#part-3">조용한 그래프를 해석하는 순서</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/20_%EC%A0%95%EC%83%81_%EC%84%9C%EB%B2%84%EC%99%80_%EC%A3%BC%EB%AC%B8_%EC%8B%A4%ED%8C%A8.md">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong><a href="#part-1">분모를 다시 쓴다</a><a href="#part-2">업무의 마지막 지점에 계측을 둔다</a><a href="#part-3">조용한 그래프를 해석하는 순서</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a class="source" href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/20_%EC%A0%95%EC%83%81_%EC%84%9C%EB%B2%84%EC%99%80_%EC%A3%BC%EB%AC%B8_%EC%8B%A4%ED%8C%A8.md">GitHub 원문 보기</a></nav></aside>
+<div class="prose"><p>합성 모니터에 초록불이 켜졌다. 상태 확인 요청 100번이 모두 성공했다. 같은 구간에서 주문을 시도한 손님 열 명 중 둘은 접수 결과를 받지 못했다. 이때 서버 가동률과 주문 완료율은 각각 얼마일까?</p>
+<h2 id="part-1">분모를 다시 쓴다</h2>
+<p>상태 확인 성공률은 100%다. 접수 확인율은 8/10, 즉 80%다. 남은 두 건의 결제가 실패했다고 말할 수는 없다. 결제 결과와 매장 응답을 찾아야 한다. 조회가 훨씬 많은 시간대에는 모든 HTTP 요청을 한데 합치면 이런 차이가 잘 보이지 않는다.</p>
+<h2 id="part-2">업무의 마지막 지점에 계측을 둔다</h2>
+<p>예시로 ‘주문 시작 후 30초 안에 접수를 확인한 비율’을 정의한다. 주문 시작 시각으로 묶고 30초를 다 기다린 주문만 평가한다. 같은 주문의 전송 세 번을 분모에 세 번 더하면 재시도 정책을 바꿀 때 지표까지 흔들린다.</p>
+<pre tabindex="0"><code class="language-text">시작한 고유 주문 10건
+ ├─ 30초 이내 접수 확인 8건
+ └─ 기준 초과 2건 → 승인 기록과 전송 대기열 대조
+</code></pre>
+<p>Prometheus에는 단계와 제한된 결과 종류를 붙여 집계하고, 개별 주문을 찾는 단서는 접근이 제한된 추적 기록에 남긴다. Grafana에서는 주문 유입량과 가장 오래 기다린 전송의 나이를 나란히 놓는다.</p>
+<h2 id="part-3">조용한 그래프를 해석하는 순서</h2>
+<p>접수 수가 0일 때 시작도 0이었다면 손님이 없었을 수 있다. 수집 시각까지 오래됐다면 값이 비어 있는 것이다. 둘을 모두 성공률 100%로 채우면 수집기가 멈췄을 때 가장 건강해 보인다. 아래 예시에서 미확인 주문을 찾아보고 관제 실습에서는 느린 구간과 누락된 구간을 구별해 보자.</p>
+<section class="practice"><h2 id="practice">조건을 바꿔 보기</h2>
+<div class="trial" data-trial="health"><p>점검은 100번 성공했다. 주문 열 건 중 두 건이 늦었다.</p><p class="note">본문을 바탕으로 한 모의 실습입니다. 실제 요청은 보내지 않습니다.</p>
+<div role="group" aria-label="실험 조건" hidden><button type="button" aria-pressed="true">서버 상태 기준</button><button type="button" aria-pressed="false">30초 내 접수 기준</button></div>
+<noscript>서버 상태 기준</noscript><ol aria-live="polite" aria-atomic="true"><li>점검 100회</li><li>응답 100회</li><li>성공률 100%</li></ol></div>
+<figure class="chart"><figcaption>가상 주문 10건 · 늦은 두 건도 상태 점검에는 드러나지 않는다</figcaption><div class="measure"><strong>기준 미달률</strong><div><span>상태 점검</span><svg aria-hidden="true" width="100%" height="12"><rect width="0%" height="12" rx="2"/></svg><b>0%</b></div><div><span>주문 접수</span><svg aria-hidden="true" width="100%" height="12"><rect width="100%" height="12" rx="2"/></svg><b>20%</b></div></div></figure>
+<nav class="more" aria-label="연습과 코드"><a href="../../monitor.html"><small>관련 실습</small>통합 모니터링 · 수집 상태</a>
+<a href="../../interview.html#q52"><small>면접 Q52</small>대시보드에서 값이 없으면 0으로 표시해도 되나요?</a>
+<a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/blog/replay.js#L67"><small>GitHub</small>이 글의 모의 실습 코드</a>
+
+<a href="https://github.com/Ryucho7/observeflow/blob/fe28f6bf2c5d71c5a7b83f11ca2068c9933c4649/src/main/java/flow/ObserveFlow.java"><small>관련 소스</small>ObserveFlow.java</a></nav></section>
+<section class="further"><h2 id="related">함께 읽기</h2><nav class="more" aria-label="관련 글"><a href="../traces/"><small>분산 추적</small>주문 한 건이 여러 서버를 거쳐 사라졌다. 어디서 끊겼을까?</a><a href="../redis/"><small>Redis 장애</small>Redis가 PONG을 보내는데도 주문에 실패할 수 있을까?</a></nav><div class="tags"><a href="../?tag=Prometheus">#Prometheus</a><a href="../?tag=Grafana">#Grafana</a><a href="../?tag=%EA%B4%80%EC%B8%A1%EC%84%B1">#관측성</a></div></section></div></div>
+<nav class="jump" aria-label="글 이동"><a href="../balance/"><small>이전 글</small>잔액이 1만원인데 두 곳에서 동시에 8천원을 결제하면?</a><a href="../traces/"><small>다음 글</small>주문 한 건이 여러 서버를 거쳐 사라졌다. 어디서 끊겼을까?</a></nav></article></main>
+<footer class="wrap"><a href="../../#build">개발 이야기</a><a href="#top">맨 위로</a></footer>
+</body></html>

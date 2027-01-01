@@ -1,0 +1,57 @@
+<!doctype html>
+<!-- tools/blog.cjs가 생성한 공개 문서. 기존 원문은 OrderFlow, 추가 원문은 tools/기술글에서 관리한다. -->
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>주문 장애를 자동으로 복구하지 않기로 한 이유 · Ryucho7</title><meta name="description" content="응답이 없는 주문 세 건 중 한 건은 보류했다. 수신 기록에 따라 복구 범위를 나눈다.">
+<link rel="canonical" href="https://ryucho7.github.io/blog/hold/">
+<link rel="stylesheet" href="../../font.css"><link rel="stylesheet" href="../read.css">
+<script defer src="../replay.js"></script>
+</head><body id="top">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><div class="wrap"><a class="brand" href="../../"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path fill="#f7ac50" stroke="#193c36" stroke-width="2.6" stroke-linejoin="round" d="M3 18 4 4l10 6q6-2 12 0L36 4l1 14q4 18-17 18T3 18Z"/><path d="M12 20v2m16-2v2m-12 5q3 2 4-1 1 3 4 1" fill="none" stroke="#193c36" stroke-linecap="round" stroke-width="2.6"/></svg>Ryucho7</a><nav aria-label="사이트"><a href="../../">포트폴리오</a><a href="../" >기술 블로그</a></nav></div></header>
+<main id="main" class="wrap"><article><div class="headline"><a href="../">전체 글</a><span>자동 복구</span><span>가상 사례</span><h1>주문 장애를 자동으로 복구하지 않기로 한 이유</h1><a class="try" href="#practice">모의 실습으로 이동</a></div>
+<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기"><a href="#part-1">자동화에 필요한 근거</a><a href="#part-2">다섯 번째 실패 이후</a><a href="#part-3">사람이 확인한 사이에 응답이 왔다면</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/29_%EC%A3%BC%EB%AC%B8_%EC%9E%90%EB%8F%99%EB%B3%B5%EA%B5%AC%EC%9D%98_%EA%B2%BD%EA%B3%84.md">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong><a href="#part-1">자동화에 필요한 근거</a><a href="#part-2">다섯 번째 실패 이후</a><a href="#part-3">사람이 확인한 사이에 응답이 왔다면</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a class="source" href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/29_%EC%A3%BC%EB%AC%B8_%EC%9E%90%EB%8F%99%EB%B3%B5%EA%B5%AC%EC%9D%98_%EA%B2%BD%EA%B3%84.md">GitHub 원문 보기</a></nav></aside>
+<div class="prose"><p>같은 화면에 ‘응답 없음’ 주문 세 건이 나란히 보인다. 첫 주문은 전송을 시작하지 못했다. 두 번째는 접수 기록이 있고 세 번째는 매장과 연락할 수 없다. 재전송 버튼 하나로 모두 처리하면 어느 주문에서 문제가 생길까?</p>
+<h2 id="part-1">자동화에 필요한 근거</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="비교 표"><table>
+<thead>
+<tr>
+<th>확인한 사실</th>
+<th>다음 행동</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>승인 유효, 미전송 확정, 대기 작업 없음</td>
+<td>같은 키로 전송 작업 한 건 등록</td>
+</tr>
+<tr>
+<td>같은 주문의 접수와 내용 일치</td>
+<td>근거를 남기고 전달 상태 대조</td>
+</tr>
+<tr>
+<td>접수 여부 미확인, 수신 측 중복 방지 불명</td>
+<td>보류 후 매장 확인</td>
+</tr>
+</tbody></table></div>
+<p>미전송 확정에는 다른 작업자가 동시에 보내고 있지 않다는 확인도 포함된다. 기록이 안 보인다는 이유만으로 첫 행에 넣으면 안 된다. 접수 번호가 같아도 금액이나 품목이 다르면 자동 완료 조건에서 뺀다.</p>
+<h2 id="part-2">다섯 번째 실패 이후</h2>
+<p>OrderFlow의 모의 POS는 같은 주문 번호를 알아본다. 그래서 확인을 받지 못한 작업을 제한된 횟수까지 다시 보낸다. 계속 오프라인인 테스트에서는 다섯 번 시도한 뒤 마지막 대기 시간이 지나면 자동 처리를 멈춘다. 결제 승인은 그대로 남는다. 다섯 번이라는 수는 이 실습의 정책이다.</p>
+<h2 id="part-3">사람이 확인한 사이에 응답이 왔다면</h2>
+<p>담당자가 보류 목록을 연 뒤 늦은 ACK가 도착할 수 있다. 복구 버튼을 누르는 순간 처음 읽은 상태와 시도 번호가 여전히 같은지 비교한다. 달라졌다면 갱신된 상태를 먼저 보여 준다. 누가 어떤 근거로 보류를 풀었는지도 남긴다.</p>
+<p>연습의 목표는 대기 목록을 무조건 비우는 것이 아니다. 세 번째 주문 한 건이 보류로 남고 첫 두 건의 처리 근거를 설명할 수 있어야 한다.</p>
+<section class="practice"><h2 id="practice">조건을 바꿔 보기</h2>
+<div class="trial" data-trial="hold"><p>세 주문 중 마지막 주문의 매장 접수 여부가 불확실하다.</p><p class="note">본문을 바탕으로 한 모의 실습입니다. 실제 요청은 보내지 않습니다.</p>
+<div role="group" aria-label="실험 조건" hidden><button type="button" aria-pressed="true">일괄 재전송</button><button type="button" aria-pressed="false">한 건씩 대조</button></div>
+<noscript>일괄 재전송</noscript><ol aria-live="polite" aria-atomic="true"><li>미전송 확정 1건 등록</li><li>기접수 주문까지 재전송</li><li>수신 불명 건도 중복 위험</li></ol></div>
+
+<nav class="more" aria-label="연습과 코드"><a href="https://ryucho7.github.io/orderflow/#order"><small>관련 실습</small>OrderFlow · 주문 재전송</a>
+<a href="../../interview.html#q77"><small>면접 Q77</small>결제 취소 요청이 타임아웃되면 왜 바로 재시도하면 안 되나요?</a>
+<a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/blog/replay.js#L99"><small>GitHub</small>이 글의 모의 실습 코드</a>
+<a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/blog-cases.cjs#L56"><small>검증 코드</small>Node.js로 가상 사례 재현하기</a>
+<a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/src/test/java/io/github/ryucho7/orderflow/OrderFlowTest.java#L831"><small>관련 소스</small>OrderFlowTest.java</a></nav></section>
+<section class="further"><h2 id="related">함께 읽기</h2><nav class="more" aria-label="관련 글"><a href="../ack/"><small>주문 재전송</small>POS가 주문을 받았는데 응답만 사라졌다. 다시 보내도 될까?</a><a href="../approval/"><small>결제와 주문</small>결제는 승인됐는데, 매장에는 왜 주문이 없을까?</a></nav><div class="tags"><a href="../?tag=POS">#POS</a><a href="../?tag=ACK">#ACK</a><a href="../?tag=%EC%9E%AC%EC%8B%9C%EB%8F%84">#재시도</a></div></section></div></div>
+<nav class="jump" aria-label="글 이동"><a href="../images/"><small>이전 글</small>이미지 업로드는 실패했는데 DB에는 성공으로 남았다면?</a><a href="../libraries/"><small>다음 글</small>운영 서버 13대의 라이브러리를 어떻게 안전하게 교체할까?</a></nav></article></main>
+<footer class="wrap"><a href="../../#build">개발 이야기</a><a href="#top">맨 위로</a></footer>
+</body></html>

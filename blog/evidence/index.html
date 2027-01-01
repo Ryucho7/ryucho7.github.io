@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- tools/blog.cjs가 생성한 공개 문서. 기존 원문은 OrderFlow, 추가 원문은 tools/기술글에서 관리한다. -->
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>개발자가 장애를 재현할 수 없을 때 처음 확인하는 것들 · Ryucho7</title><meta name="description" content="첫 시도 기록과 두 번째 접수 응답 사이에서 무엇을 확인할 수 있는지 가상 문의로 살펴본다.">
+<link rel="canonical" href="https://ryucho7.github.io/blog/evidence/">
+<link rel="stylesheet" href="../../font.css"><link rel="stylesheet" href="../read.css">
+<script defer src="../replay.js"></script>
+</head><body id="top">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><div class="wrap"><a class="brand" href="../../"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path fill="#f7ac50" stroke="#193c36" stroke-width="2.6" stroke-linejoin="round" d="M3 18 4 4l10 6q6-2 12 0L36 4l1 14q4 18-17 18T3 18Z"/><path d="M12 20v2m16-2v2m-12 5q3 2 4-1 1 3 4 1" fill="none" stroke="#193c36" stroke-linecap="round" stroke-width="2.6"/></svg>Ryucho7</a><nav aria-label="사이트"><a href="../../">포트폴리오</a><a href="../" >기술 블로그</a></nav></div></header>
+<main id="main" class="wrap"><article><div class="headline"><a href="../">전체 글</a><span>장애 조사</span><span>가상 사례</span><h1>개발자가 장애를 재현할 수 없을 때 처음 확인하는 것들</h1><a class="try" href="#practice">모의 실습으로 이동</a></div>
+<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기"><a href="#part-1">같은 사건인지 먼저 구별한다</a><a href="#part-2">로그에 없는 문장을 쓰지 않는다</a><a href="#part-3">다음 한 번을 위한 시험</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/31_%EC%9E%AC%ED%98%84%EB%90%98%EC%A7%80_%EC%95%8A%EB%8A%94_%EC%9E%A5%EC%95%A0.md">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong><a href="#part-1">같은 사건인지 먼저 구별한다</a><a href="#part-2">로그에 없는 문장을 쓰지 않는다</a><a href="#part-3">다음 한 번을 위한 시험</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a class="source" href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/31_%EC%9E%AC%ED%98%84%EB%90%98%EC%A7%80_%EC%95%8A%EB%8A%94_%EC%9E%A5%EC%95%A0.md">GitHub 원문 보기</a></nav></aside>
+<div class="prose"><p>“결제를 눌렀는데 주문이 안 보여요.” 같은 단말에서 다시 눌러 보자는 제안부터 나오기 쉽다. 첫 요청이 이미 처리됐다면 두 번째 주문이 만들어질 수 있다. 가상 문의 한 건을 읽기 전용 조사로 좁혀 보자.</p>
+<h2 id="part-1">같은 사건인지 먼저 구별한다</h2>
+<p>문의 시각을 한국시간으로 맞추고 어느 화면에서 어떤 동작을 했는지 적는다. 문의용 추적 번호로 요청을 찾고 내부의 주문 번호로 다른 시도의 기록까지 연결한다. 공개 로그에 고객 연락처나 인증값, 결제 원문을 복사할 필요는 없다.</p>
+<pre tabindex="0"><code class="language-text">14시 02분 01초   요청 R1   주문 O7 생성
+14시 02분 03초   요청 R1   승인 확인
+14시 02분 04초   작업 W1   전송 시도 1
+14시 02분 09초   작업 W2   전송 시도 2, 접수 확인
+</code></pre>
+<h2 id="part-2">로그에 없는 문장을 쓰지 않는다</h2>
+<p>이 기록으로 두 번째 시도에서 확인을 받은 사실은 말할 수 있다. 첫 번째 요청이 도착하지 않았는지, 접수하고도 응답만 사라졌는지는 모른다. 매장 수신 기록에서 최초 접수 시점과 같은 번호의 저장 건수를 대조해야 한다.</p>
+<p>접수가 확인됐는데도 화면에 없다면 조회 조건을 조사한다. 같은 매장인지, 승인일과 접수일 중 무엇으로 필터링했는지, 조회 권한과 캐시가 어떻게 달랐는지 하나씩 바꾼다. 화면을 새로고침해 보였다는 사실만으로 원인이 캐시라고 결론 내릴 수 없다.</p>
+<h2 id="part-3">다음 한 번을 위한 시험</h2>
+<p>요청 도달 전 중단과 저장 후 응답 유실을 각각 모의 입력으로 만든다. 외부에서 같은 증상이 보여도 수신함의 첫 기록은 달라야 한다. 두 경우를 구별할 관측값이 없다면 그 지점에 시도 번호와 처리 단계, 결과 유형을 추가한다. 조사 결과에는 확인한 사실과 아직 필요한 증거를 함께 적는다.</p>
+<section class="practice"><h2 id="practice">조건을 바꿔 보기</h2>
+<div class="trial" data-trial="evidence"><p>두 번째 전송에서 접수가 확인됐다.</p><p class="note">본문을 바탕으로 한 모의 실습입니다. 실제 요청은 보내지 않습니다.</p>
+<div role="group" aria-label="실험 조건" hidden><button type="button" aria-pressed="true">서버 로그만 조회</button><button type="button" aria-pressed="false">매장 이력도 대조</button></div>
+<noscript>서버 로그만 조회</noscript><ol aria-live="polite" aria-atomic="true"><li>첫 응답 기록 없음</li><li>두 번째 시도에서 ACK 수신</li><li>첫 전송의 도달 여부 미확인</li></ol></div>
+
+<nav class="more" aria-label="연습과 코드"><a href="../../june-city/#ops-trace"><small>관련 실습</small>June City · 주문별 처리 내역</a>
+<a href="../../interview.html#q282"><small>면접 Q282</small>운영 로그에서 처리 시간이 음수입니다. 서버 시각 보정 중에도 지연을 어떻게 재나요?</a>
+<a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/blog/replay.js#L103"><small>GitHub</small>이 글의 모의 실습 코드</a>
+<a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/blog-cases.cjs#L66"><small>검증 코드</small>Node.js로 가상 사례 재현하기</a>
+<a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/scripts/monitor.mjs"><small>관련 소스</small>monitor.mjs</a></nav></section>
+<section class="further"><h2 id="related">함께 읽기</h2><nav class="more" aria-label="관련 글"><a href="../traces/"><small>분산 추적</small>주문 한 건이 여러 서버를 거쳐 사라졌다. 어디서 끊겼을까?</a><a href="../hold/"><small>자동 복구</small>주문 장애를 자동으로 복구하지 않기로 한 이유</a></nav><div class="tags"><a href="../?tag=%EB%A1%9C%EA%B7%B8">#로그</a><a href="../?tag=Trace%20ID">#Trace ID</a><a href="../?tag=POS">#POS</a></div></section></div></div>
+<nav class="jump" aria-label="글 이동"><a href="../libraries/"><small>이전 글</small>운영 서버 13대의 라이브러리를 어떻게 안전하게 교체할까?</a><a href="../">전체 글 보기</a></nav></article></main>
+<footer class="wrap"><a href="../../#build">개발 이야기</a><a href="#top">맨 위로</a></footer>
+</body></html>

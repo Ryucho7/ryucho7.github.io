@@ -1,17 +1,18 @@
 <!doctype html>
-<!-- tools/blog.cjs가 생성한 공개 문서. 본문은 OrderFlow 원본에서 관리한다. -->
+<!-- tools/blog.cjs가 생성한 공개 문서. 기존 원문은 OrderFlow, 추가 원문은 tools/기술글에서 관리한다. -->
 <html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <title>매출 전표 5,254건 중 한 건을 끝까지 보내지 않은 이유 · Ryucho7</title><meta name="description" content="결제 금액이 맞는 전표도 외부 전송을 보류해야 하는 경우가 있다.">
 <link rel="canonical" href="https://ryucho7.github.io/blog/receipts/">
 <link rel="stylesheet" href="../../font.css"><link rel="stylesheet" href="../read.css">
+<script defer src="../replay.js"></script>
 </head><body id="top">
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 <header><div class="wrap"><a class="brand" href="../../"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path fill="#f7ac50" stroke="#193c36" stroke-width="2.6" stroke-linejoin="round" d="M3 18 4 4l10 6q6-2 12 0L36 4l1 14q4 18-17 18T3 18Z"/><path d="M12 20v2m16-2v2m-12 5q3 2 4-1 1 3 4 1" fill="none" stroke="#193c36" stroke-linecap="round" stroke-width="2.6"/></svg>Ryucho7</a><nav aria-label="사이트"><a href="../../">포트폴리오</a><a href="../" >기술 블로그</a></nav></div></header>
-<main id="main" class="wrap"><article><div class="headline"><a href="../">전체 글</a><span>매출 대사</span><h1>매출 전표 5,254건 중 한 건을 끝까지 보내지 않은 이유</h1></div>
-<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기"><a href="#part-1">요청 목록과 실제 전송 대상을 나눴다</a><a href="#part-2">한 건 때문에 막힌 나머지 99건</a><a href="#part-3">SettlementFlow에서 ‘정산 정상’과 ‘전송 가능’을 따로 시험했다</a><a href="#part-4">후보 0건이 보장하지 않는 것</a><a href="https://github.com/Ryucho7/orderflow/blob/0cd6ed4351af3e4393c31118ae73894f10cc1c42/docs/%EC%9A%B4%EC%98%81%EC%97%90%EC%84%9C_%EB%B0%B0%EC%9A%B4_%EB%B0%B1%EC%97%94%EB%93%9C/04_%EB%A7%A4%EC%B6%9C_%EC%A0%84%ED%91%9C_%ED%95%9C_%EA%B1%B4%EC%9D%84_%EB%B3%B4%EB%A5%98%ED%95%9C_%EC%9D%B4%EC%9C%A0.md">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong><a href="#part-1">요청 목록과 실제 전송 대상을 나눴다</a><a href="#part-2">한 건 때문에 막힌 나머지 99건</a><a href="#part-3">SettlementFlow에서 ‘정산 정상’과 ‘전송 가능’을 따로 시험했다</a><a href="#part-4">후보 0건이 보장하지 않는 것</a><a class="source" href="https://github.com/Ryucho7/orderflow/blob/0cd6ed4351af3e4393c31118ae73894f10cc1c42/docs/%EC%9A%B4%EC%98%81%EC%97%90%EC%84%9C_%EB%B0%B0%EC%9A%B4_%EB%B0%B1%EC%97%94%EB%93%9C/04_%EB%A7%A4%EC%B6%9C_%EC%A0%84%ED%91%9C_%ED%95%9C_%EA%B1%B4%EC%9D%84_%EB%B3%B4%EB%A5%98%ED%95%9C_%EC%9D%B4%EC%9C%A0.md">GitHub 원문 보기</a></nav></aside>
+<main id="main" class="wrap"><article><div class="headline"><a href="../">전체 글</a><span>매출 대사</span><h1>매출 전표 5,254건 중 한 건을 끝까지 보내지 않은 이유</h1><a class="try" href="#practice">모의 실습으로 이동</a></div>
+<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기"><a href="#part-1">요청 목록과 실제 전송 대상을 나눴다</a><a href="#part-2">한 건 때문에 막힌 나머지 99건</a><a href="#part-3">SettlementFlow에서 ‘정산 정상’과 ‘전송 가능’을 따로 시험했다</a><a href="#part-4">후보 0건이 보장하지 않는 것</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a href="https://github.com/Ryucho7/orderflow/blob/0cd6ed4351af3e4393c31118ae73894f10cc1c42/docs/%EC%9A%B4%EC%98%81%EC%97%90%EC%84%9C_%EB%B0%B0%EC%9A%B4_%EB%B0%B1%EC%97%94%EB%93%9C/04_%EB%A7%A4%EC%B6%9C_%EC%A0%84%ED%91%9C_%ED%95%9C_%EA%B1%B4%EC%9D%84_%EB%B3%B4%EB%A5%98%ED%95%9C_%EC%9D%B4%EC%9C%A0.md">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong><a href="#part-1">요청 목록과 실제 전송 대상을 나눴다</a><a href="#part-2">한 건 때문에 막힌 나머지 99건</a><a href="#part-3">SettlementFlow에서 ‘정산 정상’과 ‘전송 가능’을 따로 시험했다</a><a href="#part-4">후보 0건이 보장하지 않는 것</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a class="source" href="https://github.com/Ryucho7/orderflow/blob/0cd6ed4351af3e4393c31118ae73894f10cc1c42/docs/%EC%9A%B4%EC%98%81%EC%97%90%EC%84%9C_%EB%B0%B0%EC%9A%B4_%EB%B0%B1%EC%97%94%EB%93%9C/04_%EB%A7%A4%EC%B6%9C_%EC%A0%84%ED%91%9C_%ED%95%9C_%EA%B1%B4%EC%9D%84_%EB%B3%B4%EB%A5%98%ED%95%9C_%EC%9D%B4%EC%9C%A0.md">GitHub 원문 보기</a></nav></aside>
 <div class="prose"><p>100개의 영수증 ID를 넘겼는데 원전표를 조회하니 수가 맞지 않았다. 어디까지 다시 보내도 될까?</p>
 <p>이 질문에 답하려면 일단 전송 프로그램이 어디서 멈췄는지부터 알아야 했다. 외부 서비스가 받고 응답만 돌려주지 못했다면 같은 매출이 두 번 들어갈 수 있다. 이번에는 외부 호출 전, 요청한 ID와 생성된 전표 집합을 맞추는 단계에서 멈췄다는 근거가 있었다.</p>
 <p>두 번째 질문은 더 까다로웠다. <strong>요청한 ID 하나가 정말 전표 한 장을 가리키는가?</strong></p>
@@ -130,7 +131,17 @@ Select-String &quot;build/test-results/test/*ReceiptRecoveryTest.xml&quot; -Patt
 <h2 id="part-4">4. 후보 0건이 보장하지 않는 것</h2>
 <p>이 테스트는 이미 수락 기록이 <strong>보이는 상태</strong>에서의 재조회를 검증한다. 두 작업자가 동시에 같은 후보를 읽거나 외부가 수락한 직후 내부 기록 저장에 실패하는 상황까지 해결하지는 않는다. 실제 자동화에 붙이려면 작업 선점과 수락 여부 재조회가 필요하다. 상대가 조회 수단을 제공하지 않으면 미확정 상태를 보존하고 수동 대사로 넘겨야 한다.</p>
 <p>업무 기록에서 가장 설명하고 싶은 숫자는 5,253과 1이다. 앞의 숫자는 외부와 내부에 근거가 모두 남은 거래 수다. 뒤의 숫자는 아직 근거가 모자라 판단을 멈춘 거래 수다. 둘을 합쳐야 처음 승인받은 5,254건이 전부 설명된다.</p>
-</div></div>
+<section class="practice"><h2 id="practice">조건을 바꿔 보기</h2>
+<div class="trial" data-trial="receipts"><p>5,254건 중 같은 ID에 원본 두 행이 걸렸다.</p><p class="note">본문을 바탕으로 한 모의 실습입니다. 실제 요청은 보내지 않습니다.</p>
+<div role="group" aria-label="실험 조건" hidden><button type="button" aria-pressed="true">금액만 확인</button><button type="button" aria-pressed="false">원전표까지 대조</button></div>
+<noscript>금액만 확인</noscript><ol aria-live="polite" aria-atomic="true"><li>5,253건의 수락 근거 확인</li><li>같은 금액이라도 원본이 모호함</li><li>나머지 1건을 보내면 중복 위험</li></ol></div>
+
+<nav class="more" aria-label="연습과 코드"><a href="https://ryucho7.github.io/orderflow/#sales"><small>관련 실습</small>OrderFlow · 정산 보류 조회</a>
+<a href="../../interview.html#q67"><small>면접 Q67</small>전송 후보가 0건으로 줄었습니다. 100건을 모두 처리했다고 보고해도 될까요?</a>
+<a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/blog/replay.js#L13"><small>GitHub</small>이 글의 모의 실습 코드</a>
+
+<a href="https://github.com/Ryucho7/settlementflow/blob/ff8e22988bed7d225e590d218cb5a8386baaf97b/src/main/resources/sql/match.sql"><small>관련 소스</small>match.sql</a></nav></section>
+<section class="further"><h2 id="related">함께 읽기</h2><nav class="more" aria-label="관련 글"><a href="../midnight/"><small>영업일과 정산</small>금요일 밤 11시 59분에 결제한 주문은 언제 매출일까?</a><a href="../hold/"><small>자동 복구</small>주문 장애를 자동으로 복구하지 않기로 한 이유</a></nav><div class="tags"><a href="../?tag=SQL">#SQL</a><a href="../?tag=%EC%A0%95%EC%82%B0">#정산</a><a href="../?tag=%EB%A9%B1%EB%93%B1%EC%84%B1">#멱등성</a></div></section></div></div>
 <nav class="jump" aria-label="글 이동"><a href="../pages/"><small>이전 글</small>저장 시간을 76% 줄였다. 페이지를 만드는 시간까지 합치면?</a><a href="../deployment/"><small>다음 글</small>서버 13대에 배포하다 한 대가 멈췄다. Docker로 옮기면 무엇이 달라질까?</a></nav></article></main>
 <footer class="wrap"><a href="../../#build">개발 이야기</a><a href="#top">맨 위로</a></footer>
 </body></html>

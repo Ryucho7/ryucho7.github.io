@@ -1,0 +1,61 @@
+<!doctype html>
+<!-- tools/blog.cjs가 생성한 공개 문서. 기존 원문은 OrderFlow, 추가 원문은 tools/기술글에서 관리한다. -->
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>API를 V2로 바꿨는데 구버전 앱은 어떻게 살려둘까? · Ryucho7</title><meta name="description" content="한 줄로 주문한 커피 두 잔과 두 줄로 나눠 보낸 커피를 어떻게 같은 주문으로 알아볼까?">
+<link rel="canonical" href="https://ryucho7.github.io/blog/api-versions/">
+<link rel="stylesheet" href="../../font.css"><link rel="stylesheet" href="../read.css">
+<script defer src="../replay.js"></script>
+</head><body id="top">
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header><div class="wrap"><a class="brand" href="../../"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path fill="#f7ac50" stroke="#193c36" stroke-width="2.6" stroke-linejoin="round" d="M3 18 4 4l10 6q6-2 12 0L36 4l1 14q4 18-17 18T3 18Z"/><path d="M12 20v2m16-2v2m-12 5q3 2 4-1 1 3 4 1" fill="none" stroke="#193c36" stroke-linecap="round" stroke-width="2.6"/></svg>Ryucho7</a><nav aria-label="사이트"><a href="../../">포트폴리오</a><a href="../" >기술 블로그</a></nav></div></header>
+<main id="main" class="wrap"><article><div class="headline"><a href="../">전체 글</a><span>API 호환성</span><h1>API를 V2로 바꿨는데 구버전 앱은 어떻게 살려둘까?</h1><a class="try" href="#practice">모의 실습으로 이동</a></div>
+<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기"><a href="#part-1">먼저 구버전이 읽는 필드부터 적는다</a><a href="#part-2">버전 번호를 중복 방지 범위에서 뺀 이유</a><a href="#part-3">저장은 하나여도 응답 계약은 두 개다</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/15_V1%EA%B3%BC_V2%EC%9D%98_%ED%98%B8%ED%99%98.md">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong><a href="#part-1">먼저 구버전이 읽는 필드부터 적는다</a><a href="#part-2">버전 번호를 중복 방지 범위에서 뺀 이유</a><a href="#part-3">저장은 하나여도 응답 계약은 두 개다</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a class="source" href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/15_V1%EA%B3%BC_V2%EC%9D%98_%ED%98%B8%ED%99%98.md">GitHub 원문 보기</a></nav></aside>
+<div class="prose"><p>기존 단말은 상품 한 종류만 보낸다. 새 장바구니는 같은 커피도 두 줄로 나눠 보낼 수 있다. 앱 업데이트가 주문 재시도 사이에 끼어들면 서로 다른 JSON이 같은 구매를 뜻하기도 한다.</p>
+<h2 id="part-1">먼저 구버전이 읽는 필드부터 적는다</h2>
+<pre tabindex="0"><code class="language-json">{&quot;sku&quot;:&quot;COFFEE&quot;,&quot;quantity&quot;:2}
+</code></pre>
+<pre tabindex="0"><code class="language-json">{&quot;items&quot;:[{&quot;sku&quot;:&quot;COFFEE&quot;,&quot;quantity&quot;:1},{&quot;sku&quot;:&quot;COFFEE&quot;,&quot;quantity&quot;:1}]}
+</code></pre>
+<p>두 형식을 각각 해석한 뒤 같은 상품끼리 수량을 합치면 둘 다 커피 두 잔이다. 원본 JSON 문자열을 그대로 비교하면 같은 주문이 충돌한다. 반대로 주문 키만 보고 본문을 무시하면 커피 세 잔까지 기존 주문으로 돌려줄 수 있다.</p>
+<h2 id="part-2">버전 번호를 중복 방지 범위에서 뺀 이유</h2>
+<p>OrderFlow는 매장과 구매자, 요청 키로 기존 주문을 찾는다. 버전이 바뀌어도 동일한 구매자의 같은 요청은 같은 주문이어야 한다. 다른 구매자의 키를 재사용해 주문 내용을 볼 수 없도록 소유자 확인도 유지한다.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="비교 표"><table>
+<thead>
+<tr>
+<th>두 번째 요청</th>
+<th>기대 결과</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>같은 키, V1 커피 두 잔</td>
+<td>기존 주문 번호</td>
+</tr>
+<tr>
+<td>같은 키, V2에 차 추가</td>
+<td>409 충돌</td>
+</tr>
+<tr>
+<td>V1 단일 상품 상세 조회</td>
+<td>sku와 quantity 유지, items 없음</td>
+</tr>
+</tbody></table></div>
+<h2 id="part-3">저장은 하나여도 응답 계약은 두 개다</h2>
+<p>테스트는 V2에서 저장한 단일 상품을 V1으로 읽는다. 값이 일치하는지와 함께 <code>items</code>가 아예 없는지도 검사한다. 필드가 없는 경우와 빈 배열을 구별하는 클라이언트가 있기 때문이다.</p>
+<p>여러 품목을 담은 주문을 첫 상품 한 줄로 잘라 보여주면 결제 합계를 설명할 수 없다. 구버전이 표현하지 못하는 상태를 먼저 목록으로 만들고 조회 화면과 오류 처리까지 정해야 한다. 새 버전의 성공 경로만 확인하고 구버전을 닫기 어려운 이유다.</p>
+<section class="practice"><h2 id="practice">조건을 바꿔 보기</h2>
+<div class="trial" data-trial="api-versions"><p>V2로 커피 두 잔을 저장한 뒤 같은 키로 V1을 호출한다.</p><p class="note">본문을 바탕으로 한 모의 실습입니다. 실제 요청은 보내지 않습니다.</p>
+<div role="group" aria-label="실험 조건" hidden><button type="button" aria-pressed="true">수량 2로 재시도</button><button type="button" aria-pressed="false">수량 3으로 변경</button></div>
+<noscript>수량 2로 재시도</noscript><ol aria-live="polite" aria-atomic="true"><li>같은 매장·구매자·요청 키</li><li>커피 수량 비교 2 ↔ 2</li><li>기존 주문 ID 반환</li></ol></div>
+
+<nav class="more" aria-label="연습과 코드"><a href="https://ryucho7.github.io/orderflow/#order"><small>관련 실습</small>OrderFlow · 주문 재전송</a>
+<a href="../../interview.html#q103"><small>면접 Q103</small>V2로 주문하고 V1으로 재시도하는 경우도 테스트해야 할까요?</a>
+<a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/blog/replay.js#L47"><small>GitHub</small>이 글의 모의 실습 코드</a>
+
+<a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/src/test/java/io/github/ryucho7/orderflow/OrderFlowTest.java#L403"><small>관련 소스</small>OrderFlowTest.java</a></nav></section>
+<section class="further"><h2 id="related">함께 읽기</h2><nav class="more" aria-label="관련 글"><a href="../prices/"><small>가격 이력</small>어제 3,000원이던 상품이 오늘 4,000원이 됐다. 어제 매출은?</a><a href="../libraries/"><small>순차 배포</small>운영 서버 13대의 라이브러리를 어떻게 안전하게 교체할까?</a></nav><div class="tags"><a href="../?tag=API">#API</a><a href="../?tag=Spring%20Boot">#Spring Boot</a><a href="../?tag=%EB%A9%B1%EB%93%B1%EC%84%B1">#멱등성</a></div></section></div></div>
+<nav class="jump" aria-label="글 이동"><a href="../prices/"><small>이전 글</small>어제 3,000원이던 상품이 오늘 4,000원이 됐다. 어제 매출은?</a><a href="../midnight/"><small>다음 글</small>금요일 밤 11시 59분에 결제한 주문은 언제 매출일까?</a></nav></article></main>
+<footer class="wrap"><a href="../../#build">개발 이야기</a><a href="#top">맨 위로</a></footer>
+</body></html>
