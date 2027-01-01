@@ -26,12 +26,20 @@ const key='ryucho7:interview:29:v1', errors=[];
     assert.match(page.url(),/#q80$/);
     assert.equal(await page.innerText('#count'),'연습 완료 2 / 300');
     for(const id of ['#done','#mark'])assert.equal(await page.getAttribute(id,'aria-pressed'),'true');
-    const {questions,levels,refs}=await page.evaluate(()=>JSON.parse(document.querySelector('#bank').textContent));
+    const {questions,levels,refs,studies,glossary}=await page.evaluate(()=>JSON.parse(document.querySelector('#bank').textContent));
     assert.equal(questions.length,300);
     assert.equal(new Set(questions.map(q=>q[2])).size,300);
     assert.deepEqual(Object.keys(levels),['입문','기초','중급','고급','심화']);
     assert.deepEqual(Object.values(levels).flat().sort((a,b)=>a-b),questions.map((_,i)=>i+1));
-    for(const q of questions){
+    // 초보자 풀이가 빠지거나 다른 문항의 꼬리 질문을 재사용하면 실패한다.
+    assert.equal(Object.keys(studies).length,questions.length);
+    assert.equal(new Set(questions.flatMap((q,i)=>[q[6],studies[i+1].question]).map(t=>t.trim())).size,questions.length*2);
+    for(const [i,q] of questions.entries()){
+      const note=studies[i+1],src=refs[q[8]];
+      assert([glossary[note.term],note.scenario,note.hint,note.question,note.reply,refs[q[9]].code].every(t=>t?.trim()),'Q'+(i+1));
+      assert(Number.isInteger(note.line)&&src.code.split('\n')[note.line-src.lo]?.trim(),'Q'+(i+1)+' 코드 행');
+      if(src.example)assert(note.comparison?.trim()&&refs[note.project]?.code);
+      assert((src.example?refs[note.project]:src).rev);
       assert(q.slice(1,8).every(s=>s.trim()));
       assert(refs[q[8]].code && (refs[q[9]].rev||refs[q[9]].example));
     }
@@ -43,6 +51,7 @@ const key='ryucho7:interview:29:v1', errors=[];
       assert(nums.includes(Number(new URL(page.url()).hash.slice(2))));
       await page.evaluate(()=>window.dispatchEvent(new Event('beforeprint')));
       assert.equal(await page.locator('#paper section').count(),nums.length);
+      assert.equal(await page.locator('#paper section h3').filter({hasText:/^꼬리 질문/}).count(),2*nums.length);
       assert(await page.locator('#paper section b:first-child').evaluateAll((els,n)=>els.every(el=>el.textContent.includes(n)),name));
     }
     await page.selectOption('#group','1');
@@ -56,7 +65,12 @@ const key='ryucho7:interview:29:v1', errors=[];
     assert(await page.isHidden('#answer'));
     await page.click('#reveal');
     assert(await page.isVisible('#answer'));
+    // 말하기 연습에서는 모범 답변을 본 뒤에도 꼬리 답변을 직접 열 수 있어야 한다.
+    assert.equal(await page.locator('.follow[open]').count(),0);
+    await page.locator('.follow summary').last().press('Enter');
+    assert(await page.isVisible('#response'));
     await page.click('#study');
+    assert.equal(await page.locator('.follow[open]').count(),2);
     // 300개 문항을 실제 선택해 렌더링 정보와 참조 경로가 해당 문항의 값인지 대조한다.
     const links=await page.evaluate(()=>{
       const bank=JSON.parse(document.querySelector('#bank').textContent),links=new Set();
@@ -64,6 +78,18 @@ const key='ryucho7:interview:29:v1', errors=[];
         document.querySelectorAll('#list button')[i].click();
         for(const [j,id] of ['topic','title','short','one','two','challenge','reply'].entries()){
           if(document.getElementById(id).textContent!==q[j+1])throw Error(i+' '+id);
+        }
+        const note=bank.studies[i+1],{term,scenario,question,reply,line,hint,project}=note;
+        const details={term,meaning:bank.glossary[term],scenario,further:question,response:reply,highlightHint:line+'행 · '+hint};
+        for(const [id,value] of Object.entries(details)){
+          if(document.getElementById(id).textContent!==value)throw Error('Q'+(i+1)+' '+id);
+        }
+        if(document.querySelector('#snippet .focusLine i')?.textContent!==String(line))throw Error('Q'+(i+1)+' 강조 행');
+        if(document.getElementById('projectCase').hidden!==!project)throw Error('Q'+(i+1)+' 비교 코드');
+        for(const [id,key] of [['snippet',q[8]],['pairedCode',q[9]],['projectCode',project]]){
+          const rows=[...document.querySelectorAll('#'+id+' span')].map(s=>s.lastChild.textContent.trimEnd());
+          const code=key?bank.refs[key].code.split('\n').map(s=>s.trimEnd()):[];
+          if(rows.join('\n')!==code.join('\n'))throw Error('Q'+(i+1)+' '+id);
         }
         for(const id of ['lesson','article','stageDetail']){
           const a=document.getElementById(id);

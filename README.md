@@ -18,6 +18,8 @@
 
 ## 전체 학습 자료
 
+[기술 면접 300문항](https://ryucho7.github.io/interview.html#q6)에서 짧은 답변과 핵심 용어, 상황별 풀이, 코드 두 곳과 꼬리 문답 두 쌍을 볼 수 있습니다. 1분 말하기 연습에서는 답변을 확인해도 꼬리 답변이 접혀 있어 먼저 말해 볼 수 있습니다. [Q190](https://ryucho7.github.io/interview.html#q190)·[Q205](https://ryucho7.github.io/interview.html#q205)·[Q206](https://ryucho7.github.io/interview.html#q206)은 보충 예제와 같은 원리를 쓰는 실제 프로젝트의 코드를 구분했습니다.
+
 [백엔드 전체 학습 목차](https://ryucho7.github.io/study.html)에서 1~105번 중 구현한 102단계를 순서대로 읽을 수 있습니다. [1~30단계만 보기](https://ryucho7.github.io/study.html?range=1-30)도 지원합니다. 1~14는 OrderFlow, [15~18](https://ryucho7.github.io/study.html#s15)은 TicketFlow의 같은 번호, 19~30은 통합 운영과 면접, 31~105는 공동 매장과 June Pay, June City입니다. 96·97·99는 프로젝트 구현에서 제외해 보충 예제만 제공합니다. 별도 과정 번호는 합산하지 않았습니다.
 
 [1단계부터 이어 읽기](https://ryucho7.github.io/order-study/01.html)를 열고 하단의 다음 단계로 이동하세요. [15단계 예매 모니터링](https://ryucho7.github.io/lessons/15.html)부터 [30단계 긴급 복구](https://ryucho7.github.io/lessons/30.html)까지도 독립된 학습 노트가 있습니다. [1단계 서버 시작](https://ryucho7.github.io/order-study/01.html#flow)부터 [105단계 이력 재생](https://ryucho7.github.io/lessons/105.html#flow)까지 각 장의 **구현 이유와 실행 순서**에서 핵심 용어와 실행 순서별 코드를 확인할 수 있습니다. [환불과 수수료 계산](https://ryucho7.github.io/order-study/14-3.html#flow) 등 세부 실습 15편도 같은 방식으로 읽습니다.
