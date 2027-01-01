@@ -13,7 +13,7 @@
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 <header><div class="wrap"><a class="brand" href="../../"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path fill="#f7ac50" stroke="#193c36" stroke-width="2.6" stroke-linejoin="round" d="M3 18 4 4l10 6q6-2 12 0L36 4l1 14q4 18-17 18T3 18Z"/><path d="M12 20v2m16-2v2m-12 5q3 2 4-1 1 3 4 1" fill="none" stroke="#193c36" stroke-linecap="round" stroke-width="2.6"/></svg>Ryucho7</a><nav aria-label="사이트"><a href="../../">포트폴리오</a><a href="../" >기술 블로그</a></nav></div></header>
 <main id="main" class="wrap"><article><div class="headline"><a href="../">전체 글</a><span>디스크 관리</span><span>가상 사례</span><h1>엑셀 다운로드 한 번이 서버 디스크를 가득 채운 이유</h1><a class="try" href="#practice">모의 실습으로 이동</a></div>
-<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기"><a href="#part-1">내려받은 크기와 최고 사용량은 다르다</a><a href="#part-2">중단 경로가 먼저 드러나는 시험</a><a href="#part-3">로그를 줄일 때 남겨야 할 증거</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/25_%EC%97%91%EC%85%80_%EC%9E%84%EC%8B%9C%ED%8C%8C%EC%9D%BC%EA%B3%BC_%EB%A1%9C%EA%B7%B8.md">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong><a href="#part-1">내려받은 크기와 최고 사용량은 다르다</a><a href="#part-2">중단 경로가 먼저 드러나는 시험</a><a href="#part-3">로그를 줄일 때 남겨야 할 증거</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a class="source" href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/25_%EC%97%91%EC%85%80_%EC%9E%84%EC%8B%9C%ED%8C%8C%EC%9D%BC%EA%B3%BC_%EB%A1%9C%EA%B7%B8.md">GitHub 원문 보기</a></nav></aside>
+<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기"><a href="#part-1">내려받은 크기와 최고 사용량은 다르다</a><a href="#part-2">중단 경로가 먼저 드러나는 시험</a><a href="#part-3">로그를 줄일 때 남겨야 할 증거</a><a href="#part-4">엑셀 2만 행을 쓰면서 디스크에 남는 바이트를 쟀다</a><a href="#run">직접 재현하기</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/25_%EC%97%91%EC%85%80_%EC%9E%84%EC%8B%9C%ED%8C%8C%EC%9D%BC%EA%B3%BC_%EB%A1%9C%EA%B7%B8.md">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong><a href="#part-1">내려받은 크기와 최고 사용량은 다르다</a><a href="#part-2">중단 경로가 먼저 드러나는 시험</a><a href="#part-3">로그를 줄일 때 남겨야 할 증거</a><a href="#part-4">엑셀 2만 행을 쓰면서 디스크에 남는 바이트를 쟀다</a><a href="#run">직접 재현하기</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a class="source" href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/25_%EC%97%91%EC%85%80_%EC%9E%84%EC%8B%9C%ED%8C%8C%EC%9D%BC%EA%B3%BC_%EB%A1%9C%EA%B7%B8.md">GitHub 원문 보기</a></nav></aside>
 <div class="prose"><p>가상의 내보내기 작업을 따라가 보자. 완성된 엑셀은 20MiB인데 생성 중 임시 데이터가 600MiB까지 불어난다. 작업 중 오류가 나자 행마다 같은 예외가 기록된다. 사용자는 다운로드에 실패했지만 디스크 사용량은 계속 늘어난다.</p>
 <h2 id="part-1">내려받은 크기와 최고 사용량은 다르다</h2>
 <p>실습에서는 임시 파일 600MiB, 완성본 20MiB, 반복 로그 480MiB가 같은 볼륨에 동시에 남는다고 가정한다. 여유 공간이 1GiB라면 총 1,100MiB를 감당할 수 없다. 이 수치는 용량 계산을 위한 예시이며 실제 라이브러리의 압축률 측정값은 아니다.</p>
@@ -27,6 +27,50 @@
 <h2 id="part-3">로그를 줄일 때 남겨야 할 증거</h2>
 <p>같은 예외가 10만 번 발생했다면 첫 실패 위치, 유형, 횟수와 마지막 발생 시각을 보존한다. 실패 행의 원문이나 고객 정보는 필요하지 않다. 로그 회전만으로는 한 번에 커지는 임시 공간 문제를 해결하지 못한다.</p>
 <p>예시에서 로그를 4MiB로 제한해도 두 작업이 동시에 600MiB씩 쓰면 다시 한도를 넘는다. 동시 실행 수와 별도 작업 공간의 한도도 같이 정해야 한다.</p>
+<h2 id="part-4">엑셀 2만 행을 쓰면서 디스크에 남는 바이트를 쟀다</h2>
+<p>앞의 600MiB 예시는 용량 계산이다. 실제 파일을 쓰는 실험에서는 2만 행에 번호, 상품, 가격, 수량을 넣었다. XlsxWriter의 <code>constant_memory</code> 모드를 켜고 작업별로 다른 임시 폴더를 지정했다. 두 실행 모두 같은 오류 문구를 사용했다. 한쪽은 모든 행에 기록하고 다른 쪽은 첫 문구와 총횟수만 남겼다.</p>
+<p><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/experiments/reproduce.py#L222-L229">reproduce.py 원문 222~229행</a></p>
+<pre tabindex="0"><code class="language-python">for i in range(rows):
+    sheet.write_row(i,0,[i,&quot;COFFEE&quot;,3500,i%5+1])
+    if not grouped or i==0:
+        out.write(b&quot;ITEM_FORMAT_ERROR: invalid optional field, column=5\n&quot;)
+if grouped:
+    out.write(f&quot;count={rows}\n&quot;.encode())
+out.flush()
+temp = sum(p.stat().st_size for p in path.iterdir() if p!=log)
+</code></pre>
+<div class="scroll" tabindex="0" role="region" aria-label="비교 표"><table>
+<thead>
+<tr>
+<th>직접 읽은 바이트 수</th>
+<th align="right">반복 기록</th>
+<th align="right">유형별 집계</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>문서를 닫기 직전 임시 파일 합계</td>
+<td align="right">3,079,965</td>
+<td align="right">3,079,965</td>
+</tr>
+<tr>
+<td>닫은 뒤 XLSX 파일</td>
+<td align="right">308,934</td>
+<td align="right">308,934</td>
+</tr>
+<tr>
+<td>별도 오류 로그</td>
+<td align="right">1,040,000</td>
+<td align="right">64</td>
+</tr>
+</tbody></table></div>
+<p>닫기 직전의 임시 공간은 완성 파일의 약 10배였다. 서로 다른 시점의 두 크기를 더해 최고 사용량이라고 부르면 안 된다. 로그를 줄여도 임시 XML 크기가 그대로인 점도 확인할 수 있다.</p>
+<h2 id="run">직접 재현하기</h2>
+<p>XlsxWriter를 설치하고 임시 폴더를 쓸 수 있는 환경에서 실행한다. <a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/experiments/reproduce.py">재현 스크립트</a>를 내려받아 저장한 폴더에서 실행한다.</p>
+<pre tabindex="0"><code class="language-powershell">python -m pip install XlsxWriter==3.3.8
+python reproduce.py 25
+</code></pre>
+<p>XLSX를 ZIP으로 열어 <code>sheet1.xml</code>을 비교했다. 두 파일의 시트 내용은 바이트 단위로 같았고 행 수는 각각 2만이었다. 정상적으로 닫은 뒤 두 폴더 모두 완성본과 로그 외에 남은 파일은 없었다. 두 번째 실행에서는 완성본 크기가 각각 308,934바이트와 308,935바이트로 1바이트 달랐다. 두 시트의 XML은 이번에도 같았다. 파일 크기만으로 내용의 일치 여부를 판단할 수 없는 사례다. 실제 예외를 2만 번 발생시키거나 프로세스를 강제로 끊은 시험은 아니다. 라이브러리와 셀 구성에 따라 압축률도 달라진다.</p>
+<p><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/experiments/%EC%8B%A4%ED%97%98%EA%B2%B0%EA%B3%BC.json#L711">전체 실험 기록에서 25편 결과 확인</a></p>
 <section class="practice"><h2 id="practice">조건을 바꿔 보기</h2>
 <div class="trial" data-trial="exports"><p>같은 볼륨의 여유 공간은 1,024MiB다.</p><p class="note">본문을 바탕으로 한 모의 실습입니다. 실제 요청은 보내지 않습니다.</p>
 <div role="group" aria-label="실험 조건" hidden><button type="button" aria-pressed="true">행마다 예외 기록</button><button type="button" aria-pressed="false">예외 유형별 집계</button></div>
@@ -36,7 +80,7 @@
 <a href="../../interview.html#q286"><small>면접 Q286</small>주문에 고객 연락처 필드가 추가됐습니다. 기존 공개 로그 테스트만으로 유출을 잡을 수 있나요?</a>
 <a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/blog/replay.js#L85"><small>GitHub</small>이 글의 모의 실습 코드</a>
 <a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/blog-cases.cjs#L14"><small>검증 코드</small>Node.js로 가상 사례 재현하기</a>
-</nav></section>
+<a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/experiments/reproduce.py#L222-L229"><small>관련 소스</small>reproduce.py</a></nav></section>
 <section class="further"><h2 id="related">함께 읽기</h2><nav class="more" aria-label="관련 글"><a href="../evidence/"><small>장애 조사</small>개발자가 장애를 재현할 수 없을 때 처음 확인하는 것들</a><a href="../health/"><small>업무 지표</small>서버는 정상인데 고객은 왜 주문할 수 없었을까?</a></nav><div class="tags"><a href="../?tag=Excel">#Excel</a><a href="../?tag=%EC%9E%84%EC%8B%9C%20%ED%8C%8C%EC%9D%BC">#임시 파일</a><a href="../?tag=%EB%A1%9C%EA%B7%B8">#로그</a></div></section></div></div>
 <nav class="jump" aria-label="글 이동"><a href="../waves/"><small>이전 글</small>매장 1,970개의 DB를 한 번에 옮기지 않는 이유</a><a href="../latency/"><small>다음 글</small>매출 조회가 느린데 SQL부터 고쳐도 될까?</a></nav></article></main>
 <footer class="wrap"><a href="../../#build">개발 이야기</a><a href="#top">맨 위로</a></footer>

@@ -13,7 +13,7 @@
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 <header><div class="wrap"><a class="brand" href="../../"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path fill="#f7ac50" stroke="#193c36" stroke-width="2.6" stroke-linejoin="round" d="M3 18 4 4l10 6q6-2 12 0L36 4l1 14q4 18-17 18T3 18Z"/><path d="M12 20v2m16-2v2m-12 5q3 2 4-1 1 3 4 1" fill="none" stroke="#193c36" stroke-linecap="round" stroke-width="2.6"/></svg>Ryucho7</a><nav aria-label="사이트"><a href="../../">포트폴리오</a><a href="../" >기술 블로그</a></nav></div></header>
 <main id="main" class="wrap"><article><div class="headline"><a href="../">전체 글</a><span>순차 배포</span><span>가상 사례</span><h1>운영 서버 13대의 라이브러리를 어떻게 안전하게 교체할까?</h1><a class="try" href="#practice">모의 실습으로 이동</a></div>
-<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기"><a href="#part-1">교체 전에 남기는 세 가지 목록</a><a href="#part-2">두 번째 서버에서 멈추는 훈련</a><a href="#part-3">재개 기준을 서버별로 기록한다</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/30_%EC%84%9C%EB%B2%84_13%EB%8C%80%EC%99%80_%EB%9D%BC%EC%9D%B4%EB%B8%8C%EB%9F%AC%EB%A6%AC.md">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong><a href="#part-1">교체 전에 남기는 세 가지 목록</a><a href="#part-2">두 번째 서버에서 멈추는 훈련</a><a href="#part-3">재개 기준을 서버별로 기록한다</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a class="source" href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/30_%EC%84%9C%EB%B2%84_13%EB%8C%80%EC%99%80_%EB%9D%BC%EC%9D%B4%EB%B8%8C%EB%9F%AC%EB%A6%AC.md">GitHub 원문 보기</a></nav></aside>
+<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기"><a href="#part-1">교체 전에 남기는 세 가지 목록</a><a href="#part-2">두 번째 서버에서 멈추는 훈련</a><a href="#part-3">재개 기준을 서버별로 기록한다</a><a href="#part-4">상태 코드만 검사하는 배포와 응답 본문을 검사하는 배포</a><a href="#run">직접 재현하기</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/30_%EC%84%9C%EB%B2%84_13%EB%8C%80%EC%99%80_%EB%9D%BC%EC%9D%B4%EB%B8%8C%EB%9F%AC%EB%A6%AC.md">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong><a href="#part-1">교체 전에 남기는 세 가지 목록</a><a href="#part-2">두 번째 서버에서 멈추는 훈련</a><a href="#part-3">재개 기준을 서버별로 기록한다</a><a href="#part-4">상태 코드만 검사하는 배포와 응답 본문을 검사하는 배포</a><a href="#run">직접 재현하기</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a class="source" href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/30_%EC%84%9C%EB%B2%84_13%EB%8C%80%EC%99%80_%EB%9D%BC%EC%9D%B4%EB%B8%8C%EB%9F%AC%EB%A6%AC.md">GitHub 원문 보기</a></nav></aside>
 <div class="prose"><p>같은 버전의 라이브러리 파일을 13대에 복사했다. 그런데 한 대에서만 예전 메서드가 호출된다. 디스크에서 파일을 찾는 일과 실행 중인 프로세스가 어떤 클래스를 읽었는지 확인하는 일은 다르다. 이번 글은 가상의 교체 훈련이다.</p>
 <h2 id="part-1">교체 전에 남기는 세 가지 목록</h2>
 <p>배포 묶음에 포함된 파일과 검증값, 서버별로 보존할 설정, 기존 프로세스가 읽은 라이브러리 위치를 구별한다. 공통 경로와 애플리케이션 경로에 같은 클래스가 있으면 한쪽만 바꿔도 예전 코드가 선택될 수 있다. 실제 로딩 위치와 버전을 내부 진단에서 대조한다.</p>
@@ -26,6 +26,46 @@
 <p>먼저 구버전 요청을 첫 서버에도 다시 적용한다. 공통 패키지 결함이라면 첫 서버 역시 영향권이다. 개별 설정 차이라면 해당 서버의 설정과 로딩 순서를 비교한다. 원인이 다르면 되돌릴 범위도 달라진다.</p>
 <h2 id="part-3">재개 기준을 서버별로 기록한다</h2>
 <p>이전 묶음과 설정으로 복구한 뒤 같은 요청을 재검증한다. 이전 버전으로 읽을 수 없는 데이터 변경이 있었다면 파일 복원만으로 끝낼 수 없다. 서버별 마지막 확인 시점과 배포본 식별자를 기록하고 검증이 끝난 지점에서 이어 간다. 실제 순차 배포 중 기동이 멈춘 사례는 관련 글에서 따로 다뤘다.</p>
+<h2 id="part-4">상태 코드만 검사하는 배포와 응답 본문을 검사하는 배포</h2>
+<p>로컬 HTTP 서버 한 개에 후보 경로 13개를 만들었다. 두 번째만 숫자 3500을 문자열 <code>&quot;3500&quot;</code>으로 바꿨다. 첫 순회에서는 상태 코드만 수집하고, 다음 순회에서는 정수 타입과 값까지 검사해 처음 어긋나는 지점에서 멈췄다.</p>
+<p><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/experiments/reproduce.py#L342-L351">reproduce.py 원문 342~351행</a></p>
+<pre tabindex="0"><code class="language-python">def route(path):
+    i=int(path.split(&quot;/&quot;)[-1])
+    return {&quot;amount&quot;:&quot;3500&quot; if i==2 else 3500}
+with local_server(route) as call:
+    codes = [call(f&quot;/version/{i}&quot;)[0] for i in range(1,14)]
+    for i in range(1,14):
+        status,obj=call(f&quot;/version/{i}&quot;)
+        if status!=200 or type(obj.get(&quot;amount&quot;)) is not int or obj[&quot;amount&quot;]!=3500:
+            break
+    assert codes==[200]*13 and i==2
+</code></pre>
+<div class="scroll" tabindex="0" role="region" aria-label="비교 표"><table>
+<thead>
+<tr>
+<th>검사 기준</th>
+<th align="right">실제 호출한 경로</th>
+<th>다음 결정</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>HTTP 200</td>
+<td align="right">13개 모두 통과</td>
+<td>타입 변경을 발견하지 못함</td>
+</tr>
+<tr>
+<td>상태·타입·금액</td>
+<td align="right">두 번째에서 중단</td>
+<td>후속 11개 보류</td>
+</tr>
+</tbody></table></div>
+<p>JSON을 파싱한 뒤 무조건 <code>int()</code>로 변환하면 두 번째 값도 3500이 된다. 비교하기 전에 타입을 강제로 바꾸면 구버전 단말이 받을 형식이 깨졌다는 사실을 시험이 숨기게 된다. 정수 여부는 실제 소비자가 기대하는 계약을 기준으로 선택해야 한다.</p>
+<h2 id="run">직접 재현하기</h2>
+<p>Python 3 표준 라이브러리만 사용한다. <a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/experiments/reproduce.py">재현 스크립트</a>를 내려받아 저장한 폴더에서 실행한다.</p>
+<pre tabindex="0"><code class="language-powershell">python reproduce.py 30
+</code></pre>
+<p>응답의 <code>status_ok</code>는 첫 순회의 통과 수다. <code>stop</code>과 <code>held</code>는 두 번째 순회의 중단 위치와 남은 수다. 실제 서버 13대를 내리거나 JAR을 교체한 실험이 아니다. 실행 중인 클래스의 로딩 경로와 프로세스 재시작은 별도 배포 점검으로 남는다.</p>
+<p><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/experiments/%EC%8B%A4%ED%97%98%EA%B2%B0%EA%B3%BC.json#L815">전체 실험 기록에서 30편 결과 확인</a></p>
 <section class="practice"><h2 id="practice">조건을 바꿔 보기</h2>
 <div class="trial" data-trial="libraries"><p>두 번째 서버에서 숫자가 문자열로 바뀌었다.</p><p class="note">본문을 바탕으로 한 모의 실습입니다. 실제 요청은 보내지 않습니다.</p>
 <div role="group" aria-label="실험 조건" hidden><button type="button" aria-pressed="true">HTTP 상태만 확인</button><button type="button" aria-pressed="false">필드 타입까지 비교</button></div>

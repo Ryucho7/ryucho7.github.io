@@ -13,7 +13,7 @@
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 <header><div class="wrap"><a class="brand" href="../../"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path fill="#f7ac50" stroke="#193c36" stroke-width="2.6" stroke-linejoin="round" d="M3 18 4 4l10 6q6-2 12 0L36 4l1 14q4 18-17 18T3 18Z"/><path d="M12 20v2m16-2v2m-12 5q3 2 4-1 1 3 4 1" fill="none" stroke="#193c36" stroke-linecap="round" stroke-width="2.6"/></svg>Ryucho7</a><nav aria-label="사이트"><a href="../../">포트폴리오</a><a href="../" >기술 블로그</a></nav></div></header>
 <main id="main" class="wrap"><article><div class="headline"><a href="../">전체 글</a><span>가격 이력</span><h1>어제 3,000원이던 상품이 오늘 4,000원이 됐다. 어제 매출은?</h1><a class="try" href="#practice">모의 실습으로 이동</a></div>
-<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기"><a href="#part-1">같은 상품 번호가 가리키는 두 가격</a><a href="#part-2">가격표를 바꾼 뒤 같은 요청을 보낸다</a><a href="#part-3">새 주문도 함께 확인하는 이유</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/14_%ED%8C%90%EB%A7%A4%EA%B0%80_%EC%8A%A4%EB%83%85%EC%83%B7.md">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong><a href="#part-1">같은 상품 번호가 가리키는 두 가격</a><a href="#part-2">가격표를 바꾼 뒤 같은 요청을 보낸다</a><a href="#part-3">새 주문도 함께 확인하는 이유</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a class="source" href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/14_%ED%8C%90%EB%A7%A4%EA%B0%80_%EC%8A%A4%EB%83%85%EC%83%B7.md">GitHub 원문 보기</a></nav></aside>
+<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기"><a href="#part-1">같은 상품 번호가 가리키는 두 가격</a><a href="#part-2">가격표를 바꾼 뒤 같은 요청을 보낸다</a><a href="#part-3">새 주문도 함께 확인하는 이유</a><a href="#part-4">재요청이 가격표를 다시 읽지 않는 지점</a><a href="#run">직접 재현하기</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/14_%ED%8C%90%EB%A7%A4%EA%B0%80_%EC%8A%A4%EB%83%85%EC%83%B7.md">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong><a href="#part-1">같은 상품 번호가 가리키는 두 가격</a><a href="#part-2">가격표를 바꾼 뒤 같은 요청을 보낸다</a><a href="#part-3">새 주문도 함께 확인하는 이유</a><a href="#part-4">재요청이 가격표를 다시 읽지 않는 지점</a><a href="#run">직접 재현하기</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a class="source" href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/14_%ED%8C%90%EB%A7%A4%EA%B0%80_%EC%8A%A4%EB%83%85%EC%83%B7.md">GitHub 원문 보기</a></nav></aside>
 <div class="prose"><p>차 한 잔과 커피 두 잔의 영수증은 10,000원이다. 차 가격을 오늘 1,000원 올리고 어제 영수증을 다시 열었더니 합계가 11,000원이라면 무엇을 잘못 읽은 걸까?</p>
 <h2 id="part-1">같은 상품 번호가 가리키는 두 가격</h2>
 <p>카탈로그에는 다음 손님에게 제시할 단가가 있다. 주문 상세에는 그 손님이 동의한 단가가 있다. 카탈로그와 주문을 상품 번호로 조인한 뒤 현재 단가로 과거 금액을 계산하면 가격표를 저장할 때마다 과거 매출까지 움직인다.</p>
@@ -28,6 +28,62 @@ GROUP BY order_id;
 <p>그다음 커피를 세 잔으로 늘리면 이야기가 달라진다. 같은 키로 다른 구매 의사를 보냈으므로 충돌로 돌려보낸다. 주문을 몰래 수정하면 이미 전달된 영수증과 서버의 원장이 달라진다.</p>
 <h2 id="part-3">새 주문도 함께 확인하는 이유</h2>
 <p>과거 가격이 보존되는지만 시험하면 카탈로그 변경 자체가 무시되는 버그를 놓친다. 별도 키로 같은 장바구니를 새로 만들었을 때는 11,000원이 맞다. 두 주문을 나란히 놓으면 가격을 고정하는 시점이 드러난다. 결제 전 견적의 유효 기간은 별도 정책으로 정해야 한다.</p>
+<h2 id="part-4">재요청이 가격표를 다시 읽지 않는 지점</h2>
+<p>같은 장바구니를 다시 읽을 때 상품 조회가 먼저 실행되면 새 가격과 원래 결제액이 섞일 수 있다. 주문 생성 함수를 인자로 넘겨 저장소가 필요할 때만 실행하게 만든 이유다.</p>
+<p><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/src/main/java/io/github/ryucho7/orderflow/order/application/OrderService.java#L34-L39">OrderService.java 원문 34~39행</a></p>
+<pre tabindex="0"><code class="language-java">public Placement place(String tenant, String ownerId, String key, List&lt;RequestedItem&gt; items) {
+    var requested = quantities(items);
+    Purchase order = orders.insertOrLoad(tenant, ownerId, key, () -&gt; createOrder(key, requested));
+    if (!order.matches(requested)) throw new OrderFailure(REQUEST_KEY_CONFLICT);
+    return new Placement(order.id(), order.amount());
+}
+</code></pre>
+<p>여기서 <code>requested</code>에는 상품별로 합친 수량이 들어간다. 기존 키와 일치하면 그 주문에 기록된 금액을 돌려주고, 수량이 바뀌었다면 충돌을 알린다.</p>
+<h2 id="run">직접 재현하기</h2>
+<p>JDK 21과 Docker를 준비하고 <a href="https://github.com/Ryucho7/orderflow/tree/49d48051e3c4caad05e73690a660109115e0bafa">OrderFlow 49d4805</a> 루트에서 <a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/src/test/java/io/github/ryucho7/orderflow/OrderFlowTest.java#L703">repricingAfterCacheExpiryPreservesExistingOrderAndDailySales</a>를 실행한다.</p>
+<pre tabindex="0"><code class="language-powershell">.\gradlew.bat :test --tests &quot;*OrderFlowTest.repricingAfterCacheExpiryPreservesExistingOrderAndDailySales&quot;
+</code></pre>
+<p>앞의 커피·차 장바구니와 별도로 차 두 잔만 담은 실험도 실행했다. 가격표는 테스트 대역에서 바꾸고 Redis 키를 제거한 뒤 기존 키와 신규 키를 비교했다.</p>
+<p><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/src/test/java/io/github/ryucho7/orderflow/OrderFlowTest.java#L704-L715">OrderFlowTest.java 원문 704~715행</a></p>
+<pre tabindex="0"><code class="language-java">UUID original = place(&quot;tea-original&quot;, &quot;TEA&quot;, 2, 6000);
+doReturn(Optional.of(new Product(&quot;TEA&quot;, 4000))).when(catalog).findBySku(&quot;TEA&quot;);
+redisClient.delete(&quot;orderflow:seen:tea-original&quot;);
+
+assertThat(place(&quot;tea-original&quot;, &quot;TEA&quot;, 2, 6000)).isEqualTo(original);
+UUID next = place(&quot;tea-new&quot;, &quot;TEA&quot;, 2, 8000);
+assertThat(next).isNotEqualTo(original);
+approve(original, Scenario.NORMAL, 6000);
+approve(next, Scenario.NORMAL, 8000);
+assertThat(sales(&quot;2026-12-29&quot;, &quot;TEA&quot;)).isEqualTo(mapper.readTree(&quot;&quot;&quot;
+        [{&quot;sku&quot;:&quot;TEA&quot;,&quot;paidOrders&quot;:2,&quot;amount&quot;:14000}]
+        &quot;&quot;&quot;));
+</code></pre>
+<div class="scroll" tabindex="0" role="region" aria-label="비교 표"><table>
+<thead>
+<tr>
+<th>확인한 경로</th>
+<th>관측 결과</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>커피 두 잔·차 한 잔을 순서만 바꿔 재요청</td>
+<td>기존 ID, 합계 10,000원, 차 단가 3,000원, 상세 2행</td>
+</tr>
+<tr>
+<td>차 두 잔을 원래 키로 재요청</td>
+<td>기존 ID, 6,000원</td>
+</tr>
+<tr>
+<td>차 두 잔을 새 키로 주문</td>
+<td>다른 ID, 8,000원</td>
+</tr>
+<tr>
+<td>차 두 잔짜리 두 주문을 각각 승인</td>
+<td>일별 조회 2건, 14,000원</td>
+</tr>
+</tbody></table></div>
+<p>첫 행은 별도 테스트 <code>reorderedAndSplitLinesReplayWithOriginalPrices</code>의 결과다. 두 실험의 합계를 섞지 않았다. 과거 주문 보존과 새 가격 적용을 한 번에 검증하려면 마지막 두 주문처럼 키만 다르게 넣는 대조군이 필요하다.</p>
+<p><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/experiments/%EC%8B%A4%ED%97%98%EA%B2%B0%EA%B3%BC.json#L96">전체 실험 기록에서 14편 결과 확인</a></p>
 <section class="practice"><h2 id="practice">조건을 바꿔 보기</h2>
 <div class="trial" data-trial="prices"><p>차 가격을 1,000원 인상했다.</p><p class="note">본문을 바탕으로 한 모의 실습입니다. 실제 요청은 보내지 않습니다.</p>
 <div role="group" aria-label="실험 조건" hidden><button type="button" aria-pressed="true">과거 주문 다시 조회</button><button type="button" aria-pressed="false">새로 주문</button></div>

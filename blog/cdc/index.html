@@ -13,7 +13,7 @@
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 <header><div class="wrap"><a class="brand" href="../../"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path fill="#f7ac50" stroke="#193c36" stroke-width="2.6" stroke-linejoin="round" d="M3 18 4 4l10 6q6-2 12 0L36 4l1 14q4 18-17 18T3 18Z"/><path d="M12 20v2m16-2v2m-12 5q3 2 4-1 1 3 4 1" fill="none" stroke="#193c36" stroke-linecap="round" stroke-width="2.6"/></svg>Ryucho7</a><nav aria-label="사이트"><a href="../../">포트폴리오</a><a href="../" >기술 블로그</a></nav></div></header>
 <main id="main" class="wrap"><article><div class="headline"><a href="../">전체 글</a><span>변경 데이터 캡처</span><h1>매출 데이터를 실시간으로 옮기면서 한 건도 빠뜨리지 않으려면?</h1><a class="try" href="#practice">모의 실습으로 이동</a></div>
-<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기"><a href="#part-1">복사 시각 대신 변경 위치를 기록한다</a><a href="#part-2">42번을 반영한 직후 전원을 끈다면</a><a href="#part-3">따라잡았다는 증거</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/22_CDC%EC%99%80_%EC%9E%AC%EC%8B%9C%EC%9E%91.md">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong><a href="#part-1">복사 시각 대신 변경 위치를 기록한다</a><a href="#part-2">42번을 반영한 직후 전원을 끈다면</a><a href="#part-3">따라잡았다는 증거</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a class="source" href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/22_CDC%EC%99%80_%EC%9E%AC%EC%8B%9C%EC%9E%91.md">GitHub 원문 보기</a></nav></aside>
+<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기"><a href="#part-1">복사 시각 대신 변경 위치를 기록한다</a><a href="#part-2">42번을 반영한 직후 전원을 끈다면</a><a href="#part-3">따라잡았다는 증거</a><a href="#part-4">42번을 두 번 읽게 만든 파일 DB 실험</a><a href="#part-5">금액이 다를 때 조회 전환도 막히는가</a><a href="#run">직접 재현하기</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/22_CDC%EC%99%80_%EC%9E%AC%EC%8B%9C%EC%9E%91.md">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong><a href="#part-1">복사 시각 대신 변경 위치를 기록한다</a><a href="#part-2">42번을 반영한 직후 전원을 끈다면</a><a href="#part-3">따라잡았다는 증거</a><a href="#part-4">42번을 두 번 읽게 만든 파일 DB 실험</a><a href="#part-5">금액이 다를 때 조회 전환도 막히는가</a><a href="#run">직접 재현하기</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a class="source" href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/22_CDC%EC%99%80_%EC%9E%AC%EC%8B%9C%EC%9E%91.md">GitHub 원문 보기</a></nav></aside>
 <div class="prose"><p>오전 매출을 복사하는 동안 오후 첫 주문이 들어왔다. 복사가 끝난 시각부터 변경 기록을 읽으면 그 주문은 어디에 들어갈까? 이미 읽은 테이블에 추가됐다면 사본에도, 이후 변경 목록에도 없을 수 있다.</p>
 <h2 id="part-1">복사 시각 대신 변경 위치를 기록한다</h2>
 <p>변경 데이터 캡처(CDC)는 원본의 변경 기록을 읽는다. 일관된 스냅샷과 그 스냅샷에 대응하는 변경 위치를 함께 확보해야 한다. 예시에서는 위치 40까지 반영된 사본을 만들고 41부터 재생한다. 실제 위치 표현과 스냅샷 경계는 사용하는 DB와 커넥터의 계약을 확인한다.</p>
@@ -51,6 +51,60 @@
 <p>대상 DB가 허용하면 사건 식별자 기록과 금액 변경을 같은 트랜잭션에 둔다. 성공한 뒤에만 읽은 위치를 전진시킨다. 같은 사건이 와도 금액은 한 번만 바뀐다. A의 승인과 환불은 주문 번호가 같아도 서로 다른 사건이다.</p>
 <h2 id="part-3">따라잡았다는 증거</h2>
 <p>읽기 지연이 0이어도 과거 누락은 남을 수 있다. 동일한 경계에서 원본과 사본의 승인 수, 환불 수, 순액을 비교하고 차이가 난 매장의 사건 목록을 좁힌다. 변경 로그 보관 기간을 넘겨 빈 구간이 생겼다면 마지막 위치만 갱신하지 말고 새 기준 사본을 확보해야 한다.</p>
+<h2 id="part-4">42번을 두 번 읽게 만든 파일 DB 실험</h2>
+<p>파일을 열어 41번과 42번을 각각 커밋한 뒤 닫았다. 다시 열 때 읽기 위치가 41에 머문 상황을 입력으로 만들어 42번과 43번을 전달했다. 아래 코드의 <code>guard</code>가 꺼진 경로는 같은 사건이어도 더하고, 켜진 경로는 새 사건을 기록한 경우에만 더한다.</p>
+<p><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/experiments/reproduce.py#L179-L186">reproduce.py 원문 179~186행</a></p>
+<pre tabindex="0"><code class="language-python">def apply(events):
+    with closing(sqlite3.connect(file)) as db:
+        for seq, amount in events:
+            with db:
+                added = db.execute(&quot;INSERT OR IGNORE INTO seen VALUES(?)&quot;,(seq,)).rowcount
+                if not guard or added:
+                    db.execute(&quot;UPDATE sales SET net=net+?&quot;,(amount,))
+        return db.execute(&quot;SELECT net FROM sales&quot;).fetchone()[0]
+</code></pre>
+<div class="scroll" tabindex="0" role="region" aria-label="비교 표"><table>
+<thead>
+<tr>
+<th>대상 상태</th>
+<th align="right">무조건 가산</th>
+<th align="right">기록한 사건은 제외</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>첫 연결 종료</td>
+<td align="right">18,000원</td>
+<td align="right">18,000원</td>
+</tr>
+<tr>
+<td>재연결 후 42·43번 처리</td>
+<td align="right">20,000원</td>
+<td align="right">15,000원</td>
+</tr>
+</tbody></table></div>
+<p>하나의 변경 흐름을 가정해 번호만 키로 썼다. 여러 파티션의 위치 42를 같은 사건으로 처리하면 정상 거래를 버릴 수 있다. 소스와 파티션 또는 전역 사건 ID를 키에 포함해야 한다.</p>
+<h2 id="part-5">금액이 다를 때 조회 전환도 막히는가</h2>
+<p>June City의 <code>test_migrate</code>도 별도로 실행했다. 사본을 만든 직후 원본에 변경을 넣고 바로 V2로 바꾸자 거절됐다. 동기화한 후 같은 전환은 성공했고 다른 사용자는 계속 V1이었다. 다음 코드가 변경 잔량과 키별 금액을 함께 대조한다.</p>
+<p><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/citylab.py#L110-L117">citylab.py 원문 110~117행</a></p>
+<pre tabindex="0"><code class="language-python">elif step==&#39;sync&#39;:
+    require(d[&#39;dst&#39;],&#39;스냅숏이 필요합니다.&#39;)
+    for k,v in d[&#39;log&#39;][d[&#39;cursor&#39;]:]:
+        d[&#39;dst&#39;][k]=dict(won=v,unit=&#39;KRW&#39;)
+    d[&#39;cursor&#39;]=len(d[&#39;log&#39;])
+elif step in (&#39;switch&#39;,&#39;rollback&#39;):
+    require(d[&#39;src&#39;] and d[&#39;lag&#39;]==0 and d[&#39;src&#39;]=={k:r[&#39;won&#39;] for k,r in d[&#39;dst&#39;].items()},&#39;변경분을 반영하고 금액을 대조하세요.&#39;)
+    d[&#39;active&#39;]=&#39;v2&#39; if step==&#39;switch&#39; else &#39;v1&#39;
+</code></pre>
+<h2 id="run">직접 재현하기</h2>
+<p>Python 3 표준 라이브러리만 사용한다. <a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/experiments/reproduce.py">재현 스크립트</a>를 내려받아 저장한 폴더에서 실행한다.</p>
+<pre tabindex="0"><code class="language-powershell">python reproduce.py 22
+</code></pre>
+<p><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/street/SharedFlow/test_city.py#L83-L91">June City 테스트</a>는 OrderFlow의 <code>street/SharedFlow</code>에서 실행한다. 메모리 테이블 대역을 사용한다.</p>
+<pre tabindex="0"><code class="language-powershell">python -m pip install boto3 PyJWT
+python -m unittest test_city.CityTest.test_migrate -v
+</code></pre>
+<p>첫 실험은 파일 재연결, 두 번째는 전환 조건을 검증한다. 실제 로그 커넥터를 죽이거나 DB 장애 복구 시간을 측정한 시험은 아니다.</p>
+<p><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/experiments/%EC%8B%A4%ED%97%98%EA%B2%B0%EA%B3%BC.json#L346">전체 실험 기록에서 22편 결과 확인</a></p>
 <section class="practice"><h2 id="practice">조건을 바꿔 보기</h2>
 <div class="trial" data-trial="cdc"><p>42번을 적용한 뒤 재시작해 같은 사건을 다시 읽었다.</p><p class="note">본문을 바탕으로 한 모의 실습입니다. 실제 요청은 보내지 않습니다.</p>
 <div role="group" aria-label="실험 조건" hidden><button type="button" aria-pressed="true">금액만 더하기</button><button type="button" aria-pressed="false">사건 ID 검사</button></div>

@@ -13,7 +13,7 @@
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 <header><div class="wrap"><a class="brand" href="../../"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path fill="#f7ac50" stroke="#193c36" stroke-width="2.6" stroke-linejoin="round" d="M3 18 4 4l10 6q6-2 12 0L36 4l1 14q4 18-17 18T3 18Z"/><path d="M12 20v2m16-2v2m-12 5q3 2 4-1 1 3 4 1" fill="none" stroke="#193c36" stroke-linecap="round" stroke-width="2.6"/></svg>Ryucho7</a><nav aria-label="사이트"><a href="../../">포트폴리오</a><a href="../" >기술 블로그</a></nav></div></header>
 <main id="main" class="wrap"><article><div class="headline"><a href="../">전체 글</a><span>자동 복구</span><span>가상 사례</span><h1>주문 장애를 자동으로 복구하지 않기로 한 이유</h1><a class="try" href="#practice">모의 실습으로 이동</a></div>
-<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기"><a href="#part-1">자동화에 필요한 근거</a><a href="#part-2">다섯 번째 실패 이후</a><a href="#part-3">사람이 확인한 사이에 응답이 왔다면</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/29_%EC%A3%BC%EB%AC%B8_%EC%9E%90%EB%8F%99%EB%B3%B5%EA%B5%AC%EC%9D%98_%EA%B2%BD%EA%B3%84.md">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong><a href="#part-1">자동화에 필요한 근거</a><a href="#part-2">다섯 번째 실패 이후</a><a href="#part-3">사람이 확인한 사이에 응답이 왔다면</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a class="source" href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/29_%EC%A3%BC%EB%AC%B8_%EC%9E%90%EB%8F%99%EB%B3%B5%EA%B5%AC%EC%9D%98_%EA%B2%BD%EA%B3%84.md">GitHub 원문 보기</a></nav></aside>
+<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기"><a href="#part-1">자동화에 필요한 근거</a><a href="#part-2">다섯 번째 실패 이후</a><a href="#part-3">사람이 확인한 사이에 응답이 왔다면</a><a href="#part-4">다섯 번 보내도 결제 상태는 바뀌지 않았다</a><a href="#part-5">보류 화면을 열어 둔 사이에 ACK가 왔다</a><a href="#run">직접 재현하기</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/29_%EC%A3%BC%EB%AC%B8_%EC%9E%90%EB%8F%99%EB%B3%B5%EA%B5%AC%EC%9D%98_%EA%B2%BD%EA%B3%84.md">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong><a href="#part-1">자동화에 필요한 근거</a><a href="#part-2">다섯 번째 실패 이후</a><a href="#part-3">사람이 확인한 사이에 응답이 왔다면</a><a href="#part-4">다섯 번 보내도 결제 상태는 바뀌지 않았다</a><a href="#part-5">보류 화면을 열어 둔 사이에 ACK가 왔다</a><a href="#run">직접 재현하기</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a class="source" href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/29_%EC%A3%BC%EB%AC%B8_%EC%9E%90%EB%8F%99%EB%B3%B5%EA%B5%AC%EC%9D%98_%EA%B2%BD%EA%B3%84.md">GitHub 원문 보기</a></nav></aside>
 <div class="prose"><p>같은 화면에 ‘응답 없음’ 주문 세 건이 나란히 보인다. 첫 주문은 전송을 시작하지 못했다. 두 번째는 접수 기록이 있고 세 번째는 매장과 연락할 수 없다. 재전송 버튼 하나로 모두 처리하면 어느 주문에서 문제가 생길까?</p>
 <h2 id="part-1">자동화에 필요한 근거</h2>
 <div class="scroll" tabindex="0" role="region" aria-label="비교 표"><table>
@@ -42,6 +42,61 @@
 <h2 id="part-3">사람이 확인한 사이에 응답이 왔다면</h2>
 <p>담당자가 보류 목록을 연 뒤 늦은 ACK가 도착할 수 있다. 복구 버튼을 누르는 순간 처음 읽은 상태와 시도 번호가 여전히 같은지 비교한다. 달라졌다면 갱신된 상태를 먼저 보여 준다. 누가 어떤 근거로 보류를 풀었는지도 남긴다.</p>
 <p>연습의 목표는 대기 목록을 무조건 비우는 것이 아니다. 세 번째 주문 한 건이 보류로 남고 첫 두 건의 처리 근거를 설명할 수 있어야 한다.</p>
+<h2 id="part-4">다섯 번 보내도 결제 상태는 바뀌지 않았다</h2>
+<p>OrderFlow에서 <code>ALWAYS_OFFLINE</code>을 주고 0·5·10·15·20초에 워커를 실행했다. 마지막 시도 직후와 마지막 대기까지 끝난 상태를 혼동하지 않도록 25초에 다시 조회했다.</p>
+<p><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/src/test/java/io/github/ryucho7/orderflow/OrderFlowTest.java#L834-L843">OrderFlowTest.java 원문 834~843행</a></p>
+<pre tabindex="0"><code class="language-java">for (int i = 0; i &lt; 5; i++) {
+    when(clock.instant()).thenReturn(START.plusSeconds(5L * i));
+    assertThat(worker.deliverNext()).isTrue();
+}
+when(clock.instant()).thenReturn(START.plusSeconds(25));
+assertThat(worker.deliverNext()).isFalse();
+http.perform(get(ORDERS + &quot;/&quot; + id).header(&quot;X-Demo-Key&quot;, &quot;test-only&quot;))
+        .andExpect(status().isOk()).andExpect(jsonPath(&quot;$.payment&quot;).value(&quot;PAID&quot;))
+        .andExpect(jsonPath(&quot;$.delivery.state&quot;).value(&quot;REVIEW&quot;))
+        .andExpect(jsonPath(&quot;$.delivery.posReceived&quot;).value(false));
+</code></pre>
+<p>검사는 통과했다. 25초에 워커가 가져간 일은 없었고, 주문 상세에는 PAID와 REVIEW가 함께 남았다. 모의 수신함에는 접수 기록이 없었다. 매장 접수 실패를 결제 취소로 간주하지 않는다는 사실을 이 세 값으로 확인할 수 있다.</p>
+<h2 id="part-5">보류 화면을 열어 둔 사이에 ACK가 왔다</h2>
+<p>이후는 운영자용 복구 버튼을 설계하기 위한 별도 실험이다. 파일 DB를 두 연결로 열어 운영자가 읽은 뒤 작업자가 먼저 완료하도록 순서를 정했다.</p>
+<p><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/experiments/reproduce.py#L329-L335">reproduce.py 원문 329~335행</a></p>
+<pre tabindex="0"><code class="language-python">attempt,state=operator.execute(&quot;SELECT attempt,state FROM queue WHERE id=7&quot;).fetchone()
+with worker:
+    worker.execute(&quot;UPDATE queue SET state=&#39;ACKED&#39; WHERE id=7 AND attempt=5&quot;)
+with operator:
+    changed=operator.execute(&quot;&quot;&quot;UPDATE queue SET state=&#39;PENDING&#39;
+        WHERE id=7 AND attempt=? AND state=?&quot;&quot;&quot;,(attempt,state)).rowcount
+final=operator.execute(&quot;SELECT state FROM queue&quot;).fetchone()[0]
+</code></pre>
+<div class="scroll" tabindex="0" role="region" aria-label="비교 표"><table>
+<thead>
+<tr>
+<th>순서</th>
+<th>관측 결과</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>운영자 조회</td>
+<td>5번 시도, REVIEW</td>
+</tr>
+<tr>
+<td>다른 연결에서 확인 처리</td>
+<td>ACKED 커밋</td>
+</tr>
+<tr>
+<td>운영자가 예전 화면으로 재개</td>
+<td>0행 갱신, 최종 ACKED 유지</td>
+</tr>
+</tbody></table></div>
+<h2 id="run">직접 재현하기</h2>
+<p>JDK 21과 Docker를 준비하고 <a href="https://github.com/Ryucho7/orderflow/tree/49d48051e3c4caad05e73690a660109115e0bafa">OrderFlow 49d4805</a> 루트에서 <a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/src/test/java/io/github/ryucho7/orderflow/OrderFlowTest.java#L831">offlinePosStopsAfterFiveAttemptsWithoutChangingPayment</a>를 실행한다.</p>
+<pre tabindex="0"><code class="language-powershell">.\gradlew.bat :test --tests &quot;*OrderFlowTest.offlinePosStopsAfterFiveAttemptsWithoutChangingPayment&quot;
+</code></pre>
+<p>Python 3 표준 라이브러리만 사용한다. <a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/experiments/reproduce.py">재현 스크립트</a>를 내려받아 저장한 폴더에서 실행한다.</p>
+<pre tabindex="0"><code class="language-powershell">python reproduce.py 29
+</code></pre>
+<p>두 번째 코드는 운영자 개입을 모델링한다. OrderFlow에 새 복구 API를 배포했다는 의미는 아니다. 운영자가 결정을 내린 뒤에도 확인 결과가 뒤집힐 수 있으므로 실제 변경 시점까지 조건을 유지한다.</p>
+<p><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/experiments/%EC%8B%A4%ED%97%98%EA%B2%B0%EA%B3%BC.json#L797">전체 실험 기록에서 29편 결과 확인</a></p>
 <section class="practice"><h2 id="practice">조건을 바꿔 보기</h2>
 <div class="trial" data-trial="hold"><p>세 주문 중 마지막 주문의 매장 접수 여부가 불확실하다.</p><p class="note">본문을 바탕으로 한 모의 실습입니다. 실제 요청은 보내지 않습니다.</p>
 <div role="group" aria-label="실험 조건" hidden><button type="button" aria-pressed="true">일괄 재전송</button><button type="button" aria-pressed="false">한 건씩 대조</button></div>

@@ -13,7 +13,7 @@
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 <header><div class="wrap"><a class="brand" href="../../"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path fill="#f7ac50" stroke="#193c36" stroke-width="2.6" stroke-linejoin="round" d="M3 18 4 4l10 6q6-2 12 0L36 4l1 14q4 18-17 18T3 18Z"/><path d="M12 20v2m16-2v2m-12 5q3 2 4-1 1 3 4 1" fill="none" stroke="#193c36" stroke-linecap="round" stroke-width="2.6"/></svg>Ryucho7</a><nav aria-label="사이트"><a href="../../">포트폴리오</a><a href="../" >기술 블로그</a></nav></div></header>
 <main id="main" class="wrap"><article><div class="headline"><a href="../">전체 글</a><span>API 호환성</span><h1>API를 V2로 바꿨는데 구버전 앱은 어떻게 살려둘까?</h1><a class="try" href="#practice">모의 실습으로 이동</a></div>
-<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기"><a href="#part-1">먼저 구버전이 읽는 필드부터 적는다</a><a href="#part-2">버전 번호를 중복 방지 범위에서 뺀 이유</a><a href="#part-3">저장은 하나여도 응답 계약은 두 개다</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/15_V1%EA%B3%BC_V2%EC%9D%98_%ED%98%B8%ED%99%98.md">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong><a href="#part-1">먼저 구버전이 읽는 필드부터 적는다</a><a href="#part-2">버전 번호를 중복 방지 범위에서 뺀 이유</a><a href="#part-3">저장은 하나여도 응답 계약은 두 개다</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a class="source" href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/15_V1%EA%B3%BC_V2%EC%9D%98_%ED%98%B8%ED%99%98.md">GitHub 원문 보기</a></nav></aside>
+<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기"><a href="#part-1">먼저 구버전이 읽는 필드부터 적는다</a><a href="#part-2">버전 번호를 중복 방지 범위에서 뺀 이유</a><a href="#part-3">저장은 하나여도 응답 계약은 두 개다</a><a href="#part-4">V1이 여러 품목을 만났을 때의 실제 응답</a><a href="#run">직접 재현하기</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/15_V1%EA%B3%BC_V2%EC%9D%98_%ED%98%B8%ED%99%98.md">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong><a href="#part-1">먼저 구버전이 읽는 필드부터 적는다</a><a href="#part-2">버전 번호를 중복 방지 범위에서 뺀 이유</a><a href="#part-3">저장은 하나여도 응답 계약은 두 개다</a><a href="#part-4">V1이 여러 품목을 만났을 때의 실제 응답</a><a href="#run">직접 재현하기</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a class="source" href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/15_V1%EA%B3%BC_V2%EC%9D%98_%ED%98%B8%ED%99%98.md">GitHub 원문 보기</a></nav></aside>
 <div class="prose"><p>기존 단말은 상품 한 종류만 보낸다. 새 장바구니는 같은 커피도 두 줄로 나눠 보낼 수 있다. 앱 업데이트가 주문 재시도 사이에 끼어들면 서로 다른 JSON이 같은 구매를 뜻하기도 한다.</p>
 <h2 id="part-1">먼저 구버전이 읽는 필드부터 적는다</h2>
 <pre tabindex="0"><code class="language-json">{&quot;sku&quot;:&quot;COFFEE&quot;,&quot;quantity&quot;:2}
@@ -46,6 +46,60 @@
 <h2 id="part-3">저장은 하나여도 응답 계약은 두 개다</h2>
 <p>테스트는 V2에서 저장한 단일 상품을 V1으로 읽는다. 값이 일치하는지와 함께 <code>items</code>가 아예 없는지도 검사한다. 필드가 없는 경우와 빈 배열을 구별하는 클라이언트가 있기 때문이다.</p>
 <p>여러 품목을 담은 주문을 첫 상품 한 줄로 잘라 보여주면 결제 합계를 설명할 수 없다. 구버전이 표현하지 못하는 상태를 먼저 목록으로 만들고 조회 화면과 오류 처리까지 정해야 한다. 새 버전의 성공 경로만 확인하고 구버전을 닫기 어려운 이유다.</p>
+<h2 id="part-4">V1이 여러 품목을 만났을 때의 실제 응답</h2>
+<p>단일 상품으로만 표현할 수 있는 V1 응답을 만들기 전에 품목 수를 검사한다. 이때 여러 상품을 하나로 줄이지 않고 클라이언트가 구분할 수 있는 409를 보낸다.</p>
+<p><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/src/main/java/io/github/ryucho7/orderflow/adapter/web/OrderApi.java#L90-L98">OrderApi.java 원문 90~98행</a></p>
+<pre tabindex="0"><code class="language-java">Detail detail(@AuthenticationPrincipal Caller user, @PathVariable UUID id) {
+    var basket = queries.basketDetail(user.tenant(), user.name(), id);
+    if (basket.items().size() != 1) {
+        throw new ResponseStatusException(HttpStatus.CONFLICT, &quot;여러 품목은 V2 주문 상세에서 조회해 주세요.&quot;);
+    }
+    var item = basket.items().getFirst();
+    return new Detail(id, item.sku(), item.quantity(), basket.amount(),
+            basket.payment(), basket.paidAt(), basket.delivery());
+}
+</code></pre>
+<p>같은 409라도 기존 키로 다른 장바구니를 만든 경우에는 구매 내용이 충돌한 것이고, 여기서는 조회하려는 표현이 맞지 않은 것이다. 후자는 V2로 다시 조회해도 새 주문이 생기지 않는다.</p>
+<h2 id="run">직접 재현하기</h2>
+<p>JDK 21과 Docker를 준비하고 <a href="https://github.com/Ryucho7/orderflow/tree/49d48051e3c4caad05e73690a660109115e0bafa">OrderFlow 49d4805</a> 루트에서 <a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/src/test/java/io/github/ryucho7/orderflow/OrderFlowTest.java#L403">bothVersionsShareTheSameIdempotencyKey</a>를 실행한다.</p>
+<pre tabindex="0"><code class="language-powershell">.\gradlew.bat :test --tests &quot;*OrderFlowTest.bothVersionsShareTheSameIdempotencyKey&quot;
+</code></pre>
+<p><a href="https://github.com/Ryucho7/orderflow/blob/49d48051e3c4caad05e73690a660109115e0bafa/src/test/java/io/github/ryucho7/orderflow/OrderFlowTest.java#L407-L414">OrderFlowTest.java 원문 407~414행</a></p>
+<pre tabindex="0"><code class="language-java">assertThat(place(&quot;shared&quot;)).isEqualTo(id);
+http.perform(get(ORDERS + &quot;/&quot; + id).header(&quot;X-Demo-Key&quot;, &quot;test-only&quot;))
+        .andExpect(status().isOk()).andExpect(jsonPath(&quot;$.sku&quot;).value(&quot;COFFEE&quot;))
+        .andExpect(jsonPath(&quot;$.quantity&quot;).value(2)).andExpect(jsonPath(&quot;$.items&quot;).doesNotExist());
+http.perform(post(V2).header(&quot;X-Demo-Key&quot;, &quot;test-only&quot;).header(&quot;Idempotency-Key&quot;, &quot;shared&quot;)
+                .contentType(&quot;application/json&quot;).content(TWO_PRODUCTS))
+        .andExpect(status().isConflict());
+assertThat(sql.sql(&quot;select count(*) from order_items&quot;).query(Integer.class).single()).isOne();
+</code></pre>
+<div class="scroll" tabindex="0" role="region" aria-label="비교 표"><table>
+<thead>
+<tr>
+<th>통합 테스트에서 보낸 순서</th>
+<th>결과</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>V2로 커피 한 잔씩 두 줄 저장 후 같은 키로 V1 요청</td>
+<td>주문 ID 일치, 상세 1행</td>
+</tr>
+<tr>
+<td>그 ID의 V1 상세 조회</td>
+<td>200, COFFEE, 수량 2, items 필드 없음</td>
+</tr>
+<tr>
+<td>같은 키로 차가 포함된 장바구니 제출</td>
+<td>409</td>
+</tr>
+<tr>
+<td>별도 주문에 실제로 두 종류를 넣고 V2와 V1에서 조회</td>
+<td>V2 합계 10,000원, V1은 409</td>
+</tr>
+</tbody></table></div>
+<p>마지막 행은 <code>basketApprovalCountsEachSubtotalAndDeliversOneTicket</code>에서 확인했다. 이 검증은 MockMvc를 거쳐 응답 JSON까지 읽는다. 실제 구버전 앱이 409를 받았을 때 안내 문구를 어떻게 보여 주는지는 앱에서 따로 확인해야 한다.</p>
+<p><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/experiments/%EC%8B%A4%ED%97%98%EA%B2%B0%EA%B3%BC.json#L116">전체 실험 기록에서 15편 결과 확인</a></p>
 <section class="practice"><h2 id="practice">조건을 바꿔 보기</h2>
 <div class="trial" data-trial="api-versions"><p>V2로 커피 두 잔을 저장한 뒤 같은 키로 V1을 호출한다.</p><p class="note">본문을 바탕으로 한 모의 실습입니다. 실제 요청은 보내지 않습니다.</p>
 <div role="group" aria-label="실험 조건" hidden><button type="button" aria-pressed="true">수량 2로 재시도</button><button type="button" aria-pressed="false">수량 3으로 변경</button></div>

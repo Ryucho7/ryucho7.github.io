@@ -13,7 +13,7 @@
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 <header><div class="wrap"><a class="brand" href="../../"><svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><path fill="#f7ac50" stroke="#193c36" stroke-width="2.6" stroke-linejoin="round" d="M3 18 4 4l10 6q6-2 12 0L36 4l1 14q4 18-17 18T3 18Z"/><path d="M12 20v2m16-2v2m-12 5q3 2 4-1 1 3 4 1" fill="none" stroke="#193c36" stroke-linecap="round" stroke-width="2.6"/></svg>Ryucho7</a><nav aria-label="사이트"><a href="../../">포트폴리오</a><a href="../" >기술 블로그</a></nav></div></header>
 <main id="main" class="wrap"><article><div class="headline"><a href="../">전체 글</a><span>분산 추적</span><h1>주문 한 건이 여러 서버를 거쳐 사라졌다. 어디서 끊겼을까?</h1><a class="try" href="#practice">모의 실습으로 이동</a></div>
-<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기"><a href="#part-1">한 번의 호출을 구간으로 나눈다</a><a href="#part-2">요청이 끝나도 주문은 계속 이동한다</a><a href="#part-3">마지막 스팬이 마지막 사건은 아니다</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/21_%EC%A3%BC%EB%AC%B8_%EB%B6%84%EC%82%B0_%EC%B6%94%EC%A0%81.md">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong><a href="#part-1">한 번의 호출을 구간으로 나눈다</a><a href="#part-2">요청이 끝나도 주문은 계속 이동한다</a><a href="#part-3">마지막 스팬이 마지막 사건은 아니다</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a class="source" href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/21_%EC%A3%BC%EB%AC%B8_%EB%B6%84%EC%82%B0_%EC%B6%94%EC%A0%81.md">GitHub 원문 보기</a></nav></aside>
+<details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기"><a href="#part-1">한 번의 호출을 구간으로 나눈다</a><a href="#part-2">요청이 끝나도 주문은 계속 이동한다</a><a href="#part-3">마지막 스팬이 마지막 사건은 아니다</a><a href="#part-4">겹쳐 실행한 두 작업을 직접 재 봤다</a><a href="#run">직접 재현하기</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/21_%EC%A3%BC%EB%AC%B8_%EB%B6%84%EC%82%B0_%EC%B6%94%EC%A0%81.md">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong><a href="#part-1">한 번의 호출을 구간으로 나눈다</a><a href="#part-2">요청이 끝나도 주문은 계속 이동한다</a><a href="#part-3">마지막 스팬이 마지막 사건은 아니다</a><a href="#part-4">겹쳐 실행한 두 작업을 직접 재 봤다</a><a href="#run">직접 재현하기</a><a href="#practice">조건을 바꿔 보기</a><a href="#related">함께 읽기</a><a class="source" href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/%EA%B8%B0%EC%88%A0%EA%B8%80/21_%EC%A3%BC%EB%AC%B8_%EB%B6%84%EC%82%B0_%EC%B6%94%EC%A0%81.md">GitHub 원문 보기</a></nav></aside>
 <div class="prose"><p>고객 화면에는 900ms가 찍혔다. 서버가 남긴 처리 시간은 100ms다. 나머지 800ms를 모두 네트워크 문제로 적기 전에 두 타이머가 어디서 시작하고 끝나는지부터 그려 본다.</p>
 <h2 id="part-1">한 번의 호출을 구간으로 나눈다</h2>
 <p>다음은 설명을 위해 한 시계 위에 배치한 가상 기록이다. 구간 하나를 스팬이라고 부른다. 부모 스팬 안에서 DB와 캐시 호출이 겹치는 상황을 넣었다.</p>
@@ -28,6 +28,80 @@ DB 조회                310 ├──────┤ 390
 <p>주문 API가 끝난 뒤 별도 작업자가 전송을 시작한다. 이 경계에서는 저장한 이벤트 ID와 추적 문맥으로 생산자와 소비자를 연결한다. 추적 ID는 실행 경로를 찾는 실마리다. 재시도마다 새 추적이 생겨도 동일 주문을 알아볼 업무 키는 유지한다.</p>
 <h2 id="part-3">마지막 스팬이 마지막 사건은 아니다</h2>
 <p>발행 스팬 뒤에 소비 기록이 없다면 먼저 발행 확인, 브로커 위치, 소비자의 처리 기록을 대조한다. 샘플링이나 문맥 전달 실패만으로도 그림이 끊길 수 있다. 실제 장애 판정에는 주문 상태와 수신 기록이 필요하다. 서로 다른 장비의 시계를 단순히 빼는 대신 구간별 경과 시간도 함께 남겨야 한다.</p>
+<h2 id="part-4">겹쳐 실행한 두 작업을 직접 재 봤다</h2>
+<p>ObserveFlow의 직렬 구간 모델은 처리 시간을 차례로 누적한다. 프로젝트의 경계 테스트는 1~99ms 표본과 5,000ms 표본 하나를 넣는다. 직접 실행해 보니 p95는 95ms, p99는 99ms로 검사를 통과했고 p95 기준 경보도 꺼진 상태였다. 최대 지연 5초가 백분위 두 개에 보이지 않는 경우다.</p>
+<p><a href="https://github.com/Ryucho7/observeflow/blob/fe28f6bf2c5d71c5a7b83f11ca2068c9933c4649/src/main/java/flow/ObserveFlow.java#L21-L24">ObserveFlow.java 원문 21~24행</a></p>
+<pre tabindex="0"><code class="language-java">public int percentile(int p){
+    if(p&lt;1||p&gt;100||durations.isEmpty())throw new IllegalArgumentException();
+    return durations.stream().sorted().toList().get((durations.size()*p+99)/100-1);
+}
+</code></pre>
+<p>겹치는 구간은 별도 실험으로 분리했다. 스레드 둘이 시작점에서 만난 뒤 각각 80ms와 40ms를 쉬게 하고 같은 단조 시계로 시작과 종료를 기록했다. 늦게 시작한 시각에서 먼저 끝난 시각까지가 공통 구간이다.</p>
+<p><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/experiments/reproduce.py#L155-L168">reproduce.py 원문 155~168행</a></p>
+<pre tabindex="0"><code class="language-python">def pair():
+    gate = Barrier(2, timeout=5)
+    def span(delay):
+        gate.wait()
+        start = perf_counter_ns()
+        sleep(delay)
+        return start, perf_counter_ns()
+    with ThreadPoolExecutor(2) as pool:
+        (a,b),(c,d) = pool.map(span, (.080,.040))
+    total = b-a+d-c
+    overlap = max(0,min(b,d)-max(a,c))
+    union = total-overlap
+    assert 0 &lt; overlap and union == max(b,d)-min(a,c)
+    return [round(n/1e6,3) for n in (total, overlap, union)]
+</code></pre>
+<div class="scroll" tabindex="0" role="region" aria-label="비교 표"><table>
+<thead>
+<tr>
+<th>회차</th>
+<th align="right">두 길이의 합 ms</th>
+<th align="right">겹친 구간 ms</th>
+<th align="right">한 번만 센 길이 ms</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td align="right">120.350</td>
+<td align="right">40.162</td>
+<td align="right">80.188</td>
+</tr>
+<tr>
+<td>2</td>
+<td align="right">121.494</td>
+<td align="right">40.713</td>
+<td align="right">80.781</td>
+</tr>
+<tr>
+<td>3</td>
+<td align="right">120.598</td>
+<td align="right">40.416</td>
+<td align="right">80.182</td>
+</tr>
+<tr>
+<td>4</td>
+<td align="right">121.452</td>
+<td align="right">40.432</td>
+<td align="right">81.020</td>
+</tr>
+<tr>
+<td>5</td>
+<td align="right">121.376</td>
+<td align="right">40.630</td>
+<td align="right">80.746</td>
+</tr>
+</tbody></table></div>
+<h2 id="run">직접 재현하기</h2>
+<p>Python 3 표준 라이브러리만 사용한다. <a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/experiments/reproduce.py">재현 스크립트</a>를 내려받아 저장한 폴더에서 실행한다.</p>
+<pre tabindex="0"><code class="language-powershell">python reproduce.py 21
+</code></pre>
+<p>JDK 21를 준비하고 <a href="https://github.com/Ryucho7/observeflow/tree/fe28f6bf2c5d71c5a7b83f11ca2068c9933c4649">ObserveFlow fe28f6b</a> 루트에서 <a href="https://github.com/Ryucho7/observeflow/blob/fe28f6bf2c5d71c5a7b83f11ca2068c9933c4649/src/test/java/flow/ObserveFlowTest.java#L11">tail</a>를 실행한다.</p>
+<pre tabindex="0"><code class="language-powershell">.\gradlew.bat :test --tests &quot;*ObserveFlowTest.tail&quot;
+</code></pre>
+<p>다섯 번 모두 두 구간이 실제로 겹쳤고 합에서 중복을 뺀 값은 최초 시작부터 최종 종료까지와 일치했다. 두 작업 사이에 빈 시간이 있다면 이 등식은 성립하지 않는다. 위 수치는 로컬 스레드의 대기 시간이다. 실제 DB나 캐시의 응답 속도, 서로 다른 서버의 시계 차이를 측정한 값으로 사용할 수 없다.</p>
+<p><a href="https://github.com/Ryucho7/ryucho7.github.io/blob/main/tools/experiments/%EC%8B%A4%ED%97%98%EA%B2%B0%EA%B3%BC.json#L279">전체 실험 기록에서 21편 결과 확인</a></p>
 <section class="practice"><h2 id="practice">조건을 바꿔 보기</h2>
 <div class="trial" data-trial="traces"><p>DB 호출 중간에 캐시 호출이 40ms 겹친다.</p><p class="note">본문을 바탕으로 한 모의 실습입니다. 실제 요청은 보내지 않습니다.</p>
 <div role="group" aria-label="실험 조건" hidden><button type="button" aria-pressed="true">구간 단순 합산</button><button type="button" aria-pressed="false">중첩 시간 제외</button></div>

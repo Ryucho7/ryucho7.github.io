@@ -1,0 +1,836 @@
+{
+  "검증 기준": {
+    "날짜": "2027-01-01 KST",
+    "범위": "로컬 격리 실험. 주문·결제·배포 입력은 합성 자료이며 프로덕션 수치가 아님. JUnit 값은 통과한 단언에서 확인한 내용.",
+    "환경": "JDK 21, Docker, Python 3.15, SQLite 3.53.4",
+    "OrderFlow": "49d48051e3c4caad05e73690a660109115e0bafa",
+    "TicketFlow": "6c0be9847fa90a8d28909b45f38f0209a615c12d",
+    "ObserveFlow": "fe28f6bf2c5d71c5a7b83f11ca2068c9933c4649"
+  },
+  "9": {
+    "junit": [
+      {
+        "class": "OrderFlowTest",
+        "name": "lostAcknowledgementDoesNotPrintTwice()",
+        "passed": true
+      }
+    ],
+    "attempts": 2,
+    "receipts": 1,
+    "states": [
+      "PENDING",
+      "ACKED"
+    ]
+  },
+  "10": {
+    "junit": [
+      {
+        "class": "TicketTest",
+        "name": "race()",
+        "passed": true
+      }
+    ],
+    "console": "RACE unsafe=12 locked=1",
+    "free_after_conflict": "C1"
+  },
+  "11": {
+    "junit": [
+      {
+        "class": "ApprovalConsumerTest",
+        "name": "duplicateAndConflictRespectOriginalAndSeoulMidnight()",
+        "passed": true
+      },
+      {
+        "class": "ApprovalConsumerTest",
+        "name": "malformedRecordsAreQuarantinedByPosition()",
+        "passed": true
+      }
+    ],
+    "orders": 1,
+    "amount": 3000,
+    "rejected": [
+      "CONFLICT",
+      "INVALID_JSON",
+      "INVALID_EVENT"
+    ]
+  },
+  "12": {
+    "junit": [
+      {
+        "class": "OrderFlowTest",
+        "name": "outboxFailureRollsBackApproval()",
+        "passed": true
+      },
+      {
+        "class": "PublisherRecoveryTest",
+        "name": "pendingThenPublished()",
+        "passed": true
+      }
+    ],
+    "rollback": {
+      "payment": "UNPAID",
+      "events": 0
+    },
+    "publisher": {
+      "attempts": [
+        1,
+        1,
+        2
+      ],
+      "published": true,
+      "amount": 3000
+    }
+  },
+  "13": {
+    "junit": [
+      {
+        "class": "OrderFlowTest",
+        "name": "crashedWorkerLosesItsLeaseAndCannotOverrideNewClaim()",
+        "passed": true
+      }
+    ],
+    "attempts": 2,
+    "previous_ack": false,
+    "state": "PENDING"
+  },
+  "14": {
+    "junit": [
+      {
+        "class": "OrderFlowTest",
+        "name": "reorderedAndSplitLinesReplayWithOriginalPrices()",
+        "passed": true
+      },
+      {
+        "class": "OrderFlowTest",
+        "name": "repricingAfterCacheExpiryPreservesExistingOrderAndDailySales()",
+        "passed": true
+      }
+    ],
+    "mixed": 10000,
+    "tea_only": [
+      6000,
+      8000
+    ],
+    "tea_only_daily": 14000
+  },
+  "15": {
+    "junit": [
+      {
+        "class": "OrderFlowTest",
+        "name": "bothVersionsShareTheSameIdempotencyKey()",
+        "passed": true
+      },
+      {
+        "class": "OrderFlowTest",
+        "name": "basketApprovalCountsEachSubtotalAndDeliversOneTicket()",
+        "passed": true
+      }
+    ],
+    "single_v1": 200,
+    "mixed_v1": 409,
+    "changed_cart": 409
+  },
+  "16": {
+    "junit": [
+      {
+        "class": "OrderFlowTest",
+        "name": "reportUsesPaidTimeInSeoulEvenBeforeAcknowledgement()",
+        "passed": true
+      }
+    ],
+    "KST": {
+      "2026-12-29": 7000,
+      "2026-12-30": 7000
+    }
+  },
+  "17": {
+    "rows": 300000,
+    "active": 30000,
+    "due": 18000,
+    "same_ids_in_order": 100,
+    "index_bytes": 1228800,
+    "before": {
+      "nodes": [
+        "Limit",
+        "Sort",
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan booking_due"
+      ],
+      "runs": [
+        {
+          "ms": 7.404,
+          "buffers": 3353
+        },
+        {
+          "ms": 6.915,
+          "buffers": 3353
+        },
+        {
+          "ms": 7.487,
+          "buffers": 3353
+        },
+        {
+          "ms": 7.299,
+          "buffers": 3353
+        },
+        {
+          "ms": 6.622,
+          "buffers": 3353
+        },
+        {
+          "ms": 7.381,
+          "buffers": 3353
+        },
+        {
+          "ms": 6.572,
+          "buffers": 3353
+        }
+      ],
+      "median_ms": 7.299,
+      "median_buffers": 3353
+    },
+    "after": {
+      "nodes": [
+        "Limit",
+        "Index Only Scan booking_active_expiry"
+      ],
+      "runs": [
+        {
+          "ms": 0.066,
+          "buffers": 3
+        },
+        {
+          "ms": 0.056,
+          "buffers": 3
+        },
+        {
+          "ms": 0.052,
+          "buffers": 3
+        },
+        {
+          "ms": 0.067,
+          "buffers": 3
+        },
+        {
+          "ms": 0.051,
+          "buffers": 3
+        },
+        {
+          "ms": 0.058,
+          "buffers": 3
+        },
+        {
+          "ms": 0.055,
+          "buffers": 3
+        }
+      ],
+      "median_ms": 0.056,
+      "median_buffers": 3
+    },
+    "kst": "2027-01-01T16:10:35+09:00"
+  },
+  "18": {
+    "측정 항목": "두 번의 [갱신 행 수, 가용 수량]",
+    "result": [
+      [
+        1,
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    "junit": [
+      {
+        "class": "SagaTest",
+        "name": "compensateAfterExpiry()",
+        "passed": true
+      }
+    ],
+    "voids": 1,
+    "new_owner_preserved": true
+  },
+  "19": {
+    "측정 항목": "일반·조건부 [승인 수, 원장 합계, 잔액, 불일치 금액]",
+    "result": [
+      [
+        2,
+        16000,
+        2000,
+        8000
+      ],
+      [
+        1,
+        8000,
+        2000,
+        0
+      ]
+    ]
+  },
+  "20": {
+    "측정 항목": "상태 확인, HTTP 200 주문 조회, 기준 내 접수",
+    "result": [
+      100,
+      10,
+      8
+    ]
+  },
+  "21": {
+    "측정 항목": "5회 [합, 중첩, 합집합] ms",
+    "result": [
+      [
+        120.35,
+        40.162,
+        80.188
+      ],
+      [
+        121.494,
+        40.713,
+        80.781
+      ],
+      [
+        120.598,
+        40.416,
+        80.182
+      ],
+      [
+        121.452,
+        40.432,
+        81.02
+      ],
+      [
+        121.376,
+        40.63,
+        80.746
+      ]
+    ],
+    "재실행": [
+      [
+        120.209,
+        39.999,
+        80.21
+      ],
+      [
+        121.023,
+        40.451,
+        80.572
+      ],
+      [
+        120.307,
+        40.069,
+        80.238
+      ],
+      [
+        120.895,
+        40.418,
+        80.477
+      ],
+      [
+        121.029,
+        40.617,
+        80.412
+      ]
+    ],
+    "junit": [
+      {
+        "class": "ObserveFlowTest",
+        "name": "tail()",
+        "passed": true
+      }
+    ],
+    "p95": 95,
+    "p99": 99,
+    "alarm": false
+  },
+  "22": {
+    "측정 항목": "단순 누계, 중복 차단 후 누계",
+    "result": [
+      20000,
+      15000
+    ],
+    "unittest": "CityTest.test_migrate OK",
+    "active": [
+      "v2",
+      "v1"
+    ]
+  },
+  "23": {
+    "before": "004965d6d4e1ce103df5a2897039bfa9b64f7943",
+    "after": "b4df9acf403957cf8002b4e505e1a948d9be6198",
+    "requests": 464714,
+    "units": "p95, p99, db_ms, cpu_ms in milliseconds",
+    "reads": [
+      {
+        "vus": 10,
+        "seconds": 12.007537638,
+        "requests": 790,
+        "rps": 65.79200697234575,
+        "failures": 0,
+        "invalid": 0,
+        "median": 1.1519940000000002,
+        "p95": 1.468421,
+        "p99": 3.04829211,
+        "max": 3.241324,
+        "completed": 790,
+        "dropped": 0,
+        "phase": "before",
+        "round": 1,
+        "sql_calls": 790,
+        "sql_rows": 37920,
+        "db_ms": 0.08615800379746837,
+        "cpu_ms": 0.7458481012658228,
+        "kst": "2027-01-01T16:14:10+09:00"
+      },
+      {
+        "vus": 100,
+        "seconds": 12.049972814999999,
+        "requests": 7900,
+        "rps": 655.6031388025998,
+        "failures": 0,
+        "invalid": 0,
+        "median": 1.289653,
+        "p95": 3.1427305,
+        "p99": 4.497862870000004,
+        "max": 7.637905,
+        "completed": 7900,
+        "dropped": 0,
+        "phase": "before",
+        "round": 1,
+        "sql_calls": 7900,
+        "sql_rows": 379200,
+        "db_ms": 0.07254221810126597,
+        "cpu_ms": 0.4001648101265823,
+        "kst": "2027-01-01T16:14:22+09:00"
+      },
+      {
+        "vus": 500,
+        "seconds": 12.127892114,
+        "requests": 39500,
+        "rps": 3256.955093985593,
+        "failures": 0,
+        "invalid": 0,
+        "median": 1.128143,
+        "p95": 4.317890999999999,
+        "p99": 8.830751000000022,
+        "max": 62.395182,
+        "completed": 39500,
+        "dropped": 0,
+        "phase": "before",
+        "round": 1,
+        "sql_calls": 39500,
+        "sql_rows": 1896000,
+        "db_ms": 0.08451955655696242,
+        "cpu_ms": 0.3405131898734177,
+        "kst": "2027-01-01T16:14:35+09:00"
+      },
+      {
+        "vus": 1000,
+        "seconds": 12.132520774000001,
+        "requests": 64798,
+        "rps": 5340.852177963063,
+        "failures": 0,
+        "invalid": 0,
+        "median": 25.173866500000003,
+        "p95": 59.063234799999954,
+        "p99": 144.50663405999993,
+        "max": 531.55851,
+        "completed": 64798,
+        "dropped": 0,
+        "phase": "before",
+        "round": 1,
+        "sql_calls": 64798,
+        "sql_rows": 3110304,
+        "db_ms": 0.08627395644927399,
+        "cpu_ms": 0.36715060650020065,
+        "kst": "2027-01-01T16:14:48+09:00"
+      },
+      {
+        "vus": 10,
+        "seconds": 12.147253904,
+        "requests": 800,
+        "rps": 65.85850648405118,
+        "failures": 0,
+        "invalid": 0,
+        "median": 1.056591,
+        "p95": 1.5013080499999998,
+        "p99": 3.251766,
+        "max": 3.437634,
+        "completed": 800,
+        "dropped": 0,
+        "phase": "after",
+        "round": 1,
+        "sql_calls": 800,
+        "sql_rows": 38400,
+        "db_ms": 0.0879442787499999,
+        "cpu_ms": 0.65040875,
+        "kst": "2027-01-01T16:15:29+09:00"
+      },
+      {
+        "vus": 100,
+        "seconds": 12.052646084,
+        "requests": 7900,
+        "rps": 655.4577264562115,
+        "failures": 0,
+        "invalid": 0,
+        "median": 1.233648,
+        "p95": 3.951386199999998,
+        "p99": 6.665354280000002,
+        "max": 47.455114,
+        "completed": 7900,
+        "dropped": 0,
+        "phase": "after",
+        "round": 1,
+        "sql_calls": 7900,
+        "sql_rows": 379200,
+        "db_ms": 0.06955775645569652,
+        "cpu_ms": 0.3336230379746835,
+        "kst": "2027-01-01T16:15:42+09:00"
+      },
+      {
+        "vus": 500,
+        "seconds": 12.148187478,
+        "requests": 39360,
+        "rps": 3239.9895104746915,
+        "failures": 0,
+        "invalid": 0,
+        "median": 1.088896,
+        "p95": 3.991879999999999,
+        "p99": 7.825359999999921,
+        "max": 59.227521,
+        "completed": 39360,
+        "dropped": 0,
+        "phase": "after",
+        "round": 1,
+        "sql_calls": 39360,
+        "sql_rows": 1889280,
+        "db_ms": 0.07026197855691034,
+        "cpu_ms": 0.28650622459349595,
+        "kst": "2027-01-01T16:15:54+09:00"
+      },
+      {
+        "vus": 1000,
+        "seconds": 12.188073168,
+        "requests": 71578,
+        "rps": 5872.790474209598,
+        "failures": 0,
+        "invalid": 0,
+        "median": 3.6319365,
+        "p95": 48.37533899999999,
+        "p99": 56.30503599999999,
+        "max": 90.337355,
+        "completed": 71578,
+        "dropped": 0,
+        "phase": "after",
+        "round": 1,
+        "sql_calls": 71578,
+        "sql_rows": 3435744,
+        "db_ms": 0.08030158037385893,
+        "cpu_ms": 0.3081319539523317,
+        "kst": "2027-01-01T16:16:07+09:00"
+      },
+      {
+        "vus": 10,
+        "seconds": 12.14866612,
+        "requests": 800,
+        "rps": 65.85085079282761,
+        "failures": 0,
+        "invalid": 0,
+        "median": 1.0559910000000001,
+        "p95": 1.3472719999999991,
+        "p99": 1.7835564399999897,
+        "max": 3.134222,
+        "completed": 800,
+        "dropped": 0,
+        "phase": "after",
+        "round": 2,
+        "sql_calls": 800,
+        "sql_rows": 38400,
+        "db_ms": 0.08633660875000013,
+        "cpu_ms": 0.63760125,
+        "kst": "2027-01-01T16:16:48+09:00"
+      },
+      {
+        "vus": 100,
+        "seconds": 12.038949427,
+        "requests": 7900,
+        "rps": 656.2034376755921,
+        "failures": 0,
+        "invalid": 0,
+        "median": 1.29785,
+        "p95": 4.137075049999994,
+        "p99": 7.351592,
+        "max": 29.181136,
+        "completed": 7900,
+        "dropped": 0,
+        "phase": "after",
+        "round": 2,
+        "sql_calls": 7900,
+        "sql_rows": 379200,
+        "db_ms": 0.06913285037974688,
+        "cpu_ms": 0.34552291139240504,
+        "kst": "2027-01-01T16:17:00+09:00"
+      },
+      {
+        "vus": 500,
+        "seconds": 12.087216365,
+        "requests": 38898,
+        "rps": 3218.110673739065,
+        "failures": 0,
+        "invalid": 0,
+        "median": 1.0670905,
+        "p95": 4.078731,
+        "p99": 10.641097029999985,
+        "max": 48.453827,
+        "completed": 38898,
+        "dropped": 0,
+        "phase": "after",
+        "round": 2,
+        "sql_calls": 38898,
+        "sql_rows": 1867104,
+        "db_ms": 0.07046049269885309,
+        "cpu_ms": 0.2880635251169726,
+        "kst": "2027-01-01T16:17:13+09:00"
+      },
+      {
+        "vus": 1000,
+        "seconds": 12.152221869000002,
+        "requests": 71249,
+        "rps": 5863.0430523782925,
+        "failures": 0,
+        "invalid": 0,
+        "median": 3.940954,
+        "p95": 49.44810299999999,
+        "p99": 61.85434900000002,
+        "max": 219.507535,
+        "completed": 71249,
+        "dropped": 0,
+        "phase": "after",
+        "round": 2,
+        "sql_calls": 71249,
+        "sql_rows": 3419952,
+        "db_ms": 0.08167989181602689,
+        "cpu_ms": 0.3101515951101068,
+        "kst": "2027-01-01T16:17:26+09:00"
+      },
+      {
+        "vus": 10,
+        "seconds": 12.002914274999998,
+        "requests": 790,
+        "rps": 65.81734917872684,
+        "failures": 0,
+        "invalid": 0,
+        "median": 1.221998,
+        "p95": 1.8627195499999996,
+        "p99": 4.0606401100000005,
+        "max": 4.343072,
+        "completed": 790,
+        "dropped": 0,
+        "phase": "before",
+        "round": 2,
+        "sql_calls": 790,
+        "sql_rows": 37920,
+        "db_ms": 0.08991189493670881,
+        "cpu_ms": 0.8171860759493671,
+        "kst": "2027-01-01T16:18:07+09:00"
+      },
+      {
+        "vus": 100,
+        "seconds": 12.059920222999999,
+        "requests": 7900,
+        "rps": 655.062376360796,
+        "failures": 0,
+        "invalid": 0,
+        "median": 1.4190065,
+        "p95": 4.434325999999998,
+        "p99": 6.781800050000007,
+        "max": 35.429584,
+        "completed": 7900,
+        "dropped": 0,
+        "phase": "before",
+        "round": 2,
+        "sql_calls": 7900,
+        "sql_rows": 379200,
+        "db_ms": 0.07005696392405057,
+        "cpu_ms": 0.3925505063291139,
+        "kst": "2027-01-01T16:18:19+09:00"
+      },
+      {
+        "vus": 500,
+        "seconds": 12.132838715,
+        "requests": 39211,
+        "rps": 3231.8075696104725,
+        "failures": 0,
+        "invalid": 0,
+        "median": 1.179847,
+        "p95": 3.9539545,
+        "p99": 8.847538000000007,
+        "max": 209.968924,
+        "completed": 39211,
+        "dropped": 0,
+        "phase": "before",
+        "round": 2,
+        "sql_calls": 39211,
+        "sql_rows": 1882128,
+        "db_ms": 0.07052248807732533,
+        "cpu_ms": 0.3412431715590013,
+        "kst": "2027-01-01T16:18:32+09:00"
+      },
+      {
+        "vus": 1000,
+        "seconds": 12.134872817,
+        "requests": 65340,
+        "rps": 5384.481649322588,
+        "failures": 0,
+        "invalid": 0,
+        "median": 39.182224,
+        "p95": 60.315974,
+        "p99": 139.693434,
+        "max": 267.587005,
+        "completed": 65340,
+        "dropped": 0,
+        "phase": "before",
+        "round": 2,
+        "sql_calls": 65340,
+        "sql_rows": 3136320,
+        "db_ms": 0.07515494233241597,
+        "cpu_ms": 0.36819565350474437,
+        "kst": "2027-01-01T16:18:45+09:00"
+      }
+    ]
+  },
+  "24": {
+    "측정 항목": "가상 매장별 전환과 보류",
+    "result": {
+      "done": 9,
+      "stop": 10,
+      "waiting": 1960,
+      "resumed": 1
+    }
+  },
+  "25": {
+    "측정 항목": "반복·집계 [임시 파일, XLSX, 로그] bytes",
+    "result": [
+      [
+        3079965,
+        308934,
+        1040000
+      ],
+      [
+        3079965,
+        308934,
+        64
+      ]
+    ],
+    "재실행": [
+      [
+        3079965,
+        308934,
+        1040000
+      ],
+      [
+        3079965,
+        308935,
+        64
+      ]
+    ]
+  },
+  "26": {
+    "측정 항목": "스캔·인덱스 [조회, 변환, 합계] 중앙값 ms",
+    "result": [
+      [
+        6.387,
+        2.395,
+        8.787
+      ],
+      [
+        5.531,
+        2.473,
+        8.05
+      ]
+    ],
+    "재실행": [
+      [
+        6.529,
+        2.384,
+        8.906
+      ],
+      [
+        5.697,
+        2.447,
+        8.337
+      ]
+    ]
+  },
+  "27": {
+    "측정 항목": "네 차례 수신 결과와 최종 빵 재고",
+    "result": [
+      [
+        "applied",
+        "applied",
+        "replay",
+        "conflict"
+      ],
+      9
+    ]
+  },
+  "28": {
+    "측정 항목": "세 번의 [결과, 버전, 공개 파일]",
+    "result": [
+      [
+        "invalid",
+        7,
+        "old.svg"
+      ],
+      [
+        "published",
+        8,
+        "ok.svg"
+      ],
+      [
+        "stale",
+        8,
+        "ok.svg"
+      ]
+    ]
+  },
+  "29": {
+    "측정 항목": "최초 조회, 갱신 행 수, 최종 조회",
+    "result": [
+      "REVIEW",
+      0,
+      "ACKED"
+    ],
+    "junit": [
+      {
+        "class": "OrderFlowTest",
+        "name": "offlinePosStopsAfterFiveAttemptsWithoutChangingPayment()",
+        "passed": true
+      }
+    ],
+    "payment": "PAID",
+    "delivery": "REVIEW",
+    "posReceived": false
+  },
+  "30": {
+    "측정 항목": "HTTP 통과 수, 계약 검사 중단 위치와 보류 수",
+    "result": {
+      "status_ok": 13,
+      "stop": 2,
+      "held": 11
+    }
+  },
+  "31": {
+    "측정 항목": "접수 전·후 연결 종료 [첫 수신 수, 재시도 후 수신 수]",
+    "result": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        1
+      ]
+    ]
+  }
+}

@@ -67,6 +67,18 @@ const root=path.resolve(process.argv[2]),origin='https://preview.invalid',errors
       await go(p.slug+'/');
       await checkIcon();
       assert.equal(await page.locator('h1').count(),1);
+      // 보강한 글은 모의 실습과 별개로 소스 발췌, 재현 명령, 해당 실험의 공개 기록이 있어야 한다.
+      if(p.i>=8){
+        assert.equal(await page.locator('h2#run').count(),1,p.slug);
+        assert(await page.locator('.prose > pre code.language-powershell').count()>0,p.slug);
+        assert(await page.locator('.prose > pre code:is(.language-java,.language-python,.language-javascript)').count()>0,p.slug);
+        const record=page.locator('.prose > p a[href*="/tools/experiments/"][href*=".json#L"]');
+        assert.equal(await record.count(),1,p.slug);
+        const link=new URL(await record.getAttribute('href'));
+        const evidence=fs.readFileSync(path.join(__dirname,'experiments','실험결과.json'),'utf8');
+        assert.equal(evidence.split('\n')[Number(link.hash.slice(2))-1].trim(),'"'+(p.i+1)+'": {',p.slug);
+        assert(await page.locator('.prose > p a[href*="#L"][href*="-L"]').count()>0,p.slug);
+      }
       const broken=await page.evaluate(()=>[...document.querySelectorAll('a[href^="#"]')].filter(a=>!document.getElementById(a.hash.slice(1))).map(a=>a.hash));
       assert.deepEqual(broken,[],p.slug);
       assert.equal(await page.locator('.further nav a').count(),2);

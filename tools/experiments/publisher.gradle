@@ -1,0 +1,4 @@
+// OrderFlow의 독립 사본에서만 테스트용 Kafka 컨테이너를 추가한다. 애플리케이션 의존성은 유지한다.
+gradle.projectsEvaluated {
+    gradle.rootProject.dependencies.add('testImplementation','org.testcontainers:kafka')
+}
