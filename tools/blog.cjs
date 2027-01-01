@@ -89,6 +89,7 @@ function page(post,inner){
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}">
+<link rel="icon" href="${base}../together/cat.svg">
 <link rel="canonical" href="https://ryucho7.github.io/blog/${route}">
 <link rel="stylesheet" href="${base}../font.css"><link rel="stylesheet" href="${base}read.css">
 <script defer src="${base}${post?'replay':'browse'}.js"></script>

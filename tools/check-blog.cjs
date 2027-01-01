@@ -27,6 +27,10 @@ const root=path.resolve(process.argv[2]),origin='https://preview.invalid',errors
     const shot=async n=>{if(process.argv[3])await page.screenshot({path:path.join(process.argv[3],n+'.png')})};
     const count=async n=>assert.equal(await page.locator('.entries li:visible').count(),n);
     await go('');
+    // 기본 favicon.ico가 없는 Pages에서도 목록·글·면접에 같은 공개 아이콘을 쓴다.
+    const checkIcon=async()=>assert.equal(await page.locator('link[rel=icon]').evaluate(el=>el.href),origin+'/together/cat.svg');
+    assert(fs.existsSync(path.join(root,'together/cat.svg')));
+    await checkIcon();
     await count(31);
     for(const w of [320,390,768,1280]){await width(w);if([390,1280].includes(w))await shot('home'+w)}
     await page.keyboard.press('Tab');
@@ -61,6 +65,7 @@ const root=path.resolve(process.argv[2]),origin='https://preview.invalid',errors
     let charts=0;
     for(const p of posts){
       await go(p.slug+'/');
+      await checkIcon();
       assert.equal(await page.locator('h1').count(),1);
       const broken=await page.evaluate(()=>[...document.querySelectorAll('a[href^="#"]')].filter(a=>!document.getElementById(a.hash.slice(1))).map(a=>a.hash));
       assert.deepEqual(broken,[],p.slug);
@@ -93,6 +98,7 @@ const root=path.resolve(process.argv[2]),origin='https://preview.invalid',errors
     await page.locator('.practice a[href*="interview"]').click();
     await page.waitForURL('**/interview.html#q78');
     await page.locator('#title').filter({hasText:'POS가 중복 주문 방지를 지원하지 않는다면'}).waitFor();
+    await checkIcon();
     for(const p of posts){
       await page.goto(origin+'/interview.html#q'+p.q);
       await page.waitForFunction(q=>{
