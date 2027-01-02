@@ -53,7 +53,8 @@ addEventListener('hashchange',openBookmark);
         <div class="name"><h3>OrderFlow</h3><span>Java · Spring Boot · PostgreSQL</span></div>
         <div><h4>POS에 두 번 보낸 주문은 몇 건으로 남을까?</h4>
           <p>결제 승인과 매장 접수를 따로 기록했습니다. 모의 POS가 주문을 저장한 직후 응답이 사라져도, 같은 주문 번호로 다시 보내면 접수 기록은 한 건만 남습니다.</p>
-          <div class="links"><a href="./orderflow/#order">주문 재전송 체험</a><a href="https://github.com/Ryucho7/orderflow/blob/main/src/test/java/io/github/ryucho7/orderflow/OrderFlowTest.java#L550-L562">중복 접수 테스트</a><a href="https://github.com/Ryucho7/orderflow">GitHub</a></div>
+          <p>EC2 4대의 설정 파일 19개를 AWS Secrets Manager로 옮기고 KMS로 암호화했습니다. 앱에 읽기 전용 파일을 연결한 뒤 중지된 버전까지 포함해 컨테이너 41개를 검사했습니다. 기존 키와 일치한 값은 0개였습니다.</p>
+          <div class="links"><a href="./blog/docker-secrets/">키 관리와 재부팅 검증</a><a href="./orderflow/#order">주문 재전송 체험</a><a href="https://github.com/Ryucho7/orderflow/blob/main/src/test/java/io/github/ryucho7/orderflow/OrderFlowTest.java#L550-L562">중복 접수 테스트</a><a href="https://github.com/Ryucho7/orderflow">GitHub</a></div>
         </div>
       </article>
       <article>
@@ -74,6 +75,7 @@ addEventListener('hashchange',openBookmark);
   </section>
   <section id="cases" class="wrap" aria-labelledby="case-title">
     <h2 id="case-title">운영에서 배운 것들</h2>
+    <a class="story" href="./blog/docker-secrets/"><span>AWS 보안</span><strong>Secrets Manager로 옮긴 비밀번호가 왜 Docker에 남아 있었을까?</strong></a>
     <a class="story" href="./blog/approval/"><span>주문과 결제</span><strong>결제는 승인됐는데 매장에는 왜 주문이 없을까?</strong></a>
     <a class="story" href="./blog/settings/"><span>DB 이관</span><strong>운영 DB 209개에서 단말별 설정을 어떻게 나눴을까?</strong></a>
     <a class="story" href="./blog/pages/"><span>성능 측정</span><strong>저장은 빨라졌는데 전체 작업은 왜 더 오래 걸렸을까?</strong></a>

@@ -41,7 +41,8 @@ bundles|상품 동기화|데이터베이스|POS,동기화,재고|sync|296|14,15|
 images|파일 업로드|장애 대응|API,동시성,파일 저장소|product|4|27,18|미리보기에서는 멀쩡한 사진이 다른 단말에서 깨진다. 파일 확인과 공개 주소 교체 순서를 비교한다.
 hold|자동 복구|장애 대응|POS,ACK,재시도|order|77|9,1|응답이 없는 주문 세 건 중 한 건은 보류했다. 수신 기록에 따라 복구 범위를 나눈다.
 libraries|순차 배포|인프라|Java,CI/CD,롤백|deploy|276|5,15|두 번째 서버가 HTTP 200을 반환했지만 숫자가 문자열로 바뀌었다. 어느 지점에서 멈춰야 할까?
-evidence|장애 조사|장애 대응|로그,Trace ID,POS|trace|282|21,29|첫 시도 기록과 두 번째 접수 응답 사이에서 무엇을 확인할 수 있는지 가상 문의로 살펴본다.`;
+evidence|장애 조사|장애 대응|로그,Trace ID,POS|trace|282|21,29|첫 시도 기록과 두 번째 접수 응답 사이에서 무엇을 확인할 수 있는지 가상 문의로 살펴본다.
+docker-secrets|AWS 보안|인프라|AWS,Docker,KMS,Secrets Manager,IAM|monitor|69|5,8|EC2 4대의 설정 파일 19개를 옮긴 뒤 중지된 이전 버전까지 컨테이너 41개를 다시 검사했다.`;
 // 쉼표는 태그·연관 글에만 사용한다. 긴 제목과 내용은 별도의 한글 Markdown 원문에 둔다.
 module.exports=rows.split('\n').map((row,i)=>{
   const [slug,topic,category,tags,lab,q,related,summary]=row.split('|');

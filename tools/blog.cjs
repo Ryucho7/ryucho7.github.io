@@ -81,7 +81,7 @@ function page(post,inner){
   const base=post?'../':'./';
   const route=post?post.slug+'/':'';
   const title=post?post.title+' · Ryucho7':'운영에서 배운 백엔드 · Ryucho7 기술 블로그';
-  const desc=post?post.summary:'결제와 주문, 데이터베이스, 배포 장애에서 배운 내용을 다룬 기술 기록과 모의 실습 31편입니다.';
+  const desc=post?post.summary:'결제와 주문, 데이터베이스, 배포 장애에서 배운 내용을 다룬 기술 기록과 모의 실습 32편입니다.';
   const html=`<!doctype html>
 <!-- tools/blog.cjs가 생성한 공개 문서. 기존 원문은 OrderFlow, 추가 원문은 tools/기술글에서 관리한다. -->
 <html lang="ko"><head>
@@ -120,7 +120,7 @@ for(const p of posts){
   const next=posts[p.i+1], prev=posts[p.i-1];
   if(/language-mermaid|<script|^## /m.test(body)) throw Error(p.slug);
   const jump=(t,label)=>t?`<a href="../${t.slug}/"><small>${label}</small>${esc(t.headline)}</a>`:'<a href="../">전체 글 보기</a>';
-  page(p,`<article><div class="headline"><a href="../">전체 글</a><span>${p.topic}</span>${p.i>=23?'<span>가상 사례</span>':''}<h1>${esc(p.title)}</h1><a class="try" href="#practice">모의 실습으로 이동</a></div>
+  page(p,`<article><div class="headline"><a href="../">전체 글</a><span>${p.topic}</span>${p.i>=23&&p.i<31?'<span>가상 사례</span>':''}<h1>${esc(p.title)}</h1><a class="try" href="#practice">모의 실습으로 이동</a></div>
 <details class="onpage"><summary>이 글의 목차</summary><nav aria-label="본문 바로가기">${headings.join('')}<a href="${p.original}">GitHub 원문 보기</a></nav></details><div class="columns"><aside><nav aria-label="이 글의 목차"><strong>이 글의 목차</strong>${headings.join('')}<a class="source" href="${p.original}">GitHub 원문 보기</a></nav></aside>
 <div class="prose">${body}${extra(p,body)}</div></div>
 <nav class="jump" aria-label="글 이동">${jump(prev,'이전 글')}${jump(next,'다음 글')}</nav></article>`);

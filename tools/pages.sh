@@ -39,7 +39,7 @@ publish_lesson blog/index.html blog/index.html
 publish_lesson blog/read.css blog/read.css
 publish_lesson blog/browse.js blog/browse.js
 publish_lesson blog/replay.js blog/replay.js
-for slug in approval settings pages receipts deployment redis migration actions ack seats duplicates outbox lease prices api-versions midnight index-plan compensation balance health traces cdc load waves exports latency bundles images hold libraries evidence; do
+for slug in approval settings pages receipts deployment redis migration actions ack seats duplicates outbox lease prices api-versions midnight index-plan compensation balance health traces cdc load waves exports latency bundles images hold libraries evidence docker-secrets; do
   test ! -L blog && test ! -L "blog/$slug" || exit 1
   mkdir "$RUNNER_TEMP/site/blog/$slug"
   publish_lesson "blog/$slug/index.html" "blog/$slug/index.html"

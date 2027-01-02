@@ -26,8 +26,8 @@ const impl={
 };
 function collect(original,source){
   const files=fs.readdirSync(path.join(__dirname,'기술글'));
-  assert.equal(files.length,23);
-  assert.equal(new Set(catalog.map(p=>p.slug)).size,31);
+  assert.equal(files.length,24);
+  assert.equal(new Set(catalog.map(p=>p.slug)).size,32);
   return catalog.map(p=>{
     const {i,slug,q}=p;
     assert(trials[slug]&&questions[q-1]&&p.lab&&p.related.every(n=>catalog[n]&&n!==i),slug);
@@ -77,9 +77,9 @@ function features(posts,esc,arrow){
 <div class="filters"><label class="search"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" aria-label="글 검색" placeholder="제목, 요약, 기술 검색" maxlength="120" autocomplete="off"></label>
 <select aria-label="기술 태그"><option value="">모든 기술</option>${tags.map(t=>`<option>${esc(t)}</option>`).join('')}</select><button type="button" id="clear">초기화</button></div>
 <div role="group" aria-label="분야" id="topics">${['',...categories].map(c=>`<button type="button" aria-pressed="${!c}" value="${c}">${c||'전체'}</button>`).join('')}</div></section>
-<div class="counter"><div id="count" role="status">전체 ${posts.length}편</div><button id="recent" aria-pressed="false" hidden>새 글 23편만 보기</button></div>
+<div class="counter"><div id="count" role="status">전체 ${posts.length}편</div><button id="recent" aria-pressed="false" hidden>새 글 24편만 보기</button></div>
 <p id="empty" hidden>일치하는 글이 없습니다. 검색어를 줄이거나 필터를 초기화해 보세요.</p>
-<ul class="entries">${posts.map(p=>`<li data-new="${p.i>=8}" data-category="${p.category}" data-tags="${p.tags.join(',')}"><a class="story" href="./${p.slug}/"><span class="topic">${p.topic}</span><div><h2>${esc(p.headline)}</h2><p>${esc(p.summary)}</p></div>${arrow}</a><div class="tags">${tagLinks(p,'./')}</div></li>`).join('\n')}</ul>`;
+<ul class="entries">${[posts.at(-1),...posts.slice(0,-1)].map(p=>`<li data-new="${p.i>=8}" data-category="${p.category}" data-tags="${p.tags.join(',')}"><a class="story" href="./${p.slug}/"><span class="topic">${p.topic}</span><div><h2>${esc(p.headline)}</h2><p>${esc(p.summary)}</p></div>${arrow}</a><div class="tags">${tagLinks(p,'./')}</div></li>`).join('\n')}</ul>`;
   }
   function extra(p,body){
     const [prompt,left,right,run]=trials[p.slug];
@@ -88,8 +88,8 @@ function features(posts,esc,arrow){
     // 두 독립 프로젝트는 Pages 배포 묶음 외부에 있다.
     const href=(/^(orderflow|ticketflow)\//.test(route)?'https://ryucho7.github.io/':'../../')+route;
     const cases=['이관','내보내기','지연','세트','이미지','복구','배포','조사'];
-    const example=p.i>=23?read('tools/blog-cases.cjs').split('\n').findIndex(line=>line.startsWith('  // '+cases[p.i-23] + ':'))+1:0;
-    assert(p.i<23||example>0,p.slug);
+    const example=p.i>=23&&p.i<31?read('tools/blog-cases.cjs').split('\n').findIndex(line=>line.startsWith('  // '+cases[p.i-23] + ':'))+1:0;
+    assert(p.i<23||p.i===31||example>0,p.slug);
 
     return `<section class="practice"><h2 id="practice">조건을 바꿔 보기</h2>
 <div class="trial" data-trial="${p.slug}"><p>${prompt}</p><p class="note">본문을 바탕으로 한 모의 실습입니다. 실제 요청은 보내지 않습니다.</p>

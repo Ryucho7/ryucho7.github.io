@@ -31,13 +31,13 @@ const root=path.resolve(process.argv[2]),origin='https://preview.invalid',errors
     const checkIcon=async()=>assert.equal(await page.locator('link[rel=icon]').evaluate(el=>el.href),origin+'/together/cat.svg');
     assert(fs.existsSync(path.join(root,'together/cat.svg')));
     await checkIcon();
-    await count(31);
+    await count(32);
     for(const w of [320,390,768,1280]){await width(w);if([390,1280].includes(w))await shot('home'+w)}
     await page.keyboard.press('Tab');
     assert(await page.locator('.skip').evaluate(el=>el===document.activeElement));
-    await page.locator('#recent').click();await count(23);
-    await page.reload();await count(23);
-    await page.locator('#recent').click();await count(31);
+    await page.locator('#recent').click();await count(24);
+    await page.reload();await count(24);
+    await page.locator('#recent').click();await count(32);
     const search=page.getByRole('searchbox'),tag=page.getByRole('combobox');
     for(const category of new Set(posts.map(p=>p.category))){
       await page.getByRole('button',{name:category,exact:true}).click();
@@ -59,7 +59,7 @@ const root=path.resolve(process.argv[2]),origin='https://preview.invalid',errors
     await page.goBack();await count(1);
     await search.fill('없는결과xyz');await count(0);
     assert(await page.locator('#empty').isVisible());
-    await page.locator('#clear').click();await count(31);
+    await page.locator('#clear').click();await count(32);
     await page.locator('.tags a').filter({hasText:'#Redis'}).first().click();
     await count(1);
     let charts=0;
@@ -84,7 +84,7 @@ const root=path.resolve(process.argv[2]),origin='https://preview.invalid',errors
       assert.equal(await page.locator('.further nav a').count(),2);
       assert.equal(await page.locator('a[href$="#q'+p.q+'"]').count(),1);
       assert.equal(await page.locator('.practice a[href*="github.com"]').count()>=1,true);
-      if(p.i>=23)assert.equal(await page.locator('.practice a[href*="blog-cases.cjs#L"]').count(),1);
+      if(p.i>=23&&p.i<31)assert.equal(await page.locator('.practice a[href*="blog-cases.cjs#L"]').count(),1);
       for(const n of p.related)assert(fs.existsSync(path.join(root,'blog',posts[n].slug,'index.html')));
       if(!/^(orderflow|ticketflow)\//.test(p.lab[1])){
         const file=p.lab[1].split('#')[0];
@@ -124,9 +124,9 @@ const root=path.resolve(process.argv[2]),origin='https://preview.invalid',errors
       return r.fulfill({path:path.join(root,f+(f.endsWith('/')?'index.html':''))});
     });
     const plain=await nojs.newPage();
-    await plain.goto(origin+'/blog/');assert.equal(await plain.locator('.story').count(),31);
+    await plain.goto(origin+'/blog/');assert.equal(await plain.locator('.story').count(),32);
     await plain.goto(origin+'/blog/approval/');assert(await plain.locator('#run').isVisible());
     assert.deepEqual(errors,[]);
-    console.log('블로그 31편, 실습 62조건, 그래프 '+charts+'개, 필터·링크·키보드·모바일·JS 비활성 확인');
+    console.log('블로그 32편, 실습 64조건, 그래프 '+charts+'개, 필터·링크·키보드·모바일·JS 비활성 확인');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

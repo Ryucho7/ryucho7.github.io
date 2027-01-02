@@ -1,4 +1,4 @@
-"""블로그 18~31편의 격리 실험. 외부 매장·결제·운영 주소는 입력받지 않는다."""
+"""블로그 18~32편의 격리 실험. 외부 매장·결제·운영 주소는 입력받지 않는다."""
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager, closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -376,6 +376,22 @@ def case31(root):
             results.append([first,len(receipts)])
     assert results==[[0,1],[1,1]]
     return results
+
+
+def case32(root):
+    """합성 Docker 설정에서 중지된 버전을 빠뜨릴 때의 오판을 재현한다."""
+    marker=secrets.token_hex(32)
+    path="SPRING_CONFIG_ADDITIONAL_LOCATION=file:/run/flow.properties"
+    current={"Running":True,"Env":[path]}
+    old={"Running":False,"Env":["DB_PASSWORD="+marker]}
+    def matches(rows):
+        return sum(marker in json.dumps(row) for row in rows)
+    rows=[current,old]
+    result=[matches(r for r in rows if r["Running"]),matches(rows)]
+    old["Env"]=[path]
+    result.append(matches(rows))
+    assert result==[0,1,0]
+    return result
 
 
 if __name__=="__main__":

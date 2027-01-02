@@ -15,7 +15,7 @@ function filter(write=true){
     if(!li.hidden)count++;
   }
   recent.setAttribute('aria-pressed',String(newOnly));
-  recent.textContent=newOnly?'새 글 필터 해제':'새 글 23편만 보기';
+  recent.textContent=newOnly?'새 글 필터 해제':'새 글 24편만 보기';
   buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.value===topic)));
   document.querySelector('#empty').hidden=!!count;
   document.querySelector('#count').textContent=count===index.length?'전체 '+count+'편':'검색 결과 '+count+'편 / 전체 '+index.length+'편';
